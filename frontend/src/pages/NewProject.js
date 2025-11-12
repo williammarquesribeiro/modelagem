@@ -58,7 +58,9 @@ const NewProject = () => {
     onDrop,
     accept: {
       'image/*': ['.png', '.jpg', '.jpeg', '.svg'],
-      'application/pdf': ['.pdf']
+      'application/pdf': ['.pdf'],
+      'application/vnd.ms-powerpoint': ['.ppt'],
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx']
     },
     maxFiles: 1
   });
