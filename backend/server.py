@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
-
+from emergentintegrations.llm.chat import LlmChat, UserMessage
+import base64
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +27,361 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ====================
+# Models
+# ====================
+
+class ProjectScope(BaseModel):
+    has_cash_flow: bool = False
+    has_external_access: bool = False
+    has_auth_flow: bool = False
+    description: str = ""
+
+class ProjectInput(BaseModel):
+    name: str
+    description: str
+    scope: ProjectScope
+    architecture_components: List[str] = []
+    integrations: List[str] = []
+    data_types: List[str] = []
+
+class ThreatVector(BaseModel):
+    category: str  # STRIDE: Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege
+    description: str
+    likelihood: str  # Low, Medium, High, Critical
+    impact: str  # Low, Medium, High, Critical
+    affected_components: List[str]
+
+class MitigationControl(BaseModel):
+    control_type: str  # IAM, Encryption, Monitoring, Network Security, etc.
+    description: str
+    priority: str  # Low, Medium, High, Critical
+    implementation_notes: str
+
+class ThreatAnalysisResult(BaseModel):
+    critical_assets: List[str]
+    threat_vectors: List[ThreatVector]
+    owasp_risks: List[Dict[str, Any]]
+    mitre_tactics: List[Dict[str, Any]]
+    mitigation_controls: List[MitigationControl]
+    risk_score: str
+    summary: str
+
+class Project(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    name: str
+    description: str
+    scope: ProjectScope
+    architecture_components: List[str]
+    integrations: List[str]
+    data_types: List[str]
+    diagram_url: Optional[str] = None
+    analysis: Optional[ThreatAnalysisResult] = None
+    status: str = "pending"  # pending, analyzing, completed, failed
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class ProjectCreate(BaseModel):
+    name: str
+    description: str
+    scope: ProjectScope
+    architecture_components: List[str] = []
+    integrations: List[str] = []
+    data_types: List[str] = []
 
-# Add your routes to the router instead of directly to app
+# ====================
+# Threat Analysis Engine
+# ====================
+
+class ThreatAnalyzer:
+    def __init__(self):
+        self.api_key = os.environ.get('EMERGENT_LLM_KEY')
+        if not self.api_key:
+            raise ValueError("EMERGENT_LLM_KEY not found in environment variables")
+    
+    async def analyze_project(self, project: Project) -> ThreatAnalysisResult:
+        """Analyze project for security threats using GPT-5"""
+        
+        # Build comprehensive context
+        context = self._build_analysis_context(project)
+        
+        # Initialize LLM Chat
+        chat = LlmChat(
+            api_key=self.api_key,
+            session_id=f"threat-analysis-{project.id}",
+            system_message="""You are a senior cybersecurity expert specializing in threat modeling for banking applications.
+You have deep expertise in STRIDE methodology, OWASP Top 10, and MITRE ATT&CK framework.
+Your role is to analyze projects and identify security threats, vulnerabilities, and mitigation strategies.
+Provide structured, actionable, and comprehensive security analysis."""
+        ).with_model("openai", "gpt-4o")
+        
+        # Create analysis prompt
+        analysis_prompt = f"""Analyze the following banking project for security threats:
+
+{context}
+
+Provide a comprehensive threat analysis in the following JSON format:
+{{
+  "critical_assets": ["list of critical assets that need protection"],
+  "threat_vectors": [
+    {{
+      "category": "STRIDE category (Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege)",
+      "description": "detailed threat description",
+      "likelihood": "Low/Medium/High/Critical",
+      "impact": "Low/Medium/High/Critical",
+      "affected_components": ["component names"]
+    }}
+  ],
+  "owasp_risks": [
+    {{
+      "risk_name": "OWASP risk name",
+      "description": "how it applies to this project",
+      "severity": "Low/Medium/High/Critical"
+    }}
+  ],
+  "mitre_tactics": [
+    {{
+      "tactic": "MITRE ATT&CK tactic name",
+      "techniques": ["technique names"],
+      "description": "how attackers might use this"
+    }}
+  ],
+  "mitigation_controls": [
+    {{
+      "control_type": "IAM/Encryption/Monitoring/Network Security/Input Validation/Logging",
+      "description": "specific control description",
+      "priority": "Low/Medium/High/Critical",
+      "implementation_notes": "practical implementation guidance"
+    }}
+  ],
+  "risk_score": "Overall risk level: Low/Medium/High/Critical",
+  "summary": "Executive summary of key findings and recommendations"
+}}
+
+Return ONLY valid JSON, no markdown formatting."""
+        
+        try:
+            # Send message and get response
+            user_message = UserMessage(text=analysis_prompt)
+            response = await chat.send_message(user_message)
+            
+            # Parse JSON response
+            # Remove markdown code blocks if present
+            response_text = response.strip()
+            if response_text.startswith("```"):
+                # Remove ```json and ``` markers
+                lines = response_text.split('\n')
+                response_text = '\n'.join(lines[1:-1]) if len(lines) > 2 else response_text
+            
+            analysis_data = json.loads(response_text)
+            
+            # Convert to ThreatAnalysisResult
+            threat_vectors = [
+                ThreatVector(**tv) for tv in analysis_data.get('threat_vectors', [])
+            ]
+            
+            mitigation_controls = [
+                MitigationControl(**mc) for mc in analysis_data.get('mitigation_controls', [])
+            ]
+            
+            result = ThreatAnalysisResult(
+                critical_assets=analysis_data.get('critical_assets', []),
+                threat_vectors=threat_vectors,
+                owasp_risks=analysis_data.get('owasp_risks', []),
+                mitre_tactics=analysis_data.get('mitre_tactics', []),
+                mitigation_controls=mitigation_controls,
+                risk_score=analysis_data.get('risk_score', 'Unknown'),
+                summary=analysis_data.get('summary', '')
+            )
+            
+            return result
+            
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse LLM response as JSON: {e}")
+            logger.error(f"Response was: {response}")
+            raise HTTPException(status_code=500, detail="Failed to parse threat analysis response")
+        except Exception as e:
+            logger.error(f"Error during threat analysis: {e}")
+            raise HTTPException(status_code=500, detail=f"Threat analysis failed: {str(e)}")
+    
+    def _build_analysis_context(self, project: Project) -> str:
+        """Build comprehensive context for LLM analysis"""
+        
+        scope_details = []
+        if project.scope.has_cash_flow:
+            scope_details.append("- Handles cash-in/cash-out transactions")
+        if project.scope.has_external_access:
+            scope_details.append("- Has external-facing applications (Web/API/Mobile/Network)")
+        if project.scope.has_auth_flow:
+            scope_details.append("- Implements authentication/authorization flows")
+        
+        context = f"""Project Name: {project.name}
+
+Description: {project.description}
+
+Scope:
+{chr(10).join(scope_details)}
+Additional Context: {project.scope.description}
+
+Architecture Components:
+{chr(10).join([f"- {comp}" for comp in project.architecture_components])}
+
+Integrations:
+{chr(10).join([f"- {integ}" for integ in project.integrations])}
+
+Data Types Handled:
+{chr(10).join([f"- {dt}" for dt in project.data_types])}
+"""
+        
+        return context
+
+# Initialize analyzer
+threat_analyzer = ThreatAnalyzer()
+
+# ====================
+# Routes
+# ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Sistema de Modelagem de Ameaças - Banco BMG"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+@api_router.post("/projects", response_model=Project)
+async def create_project(input: ProjectCreate):
+    """Create a new project for threat analysis"""
+    project_dict = input.model_dump()
+    project_obj = Project(**project_dict)
     
     # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    doc = project_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    doc['updated_at'] = doc['updated_at'].isoformat()
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    # Handle nested Pydantic models
+    doc['scope'] = dict(doc['scope'])
+    
+    _ = await db.projects.insert_one(doc)
+    return project_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/projects", response_model=List[Project])
+async def get_projects():
+    """Get all projects"""
+    projects = await db.projects.find({}, {"_id": 0}).to_list(1000)
     
     # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    for project in projects:
+        if isinstance(project.get('created_at'), str):
+            project['created_at'] = datetime.fromisoformat(project['created_at'])
+        if isinstance(project.get('updated_at'), str):
+            project['updated_at'] = datetime.fromisoformat(project['updated_at'])
     
-    return status_checks
+    return projects
+
+@api_router.get("/projects/{project_id}", response_model=Project)
+async def get_project(project_id: str):
+    """Get a specific project by ID"""
+    project = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Convert ISO string timestamps
+    if isinstance(project.get('created_at'), str):
+        project['created_at'] = datetime.fromisoformat(project['created_at'])
+    if isinstance(project.get('updated_at'), str):
+        project['updated_at'] = datetime.fromisoformat(project['updated_at'])
+    
+    return project
+
+@api_router.post("/projects/{project_id}/analyze")
+async def analyze_project(project_id: str):
+    """Trigger threat analysis for a project"""
+    # Get project
+    project_doc = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if not project_doc:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Convert to Project model
+    if isinstance(project_doc.get('created_at'), str):
+        project_doc['created_at'] = datetime.fromisoformat(project_doc['created_at'])
+    if isinstance(project_doc.get('updated_at'), str):
+        project_doc['updated_at'] = datetime.fromisoformat(project_doc['updated_at'])
+    
+    project = Project(**project_doc)
+    
+    # Update status to analyzing
+    await db.projects.update_one(
+        {"id": project_id},
+        {"$set": {"status": "analyzing", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    try:
+        # Perform analysis
+        analysis_result = await threat_analyzer.analyze_project(project)
+        
+        # Update project with analysis results
+        await db.projects.update_one(
+            {"id": project_id},
+            {
+                "$set": {
+                    "analysis": analysis_result.model_dump(),
+                    "status": "completed",
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        
+        return {"status": "success", "message": "Analysis completed", "analysis": analysis_result}
+        
+    except Exception as e:
+        # Update status to failed
+        await db.projects.update_one(
+            {"id": project_id},
+            {
+                "$set": {
+                    "status": "failed",
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            }
+        )
+        logger.error(f"Analysis failed for project {project_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+
+@api_router.post("/upload-diagram")
+async def upload_diagram(file: UploadFile = File(...)):
+    """Upload architecture diagram"""
+    # Read file content
+    contents = await file.read()
+    
+    # For MVP, we'll store as base64 in memory
+    # In production, upload to S3 or similar
+    file_data = base64.b64encode(contents).decode('utf-8')
+    
+    return {
+        "filename": file.filename,
+        "size": len(contents),
+        "data": file_data,
+        "message": "File uploaded successfully"
+    }
+
+@api_router.delete("/projects/{project_id}")
+async def delete_project(project_id: str):
+    """Delete a project"""
+    result = await db.projects.delete_one({"id": project_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    return {"message": "Project deleted successfully"}
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -76,13 +393,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
