@@ -321,7 +321,7 @@ const NewProject = () => {
                   ) : (
                     <div>
                       <p style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Arraste e solte ou clique para selecionar</p>
-                      <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>PNG, JPG, SVG ou PDF</p>
+                      <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>PNG, JPG, SVG, PDF, PPT ou PPTX</p>
                     </div>
                   )}
                 </div>
