@@ -131,43 +131,44 @@ Forneça análises de segurança estruturadas, acionáveis e abrangentes SEMPRE 
 
 Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS TEXTOS DEVEM ESTAR EM PORTUGUÊS):
 {{
-  "critical_assets": ["list of critical assets that need protection"],
+  "critical_assets": ["lista de ativos críticos que precisam de proteção - EM PORTUGUÊS"],
   "threat_vectors": [
     {{
-      "category": "STRIDE category (Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege)",
-      "description": "detailed threat description",
+      "category": "Categoria STRIDE em PORTUGUÊS (Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege)",
+      "description": "descrição detalhada da ameaça EM PORTUGUÊS",
       "likelihood": "Low/Medium/High/Critical",
       "impact": "Low/Medium/High/Critical",
-      "affected_components": ["component names"]
+      "affected_components": ["nomes dos componentes EM PORTUGUÊS"]
     }}
   ],
   "owasp_risks": [
     {{
-      "risk_name": "OWASP risk name",
-      "description": "how it applies to this project",
+      "risk_name": "nome do risco OWASP EM PORTUGUÊS",
+      "description": "como se aplica a este projeto EM PORTUGUÊS",
       "severity": "Low/Medium/High/Critical"
     }}
   ],
   "mitre_tactics": [
     {{
-      "tactic": "MITRE ATT&CK tactic name",
-      "techniques": ["technique names"],
-      "description": "how attackers might use this"
+      "tactic": "nome da tática MITRE ATT&CK EM PORTUGUÊS",
+      "techniques": ["nomes das técnicas EM PORTUGUÊS"],
+      "description": "como atacantes podem usar isso EM PORTUGUÊS"
     }}
   ],
   "mitigation_controls": [
     {{
       "control_type": "IAM/Encryption/Monitoring/Network Security/Input Validation/Logging",
-      "description": "specific control description",
+      "description": "descrição específica do controle EM PORTUGUÊS",
       "priority": "Low/Medium/High/Critical",
-      "implementation_notes": "practical implementation guidance"
+      "implementation_notes": "orientação prática de implementação EM PORTUGUÊS"
     }}
   ],
-  "risk_score": "Overall risk level: Low/Medium/High/Critical",
-  "summary": "Executive summary of key findings and recommendations"
+  "risk_score": "Nível de risco geral: Low/Medium/High/Critical",
+  "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS"
 }}
 
-Return ONLY valid JSON, no markdown formatting."""
+IMPORTANTE: Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority e risk_score que devem estar em inglês (Low/Medium/High/Critical).
+Retorne APENAS JSON válido, sem formatação markdown."""
         
         try:
             # Send message and get response
