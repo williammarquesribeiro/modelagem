@@ -118,18 +118,18 @@ class ThreatAnalyzer:
         chat = LlmChat(
             api_key=self.api_key,
             session_id=f"threat-analysis-{project.id}",
-            system_message="""You are a senior cybersecurity expert specializing in threat modeling for banking applications.
-You have deep expertise in STRIDE methodology, OWASP Top 10, and MITRE ATT&CK framework.
-Your role is to analyze projects and identify security threats, vulnerabilities, and mitigation strategies.
-Provide structured, actionable, and comprehensive security analysis."""
+            system_message="""Você é um especialista sênior em cibersegurança especializado em modelagem de ameaças para aplicações bancárias.
+Você possui profunda expertise em metodologia STRIDE, OWASP Top 10 e framework MITRE ATT&CK.
+Seu papel é analisar projetos e identificar ameaças de segurança, vulnerabilidades e estratégias de mitigação.
+Forneça análises de segurança estruturadas, acionáveis e abrangentes SEMPRE EM PORTUGUÊS."""
         ).with_model("openai", "gpt-4o")
         
         # Create analysis prompt
-        analysis_prompt = f"""Analyze the following banking project for security threats:
+        analysis_prompt = f"""Analise o seguinte projeto bancário para ameaças de segurança:
 
 {context}
 
-Provide a comprehensive threat analysis in the following JSON format:
+Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS TEXTOS DEVEM ESTAR EM PORTUGUÊS):
 {{
   "critical_assets": ["list of critical assets that need protection"],
   "threat_vectors": [
