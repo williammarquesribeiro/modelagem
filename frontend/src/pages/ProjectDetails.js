@@ -55,6 +55,10 @@ const ProjectDetails = () => {
     }
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   const getRiskColor = (level) => {
     const l = level?.toLowerCase() || '';
     if (l.includes('critical')) return '#991B1B';
