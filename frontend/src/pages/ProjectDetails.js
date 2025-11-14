@@ -124,26 +124,40 @@ const ProjectDetails = () => {
                 )}
               </div>
             </div>
-            {(project.status === 'pending' || project.status === 'failed') && (
-              <Button
-                onClick={handleAnalyze}
-                disabled={analyzing}
-                style={{ background: 'var(--bmg-primary)' }}
-                data-testid="analyze-btn"
-              >
-                {analyzing ? (
-                  <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Analisando...
-                  </>
-                ) : (
-                  <>
-                    <PlayCircle className="w-5 h-5 mr-2" />
-                    Iniciar Análise
-                  </>
-                )}
-              </Button>
-            )}
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              {project.analysis && (
+                <Button
+                  onClick={handlePrint}
+                  variant="outline"
+                  style={{ borderColor: 'white', color: 'white' }}
+                  data-testid="print-btn"
+                  className="no-print"
+                >
+                  <Printer className="w-5 h-5 mr-2" />
+                  Imprimir Laudo
+                </Button>
+              )}
+              {(project.status === 'pending' || project.status === 'failed') && (
+                <Button
+                  onClick={handleAnalyze}
+                  disabled={analyzing}
+                  style={{ background: 'var(--bmg-primary)' }}
+                  data-testid="analyze-btn"
+                >
+                  {analyzing ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Analisando...
+                    </>
+                  ) : (
+                    <>
+                      <PlayCircle className="w-5 h-5 mr-2" />
+                      Iniciar Análise
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
