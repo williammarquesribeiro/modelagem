@@ -315,6 +315,7 @@ const ProjectDetails = () => {
 
           {/* Threats Tab */}
           <TabsContent value="threats" data-testid="threats-content">
+            <div className="page-break"></div>
             <Card>
               <CardHeader>
                 <CardTitle>Vetores de Ameaça (STRIDE)</CardTitle>
