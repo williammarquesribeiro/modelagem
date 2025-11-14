@@ -181,8 +181,24 @@ const ProjectDetails = () => {
       </div>
 
       <div className="container" style={{ marginTop: '2rem', maxWidth: '1400px' }}>
+        {/* Print: Project Title */}
+        <div className="print-only" style={{ display: 'none' }}>
+          <h2 style={{ fontSize: '20pt', fontWeight: '700', marginBottom: '1rem', color: 'var(--bmg-secondary)' }}>{project.name}</h2>
+          <p style={{ fontSize: '12pt', marginBottom: '0.5rem' }}>{project.description}</p>
+          <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
+            <span className={`status-badge status-${project.status}`}>
+              Status: {project.status === 'completed' ? 'Concluído' : project.status}
+            </span>
+            {project.analysis && (
+              <span className={`risk-badge risk-${project.analysis.risk_score?.toLowerCase()}`}>
+                Risco: {project.analysis.risk_score}
+              </span>
+            )}
+          </div>
+        </div>
+
         <Tabs defaultValue="overview" data-testid="project-tabs">
-          <TabsList style={{ marginBottom: '1.5rem' }}>
+          <TabsList className="no-print" style={{ marginBottom: '1.5rem' }}>
             <TabsTrigger value="overview" data-testid="overview-tab">Visão Geral</TabsTrigger>
             <TabsTrigger value="threats" disabled={!project.analysis} data-testid="threats-tab">Vetores de Ameaça</TabsTrigger>
             <TabsTrigger value="frameworks" disabled={!project.analysis} data-testid="frameworks-tab">Frameworks</TabsTrigger>
