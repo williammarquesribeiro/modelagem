@@ -174,116 +174,63 @@ body {
 
 /* Print Styles */
 @media print {
-  /* Hide non-essential elements */
-  .no-print,
-  button:not(.print-only),
-  nav,
-  .App-header,
-  [data-testid="back-to-dashboard-btn"],
-  [data-testid="analyze-btn"],
-  [data-testid="print-btn"] {
+  /* Hide everything by default */
+  body > *:not(.print-report) {
     display: none !important;
+  }
+
+  /* Show only print report */
+  .print-report {
+    display: block !important;
+    width: 100%;
+    margin: 0;
+    padding: 0;
   }
 
   /* Page setup */
   @page {
     size: A4;
-    margin: 2cm;
+    margin: 2cm 1.5cm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   body {
-    background: white;
-    color: black;
-    font-size: 12pt;
-  }
-
-  /* Print header */
-  .print-header {
-    display: block !important;
-    margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 3px solid var(--bmg-primary);
-  }
-
-  .print-header h1 {
-    color: var(--bmg-secondary);
-    font-size: 24pt;
-    margin-bottom: 0.5rem;
-  }
-
-  .print-header p {
-    color: var(--bmg-text-secondary);
-    font-size: 10pt;
-  }
-
-  /* Cards for print */
-  .card {
-    page-break-inside: avoid;
-    margin-bottom: 1.5rem;
-    border: 1px solid #ddd;
-    box-shadow: none;
-  }
-
-  /* Tabs - show all content */
-  [role="tablist"] {
-    display: none;
-  }
-
-  [role="tabpanel"] {
-    display: block !important;
+    background: white !important;
+    color: black !important;
+    font-size: 11pt;
+    margin: 0;
+    padding: 0;
   }
 
   /* Headings */
-  h2, h3, h4 {
+  h1, h2, h3, h4, h5, h6 {
     page-break-after: avoid;
-    color: var(--bmg-secondary);
-  }
-
-  /* Tables and lists */
-  ul, ol {
     page-break-inside: avoid;
   }
 
-  /* Accordion - expand all */
-  [data-state="closed"] {
-    display: block !important;
+  /* Avoid breaking inside elements */
+  div, p, ul, ol {
+    page-break-inside: avoid;
   }
 
-  /* Status badges */
-  .status-badge,
-  .risk-badge {
-    border: 1px solid currentColor;
-    padding: 0.25rem 0.5rem;
+  /* Tables and lists */
+  table, ul, ol {
+    page-break-inside: avoid;
   }
 
-  /* Force page breaks */
-  .page-break {
-    page-break-before: always;
+  /* Images */
+  img {
+    max-width: 100%;
+    page-break-inside: avoid;
   }
 
-  /* Logo area */
-  .print-logo {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-
-  .print-logo img {
-    height: 50px;
-  }
-
-  /* Footer */
-  .print-footer {
-    display: block;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    text-align: center;
-    font-size: 9pt;
-    color: #666;
-    padding: 1rem;
-    border-top: 1px solid #ddd;
+  /* Links */
+  a {
+    color: inherit;
+    text-decoration: none;
   }
 }
