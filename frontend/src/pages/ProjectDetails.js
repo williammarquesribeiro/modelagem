@@ -95,24 +95,11 @@ const ProjectDetails = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #FFF5F0 0%, #F5F5F5 100%)' }}>
-      {/* Print Header - Only visible when printing */}
-      <div className="print-header" style={{ display: 'none' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <div>
-            <h1 style={{ fontSize: '24pt', fontWeight: '700', color: 'var(--bmg-secondary)', marginBottom: '0.5rem' }}>
-              Banco BMG
-            </h1>
-            <p style={{ fontSize: '14pt', color: 'var(--bmg-primary)', fontWeight: '600' }}>
-              Relatório de Modelagem de Ameaças
-            </p>
-          </div>
-          <div style={{ textAlign: 'right', fontSize: '10pt', color: '#666' }}>
-            <p>Data: {new Date().toLocaleDateString('pt-BR')}</p>
-            <p>Sistema de Segurança by Design</p>
-          </div>
-        </div>
-      </div>
+    <>
+      {/* Print Report Component - Hidden on screen, visible on print */}
+      <PrintReport project={project} />
+      
+      <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #FFF5F0 0%, #F5F5F5 100%)' }}>
 
       {/* Header */}
       <div className="no-print" style={{ background: 'var(--bmg-secondary)', color: 'white', padding: '2rem 0', borderBottom: '4px solid var(--bmg-primary)' }}>
