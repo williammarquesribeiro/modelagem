@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ArrowLeft, Shield, AlertTriangle, PlayCircle, Loader2, ShieldAlert, Lock, Eye, Database, CheckCircle, Printer } from 'lucide-react';
 import { toast } from 'sonner';
+import PrintReport from '@/components/PrintReport';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
