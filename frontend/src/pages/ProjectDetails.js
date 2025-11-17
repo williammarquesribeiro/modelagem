@@ -452,6 +452,7 @@ const ProjectDetails = () => {
         <div style={{ height: '4rem' }} />
       </div>
     </div>
+    </>
   );
 };
 
