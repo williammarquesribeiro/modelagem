@@ -83,6 +83,7 @@ pyflakes==3.4.0
 Pygments==2.19.2
 PyJWT==2.10.1
 pymongo==4.5.0
+pyotp==2.9.0
 pyparsing==3.2.5
 pytest==8.4.2
 python-dateutil==2.9.0.post0
@@ -92,6 +93,7 @@ python-multipart==0.0.20
 pytokens==0.3.0
 pytz==2025.2
 PyYAML==6.0.3
+qrcode==8.2
 referencing==0.37.0
 regex==2025.11.3
 requests==2.32.5
