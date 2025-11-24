@@ -385,8 +385,9 @@ async def delete_project(project_id: str):
     
     return {"message": "Project deleted successfully"}
 
-# Include the router in the main app
+# Include the routers in the main app
 app.include_router(api_router)
+app.include_router(auth_router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,
