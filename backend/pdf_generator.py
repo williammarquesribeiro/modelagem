@@ -110,6 +110,12 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         story.append(Paragraph("<b>Tipos de Dados:</b>", heading2_style))
         for dt in project['data_types']:
             story.append(Paragraph(f"• {dt}", normal_style))
+        story.append(Spacer(1, 0.3*cm))
+    
+    # Data Flow Diagram
+    if project.get('data_flow_description'):
+        story.append(Paragraph("<b>Diagrama de Fluxo de Dados (DFD):</b>", heading2_style))
+        story.append(Paragraph(project['data_flow_description'], normal_style))
     
     story.append(PageBreak())
     
