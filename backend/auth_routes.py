@@ -172,7 +172,7 @@ async def setup_2fa(user_email: str = Depends(get_current_user_email)):
     }
 
 @auth_router.post("/enable-2fa")
-async def enable_2fa(token: str, user_email: str = Depends(lambda: get_current_user)):
+async def enable_2fa(token: str, user_email: str = Depends(get_current_user_email)):
     """Enable 2FA after verifying setup"""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
