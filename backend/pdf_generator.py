@@ -196,9 +196,33 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
                 story.append(Paragraph(f"<i>Implementação:</i> {control['implementation_notes']}", normal_style))
                 story.append(Spacer(1, 0.3*cm))
     
+    # Action Plan
+    if analysis.get('action_plan'):
+        story.append(Paragraph("9. PLANO DE AÇÃO PRIORITIZADO", heading1_style))
+        story.append(Paragraph("Ações recomendadas ordenadas por prioridade e timeline de implementação", normal_style))
+        story.append(Spacer(1, 0.3*cm))
+        
+        # Group by priority
+        for priority in ['Critical', 'High', 'Medium', 'Low']:
+            priority_actions = [a for a in analysis['action_plan'] if a.get('priority') == priority]
+            if priority_actions:
+                story.append(Paragraph(f"<b>Prioridade {priority}:</b>", heading2_style))
+                for action in priority_actions:
+                    story.append(Paragraph(f"<b>Ação:</b> {action['action']}", normal_style))
+                    story.append(Paragraph(f"<b>Framework:</b> {action['framework']} | <b>Timeline:</b> {action['timeline']}", normal_style))
+                    story.append(Paragraph(f"<b>Responsável:</b> {action['responsible']}", normal_style))
+                    story.append(Paragraph(f"<b>Critérios de Sucesso:</b> {action['success_criteria']}", normal_style))
+                    story.append(Spacer(1, 0.3*cm))
+        story.append(PageBreak())
+    
+    # Final Recommendations
+    if analysis.get('final_recommendations'):
+        story.append(Paragraph("10. RECOMENDAÇÕES FINAIS", heading1_style))
+        story.append(Paragraph(analysis['final_recommendations'], normal_style))
+        story.append(PageBreak())
+    
     # Footer
-    story.append(PageBreak())
-    story.append(Paragraph("9. CONCLUSÃO", heading1_style))
+    story.append(Paragraph("11. CONCLUSÃO", heading1_style))
     story.append(Paragraph(
         "Este relatório foi gerado automaticamente pelo Sistema de Modelagem de Ameaças do Banco BMG.",
         normal_style
