@@ -283,10 +283,63 @@ const PrintReport = ({ project }) => {
         ))}
       </div>
 
+      {/* Action Plan */}
+      {project.analysis.action_plan && project.analysis.action_plan.length > 0 && (
+        <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
+          <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
+            9. PLANO DE AÇÃO PRIORITIZADO
+          </h2>
+          <p style={{ fontSize: '10pt', marginBottom: '1.5rem', fontStyle: 'italic', color: '#666' }}>
+            Ações ordenadas por prioridade para garantir a implementação das recomendações de segurança
+          </p>
+          
+          {['Critical', 'High', 'Medium', 'Low'].map(priority => {
+            const actions = project.analysis.action_plan.filter(a => a.priority === priority);
+            if (actions.length === 0) return null;
+            
+            return (
+              <div key={priority} style={{ marginBottom: '1.5rem' }}>
+                <h3 style={{ fontSize: '13pt', fontWeight: '600', color: getRiskColor(priority), marginBottom: '0.75rem' }}>
+                  Prioridade {priority} ({actions.length} {actions.length === 1 ? 'Ação' : 'Ações'})
+                </h3>
+                {actions.map((action, idx) => (
+                  <div key={idx} style={{ marginBottom: '1rem', padding: '1rem', border: '1px solid #E0E0E0', borderLeft: `4px solid ${getRiskColor(priority)}`, borderRadius: '6px', pageBreakInside: 'avoid' }}>
+                    <p style={{ fontSize: '11pt', fontWeight: '600', marginBottom: '0.5rem' }}>{action.action}</p>
+                    <p style={{ fontSize: '9pt', marginBottom: '0.25rem' }}>
+                      <strong>Framework:</strong> {action.framework} | <strong>Timeline:</strong> {action.timeline}
+                    </p>
+                    <p style={{ fontSize: '9pt', marginBottom: '0.25rem' }}>
+                      <strong>Responsável:</strong> {action.responsible}
+                    </p>
+                    <p style={{ fontSize: '9pt' }}>
+                      <strong>Critérios de Sucesso:</strong> {action.success_criteria}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Final Recommendations */}
+      {project.analysis.final_recommendations && (
+        <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
+          <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
+            10. RECOMENDAÇÕES FINAIS
+          </h2>
+          <div style={{ padding: '1.5rem', background: '#FFF5F0', border: '2px solid #FF6B00', borderRadius: '8px' }}>
+            <p style={{ fontSize: '11pt', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+              {project.analysis.final_recommendations}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Conclusão */}
       <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
         <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
-          9. CONCLUSÃO E PRÓXIMOS PASSOS
+          11. CONCLUSÃO E PRÓXIMOS PASSOS
         </h2>
         <div style={{ padding: '1.5rem', background: '#FFF5F0', border: '1px solid #FF6B00', borderRadius: '6px' }}>
           <p style={{ fontSize: '11pt', lineHeight: '1.6', marginBottom: '1rem' }}>
