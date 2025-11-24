@@ -82,7 +82,7 @@ const Register = () => {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="seu.email@bmg.com.br"
+                placeholder="seu.email@bancobmg.com.br"
                 required
                 data-testid="email-input"
               />
