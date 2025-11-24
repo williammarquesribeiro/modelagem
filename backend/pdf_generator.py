@@ -169,6 +169,18 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
         
+        # PASTA Analysis
+        if analysis.get('pasta_analysis'):
+            story.append(Paragraph("7. ANÁLISE PASTA (Process for Attack Simulation and Threat Analysis)", heading1_style))
+            story.append(Paragraph("Metodologia estruturada em 7 estágios para análise de ameaças", normal_style))
+            story.append(Spacer(1, 0.3*cm))
+            for stage in analysis['pasta_analysis']:
+                story.append(Paragraph(f"<b>{stage['stage']}</b>", heading2_style))
+                story.append(Paragraph(f"<b>Descobertas:</b> {stage['findings']}", normal_style))
+                story.append(Paragraph(f"<b>Recomendações:</b> {stage['recommendations']}", normal_style))
+                story.append(Spacer(1, 0.3*cm))
+            story.append(PageBreak())
+        
         # Mitigation Controls
         if analysis.get('mitigation_controls'):
             story.append(Paragraph("7. CONTROLES MITIGADORES", heading1_style))
