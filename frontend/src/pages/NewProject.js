@@ -28,6 +28,7 @@ const NewProject = () => {
       has_auth_flow: false,
       description: ''
     },
+    data_flow_description: '',
     architecture_components: '',
     integrations: '',
     data_types: ''
