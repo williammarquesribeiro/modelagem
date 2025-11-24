@@ -247,6 +247,9 @@ Integrations:
 
 Data Types Handled:
 {chr(10).join([f"- {dt}" for dt in project.data_types])}
+
+Data Flow Diagram Description:
+{project.data_flow_description if project.data_flow_description else "Não fornecido"}
 """
         
         return context
