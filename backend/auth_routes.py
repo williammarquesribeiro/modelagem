@@ -225,7 +225,7 @@ async def disable_2fa(password: str, user_email: str = Depends(get_current_user_
     return {"message": "2FA desabilitado"}
 
 @auth_router.get("/me")
-async def get_me(user_email: str = Depends(lambda: get_current_user)):
+async def get_me(user_email: str = Depends(get_current_user_email)):
     """Get current user info"""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0, "password_hash": 0})
     if not user_doc:
