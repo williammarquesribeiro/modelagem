@@ -100,6 +100,7 @@ class ProjectCreate(BaseModel):
     architecture_components: List[str] = []
     integrations: List[str] = []
     data_types: List[str] = []
+    data_flow_description: str = ""
 
 # ====================
 # Threat Analysis Engine
