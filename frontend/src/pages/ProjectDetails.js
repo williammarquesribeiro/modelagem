@@ -445,6 +445,43 @@ const ProjectDetails = () => {
             </div>
           </TabsContent>
 
+          {/* PASTA Tab */}
+          <TabsContent value="pasta" data-testid="pasta-content">
+            <Card>
+              <CardHeader>
+                <CardTitle>Análise PASTA (Process for Attack Simulation and Threat Analysis)</CardTitle>
+                <CardDescription>Metodologia estruturada em 7 estágios para análise de ameaças</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {project.analysis?.pasta_analysis && project.analysis.pasta_analysis.length > 0 ? (
+                  <div style={{ display: 'grid', gap: '1.5rem' }}>
+                    {project.analysis.pasta_analysis.map((stage, idx) => (
+                      <div key={idx} style={{ padding: '1.5rem', border: '1px solid var(--bmg-border)', borderRadius: '8px', background: 'white', borderLeft: '4px solid var(--bmg-primary)' }} data-testid={`pasta-stage-${idx}`}>
+                        <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: 'var(--bmg-primary)', marginBottom: '1rem' }}>
+                          {stage.stage}
+                        </h3>
+                        <div style={{ marginBottom: '1rem' }}>
+                          <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                            Descobertas:
+                          </h4>
+                          <p style={{ lineHeight: '1.6', color: 'var(--bmg-text)' }}>{stage.findings}</p>
+                        </div>
+                        <div style={{ padding: '1rem', background: '#FFF5F0', borderRadius: '6px' }}>
+                          <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+                            Recomendações:
+                          </h4>
+                          <p style={{ lineHeight: '1.6', color: 'var(--bmg-text)' }}>{stage.recommendations}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ textAlign: 'center', padding: '2rem', color: 'var(--bmg-text-secondary)' }}>Nenhuma análise PASTA disponível</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* Mitigations Tab */}
           <TabsContent value="mitigations" data-testid="mitigations-content">
             <Card>
