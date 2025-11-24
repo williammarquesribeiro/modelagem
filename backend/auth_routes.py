@@ -99,6 +99,7 @@ async def login(credentials: UserLogin):
             "id": user_doc["id"],
             "email": user_doc["email"],
             "name": user_doc["name"],
+            "role": user_doc.get("role", "user"),
             "totp_enabled": user_doc.get("totp_enabled", False)
         }
     }
