@@ -113,6 +113,15 @@ const PrintReport = ({ project }) => {
             </ul>
           </div>
         )}
+
+        {project.data_flow_description && (
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '14pt', fontWeight: '600', marginBottom: '0.5rem' }}>Diagrama de Fluxo de Dados (DFD)</h3>
+            <p style={{ fontSize: '10pt', lineHeight: '1.6', padding: '0.75rem', background: '#F9FAFB', borderLeft: '3px solid #FF6B00', borderRadius: '4px' }}>
+              {project.data_flow_description}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Classificação de Risco */}
