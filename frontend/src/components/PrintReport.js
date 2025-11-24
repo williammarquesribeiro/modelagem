@@ -199,7 +199,7 @@ const PrintReport = ({ project }) => {
       {project.analysis.mitre_tactics.length > 0 && (
         <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
           <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
-            6. TÁTICAS E TÉCNICAS MITRE ATT&CK
+            6. TÁTICAS E TÉCNICAS MITRE ATT&CK  
           </h2>
           {project.analysis.mitre_tactics.map((tactic, idx) => (
             <div key={idx} style={{ marginBottom: '1.5rem', padding: '1rem', border: '1px solid #E0E0E0', borderRadius: '6px', pageBreakInside: 'avoid' }}>
