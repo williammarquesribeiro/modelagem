@@ -233,6 +233,10 @@ IMPORTANTE:
                 MitigationControl(**mc) for mc in analysis_data.get('mitigation_controls', [])
             ]
             
+            action_plan = [
+                ActionPlan(**ap) for ap in analysis_data.get('action_plan', [])
+            ]
+            
             result = ThreatAnalysisResult(
                 critical_assets=analysis_data.get('critical_assets', []),
                 threat_vectors=threat_vectors,
@@ -240,8 +244,10 @@ IMPORTANTE:
                 mitre_tactics=analysis_data.get('mitre_tactics', []),
                 pasta_analysis=analysis_data.get('pasta_analysis', []),
                 mitigation_controls=mitigation_controls,
+                action_plan=action_plan,
                 risk_score=analysis_data.get('risk_score', 'Unknown'),
-                summary=analysis_data.get('summary', '')
+                summary=analysis_data.get('summary', ''),
+                final_recommendations=analysis_data.get('final_recommendations', '')
             )
             
             return result
