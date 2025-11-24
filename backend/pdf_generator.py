@@ -183,7 +183,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         
         # Mitigation Controls
         if analysis.get('mitigation_controls'):
-            story.append(Paragraph("7. CONTROLES MITIGADORES", heading1_style))
+            story.append(Paragraph("8. CONTROLES MITIGADORES", heading1_style))
             for control in analysis['mitigation_controls']:
                 story.append(Paragraph(f"<b>{control['control_type']}</b> - Prioridade: {control['priority']}", heading2_style))
                 story.append(Paragraph(control['description'], normal_style))
