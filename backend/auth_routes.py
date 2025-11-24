@@ -200,7 +200,7 @@ async def enable_2fa(token: str, user_email: str = Depends(get_current_user_emai
     return {"message": "2FA habilitado com sucesso"}
 
 @auth_router.post("/disable-2fa")
-async def disable_2fa(password: str, user_email: str = Depends(lambda: get_current_user)):
+async def disable_2fa(password: str, user_email: str = Depends(get_current_user_email)):
     """Disable 2FA (requires password confirmation)"""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
