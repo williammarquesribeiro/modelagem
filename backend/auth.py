@@ -106,6 +106,15 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     
     return user_email
 
+def require_admin(user: User):
+    """Check if user is admin"""
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso negado. Apenas administradores podem realizar esta ação."
+        )
+    return user
+
 # TOTP (2FA) functions
 def generate_totp_secret() -> str:
     """Generate a new TOTP secret"""
