@@ -73,6 +73,7 @@ class ThreatAnalysisResult(BaseModel):
     threat_vectors: List[ThreatVector]
     owasp_risks: List[Dict[str, Any]]
     mitre_tactics: List[Dict[str, Any]]
+    pasta_analysis: List[Dict[str, Any]] = []
     mitigation_controls: List[MitigationControl]
     risk_score: str
     summary: str
