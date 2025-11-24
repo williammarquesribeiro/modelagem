@@ -131,7 +131,7 @@ Forneça análises de segurança estruturadas, acionáveis e abrangentes SEMPRE 
         ).with_model("openai", "gpt-4o")
         
         # Create analysis prompt
-        analysis_prompt = f"""Analise o seguinte projeto bancário para ameaças de segurança:
+        analysis_prompt = f"""Analise o seguinte projeto bancário para ameaças de segurança usando múltiplos frameworks:
 
 {context}
 
@@ -161,6 +161,13 @@ Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS 
       "description": "como atacantes podem usar isso EM PORTUGUÊS"
     }}
   ],
+  "pasta_analysis": [
+    {{
+      "stage": "Nome do estágio PASTA (1-Define Objectives/2-Define Technical Scope/3-Application Decomposition/4-Threat Analysis/5-Vulnerability Analysis/6-Attack Modeling/7-Risk & Impact Analysis)",
+      "findings": "Descobertas e análises deste estágio EM PORTUGUÊS",
+      "recommendations": "Recomendações específicas EM PORTUGUÊS"
+    }}
+  ],
   "mitigation_controls": [
     {{
       "control_type": "IAM/Encryption/Monitoring/Network Security/Input Validation/Logging",
@@ -173,8 +180,11 @@ Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS 
   "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS"
 }}
 
-IMPORTANTE: Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority e risk_score que devem estar em inglês (Low/Medium/High/Critical).
-Retorne APENAS JSON válido, sem formatação markdown."""
+IMPORTANTE: 
+1. Use o Data Flow Diagram fornecido para identificar fluxos de dados críticos e pontos de entrada/saída
+2. Aplique a metodologia PASTA (7 estágios) para análise estruturada
+3. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority e risk_score que devem estar em inglês (Low/Medium/High/Critical)
+4. Retorne APENAS JSON válido, sem formatação markdown"""
         
         try:
             # Send message and get response
