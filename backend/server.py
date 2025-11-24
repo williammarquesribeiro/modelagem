@@ -88,6 +88,7 @@ class Project(BaseModel):
     architecture_components: List[str]
     integrations: List[str]
     data_types: List[str]
+    data_flow_description: str = ""
     diagram_url: Optional[str] = None
     analysis: Optional[ThreatAnalysisResult] = None
     status: str = "pending"  # pending, analyzing, completed, failed
