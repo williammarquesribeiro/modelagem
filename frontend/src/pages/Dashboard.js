@@ -89,16 +89,30 @@ const Dashboard = () => {
               <h1 style={{ fontSize: '2rem', fontWeight: '700', marginBottom: '0.5rem' }} data-testid="dashboard-title">
                 Sistema de Modelagem de Ameaças
               </h1>
-              <p style={{ color: '#CCCCCC', fontSize: '1rem' }}>Banco BMG - Segurança by Design</p>
+              <p style={{ color: '#CCCCCC', fontSize: '1rem' }}>
+                Banco BMG - Segurança by Design
+                {user && <span style={{ marginLeft: '1rem' }}>• Olá, {user.name.split(' ')[0]}</span>}
+              </p>
             </div>
-            <Button 
-              onClick={() => navigate('/new-project')}
-              style={{ background: 'var(--bmg-primary)', color: 'white', fontWeight: '600' }}
-              data-testid="new-project-btn"
-            >
-              <PlusCircle className="w-5 h-5 mr-2" />
-              Novo Projeto
-            </Button>
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <Button 
+                onClick={() => navigate('/profile')}
+                variant="outline"
+                style={{ borderColor: 'white', color: 'white' }}
+                data-testid="profile-btn"
+              >
+                <User className="w-5 h-5 mr-2" />
+                Perfil
+              </Button>
+              <Button 
+                onClick={() => navigate('/new-project')}
+                style={{ background: 'var(--bmg-primary)', color: 'white', fontWeight: '600' }}
+                data-testid="new-project-btn"
+              >
+                <PlusCircle className="w-5 h-5 mr-2" />
+                Novo Projeto
+              </Button>
+            </div>
           </div>
         </div>
       </div>
