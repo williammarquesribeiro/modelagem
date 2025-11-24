@@ -186,8 +186,19 @@ Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS 
       "implementation_notes": "orientação prática de implementação EM PORTUGUÊS"
     }}
   ],
+  "action_plan": [
+    {{
+      "priority": "Critical/High/Medium/Low",
+      "action": "ação específica a ser tomada EM PORTUGUÊS",
+      "framework": "STRIDE/OWASP/MITRE/PASTA",
+      "timeline": "Imediato/Curto Prazo/Médio Prazo/Longo Prazo",
+      "responsible": "equipe ou papel responsável EM PORTUGUÊS",
+      "success_criteria": "critérios para validar implementação EM PORTUGUÊS"
+    }}
+  ],
   "risk_score": "Nível de risco geral: Low/Medium/High/Critical",
-  "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS"
+  "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS",
+  "final_recommendations": "Recomendações finais consolidadas para garantir a segurança do projeto. Incluir prioridades, sequência de implementação e próximos passos essenciais EM PORTUGUÊS"
 }}
 
 IMPORTANTE: 
