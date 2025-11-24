@@ -204,8 +204,10 @@ Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS 
 IMPORTANTE: 
 1. Use o Data Flow Diagram fornecido para identificar fluxos de dados críticos e pontos de entrada/saída
 2. Aplique a metodologia PASTA (7 estágios) para análise estruturada
-3. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority e risk_score que devem estar em inglês (Low/Medium/High/Critical)
-4. Retorne APENAS JSON válido, sem formatação markdown"""
+3. Gere um PLANO DE AÇÃO consolidado com as ações mais críticas priorizadas por timeline de implementação
+4. As recomendações finais devem ser práticas e acionáveis, focadas em garantir que o projeto siga todas as recomendações identificadas
+5. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority, e risk_score que devem estar em inglês (Low/Medium/High/Critical)
+6. Retorne APENAS JSON válido, sem formatação markdown"""
         
         try:
             # Send message and get response
