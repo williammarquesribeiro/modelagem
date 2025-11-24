@@ -217,10 +217,35 @@ const PrintReport = ({ project }) => {
         </div>
       )}
 
+      {/* Análise PASTA */}
+      {project.analysis.pasta_analysis && project.analysis.pasta_analysis.length > 0 && (
+        <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
+          <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
+            7. ANÁLISE PASTA (Process for Attack Simulation and Threat Analysis)
+          </h2>
+          <p style={{ fontSize: '10pt', marginBottom: '1.5rem', fontStyle: 'italic', color: '#666' }}>
+            Metodologia estruturada em 7 estágios para simulação de ataques e análise de ameaças
+          </p>
+          {project.analysis.pasta_analysis.map((stage, idx) => (
+            <div key={idx} style={{ marginBottom: '1.5rem', padding: '1rem', border: '1px solid #E0E0E0', borderLeft: '4px solid #FF6B00', borderRadius: '6px', pageBreakInside: 'avoid' }}>
+              <h3 style={{ fontSize: '12pt', fontWeight: '600', color: '#FF6B00', marginBottom: '0.75rem' }}>{stage.stage}</h3>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <p style={{ fontSize: '9pt', fontWeight: '600', marginBottom: '0.25rem', color: '#666', textTransform: 'uppercase' }}>Descobertas:</p>
+                <p style={{ fontSize: '10pt', lineHeight: '1.5' }}>{stage.findings}</p>
+              </div>
+              <div style={{ padding: '0.75rem', background: '#FFF5F0', borderRadius: '4px' }}>
+                <p style={{ fontSize: '9pt', fontWeight: '600', marginBottom: '0.25rem', color: '#666', textTransform: 'uppercase' }}>Recomendações:</p>
+                <p style={{ fontSize: '10pt', lineHeight: '1.5' }}>{stage.recommendations}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Recomendações de Controles Mitigadores */}
       <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
         <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
-          7. RECOMENDAÇÕES DE CONTROLES MITIGADORES
+          8. RECOMENDAÇÕES DE CONTROLES MITIGADORES
         </h2>
         <p style={{ fontSize: '10pt', marginBottom: '1.5rem', fontStyle: 'italic', color: '#666' }}>
           As seguintes medidas de segurança são recomendadas para mitigar os riscos identificados:
