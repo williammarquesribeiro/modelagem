@@ -154,16 +154,28 @@ const ProjectDetails = () => {
             </div>
             <div style={{ display: 'flex', gap: '1rem' }}>
               {project.analysis && (
-                <Button
-                  onClick={handlePrint}
-                  variant="outline"
-                  style={{ borderColor: 'white', color: 'white' }}
-                  data-testid="print-btn"
-                  className="no-print"
-                >
-                  <Printer className="w-5 h-5 mr-2" />
-                  Imprimir Laudo
-                </Button>
+                <>
+                  <Button
+                    onClick={handleDownloadPDF}
+                    variant="outline"
+                    style={{ borderColor: 'white', color: 'white' }}
+                    data-testid="download-pdf-btn"
+                    className="no-print"
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Baixar PDF
+                  </Button>
+                  <Button
+                    onClick={handlePrint}
+                    variant="outline"
+                    style={{ borderColor: 'white', color: 'white' }}
+                    data-testid="print-btn"
+                    className="no-print"
+                  >
+                    <Printer className="w-5 h-5 mr-2" />
+                    Imprimir Laudo
+                  </Button>
+                </>
               )}
               {(project.status === 'pending' || project.status === 'failed') && (
                 <Button
