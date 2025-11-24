@@ -215,6 +215,7 @@ IMPORTANTE:
                 threat_vectors=threat_vectors,
                 owasp_risks=analysis_data.get('owasp_risks', []),
                 mitre_tactics=analysis_data.get('mitre_tactics', []),
+                pasta_analysis=analysis_data.get('pasta_analysis', []),
                 mitigation_controls=mitigation_controls,
                 risk_score=analysis_data.get('risk_score', 'Unknown'),
                 summary=analysis_data.get('summary', '')
