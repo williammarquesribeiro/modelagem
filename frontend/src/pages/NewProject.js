@@ -253,6 +253,21 @@ const NewProject = () => {
               </CardHeader>
               <CardContent style={{ display: 'grid', gap: '1.5rem' }}>
                 <div>
+                  <Label htmlFor="data_flow">Descrição do Data Flow Diagram (DFD)</Label>
+                  <Textarea
+                    id="data_flow"
+                    value={formData.data_flow_description || ''}
+                    onChange={(e) => setFormData({ ...formData, data_flow_description: e.target.value })}
+                    placeholder={`Descreva o fluxo de dados do sistema:\nEx: Cliente -> Frontend -> API Gateway -> Backend -> Database\nIncluir entradas externas, processos, armazenamento de dados e fluxos entre componentes`}
+                    rows={6}
+                    data-testid="data-flow-input"
+                  />
+                  <p style={{ fontSize: '0.75rem', color: 'var(--bmg-text-secondary)', marginTop: '0.5rem' }}>
+                    O DFD ajuda a identificar pontos críticos de entrada/saída de dados e potenciais vetores de ataque
+                  </p>
+                </div>
+                
+                <div>
                   <Label htmlFor="components">Componentes de Arquitetura</Label>
                   <Textarea
                     id="components"
