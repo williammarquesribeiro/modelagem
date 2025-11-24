@@ -24,6 +24,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     name: str
+    role: str = "user"  # user or admin
 
 class UserLogin(BaseModel):
     email: EmailStr
