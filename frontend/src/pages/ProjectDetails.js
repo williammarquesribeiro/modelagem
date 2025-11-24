@@ -226,6 +226,7 @@ const ProjectDetails = () => {
             <TabsTrigger value="frameworks" disabled={!project.analysis} data-testid="frameworks-tab">Frameworks</TabsTrigger>
             <TabsTrigger value="pasta" disabled={!project.analysis} data-testid="pasta-tab">PASTA</TabsTrigger>
             <TabsTrigger value="mitigations" disabled={!project.analysis} data-testid="mitigations-tab">Controles</TabsTrigger>
+            <TabsTrigger value="action-plan" disabled={!project.analysis} data-testid="action-plan-tab">Plano de Ação</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
