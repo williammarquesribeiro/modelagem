@@ -95,6 +95,19 @@ const Register = () => {
                 data-testid="email-input"
               />
             </div>
+
+            <div>
+              <Label htmlFor="role">Função</Label>
+              <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+                <SelectTrigger data-testid="role-select">
+                  <SelectValue placeholder="Selecione a função" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">Usuário</SelectItem>
+                  <SelectItem value="admin">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             
             <div>
               <Label htmlFor="password">Senha</Label>
