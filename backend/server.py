@@ -387,6 +387,33 @@ async def delete_project(project_id: str):
     
     return {"message": "Project deleted successfully"}
 
+@api_router.get("/projects/{project_id}/download-pdf")
+async def download_pdf(project_id: str):
+    """Download project analysis as PDF"""
+    # Get project
+    project_doc = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if not project_doc:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    if not project_doc.get('analysis'):
+        raise HTTPException(status_code=400, detail="Project analysis not completed yet")
+    
+    # Generate PDF
+    try:
+        pdf_buffer = generate_threat_report_pdf(project_doc)
+        
+        # Return as streaming response
+        return StreamingResponse(
+            pdf_buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f"attachment; filename=laudo_ameacas_{project_doc['name'].replace(' ', '_')}.pdf"
+            }
+        )
+    except Exception as e:
+        logger.error(f"Error generating PDF: {e}")
+        raise HTTPException(status_code=500, detail="Error generating PDF")
+
 # Include the routers in the main app
 app.include_router(api_router)
 app.include_router(auth_router, prefix="/api")
