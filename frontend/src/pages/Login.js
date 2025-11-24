@@ -90,7 +90,7 @@ const Login = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu.email@bmg.com.br"
+                  placeholder="seu.email@bancobmg.com.br"
                   required
                   data-testid="email-input"
                 />
