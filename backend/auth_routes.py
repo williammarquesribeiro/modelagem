@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 from pathlib import Path
@@ -13,9 +14,10 @@ load_dotenv(ROOT_DIR / '.env')
 from auth import (
     UserCreate, UserLogin, TwoFactorVerify, User,
     get_password_hash, verify_password, create_access_token,
-    generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
-    get_current_user
+    generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token
 )
+
+security = HTTPBearer()
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
