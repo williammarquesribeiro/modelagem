@@ -115,6 +115,17 @@ const Profile = () => {
                 <Label>Email</Label>
                 <p style={{ fontSize: '1.125rem', fontWeight: '600' }}>{user.email}</p>
               </div>
+              <div>
+                <Label>Função</Label>
+                <p style={{ fontSize: '1.125rem', fontWeight: '600' }}>
+                  {user.role === 'admin' ? 'Administrador' : 'Usuário'}
+                  {user.role === 'admin' && (
+                    <span style={{ marginLeft: '0.5rem', padding: '0.25rem 0.75rem', background: '#FF6B00', color: 'white', borderRadius: '12px', fontSize: '0.75rem', fontWeight: '600' }}>
+                      ADMIN
+                    </span>
+                  )}
+                </p>
+              </div>
             </CardContent>
           </Card>
 
