@@ -40,7 +40,12 @@ const Register = () => {
 
     setLoading(true);
     try {
-      await register(formData.name, formData.email, formData.password);
+      const response = await axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/auth/register`, {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role
+      });
       toast.success('Cadastro realizado com sucesso! Faça login.');
       navigate('/login');
     } catch (error) {
