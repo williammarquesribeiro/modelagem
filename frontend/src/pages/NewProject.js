@@ -87,6 +87,7 @@ const NewProject = () => {
         name: formData.name,
         description: formData.description,
         scope: formData.scope,
+        data_flow_description: formData.data_flow_description,
         architecture_components: formData.architecture_components
           .split('\n')
           .map(s => s.trim())
