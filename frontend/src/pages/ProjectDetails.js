@@ -483,6 +483,105 @@ const ProjectDetails = () => {
             </Card>
           </TabsContent>
 
+          {/* Action Plan Tab */}
+          <TabsContent value="action-plan" data-testid="action-plan-content">
+            <div style={{ display: 'grid', gap: '1.5rem' }}>
+              {/* Final Recommendations */}
+              {project.analysis?.final_recommendations && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <CheckCircle className="w-6 h-6" style={{ color: 'var(--bmg-primary)' }} />
+                      Recomendações Finais
+                    </CardTitle>
+                    <CardDescription>Diretrizes consolidadas para garantir a segurança do projeto</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div style={{ padding: '1.5rem', background: '#FFF5F0', border: '2px solid var(--bmg-primary)', borderRadius: '8px' }}>
+                      <p style={{ lineHeight: '1.8', fontSize: '1rem', color: 'var(--bmg-text)', whiteSpace: 'pre-wrap' }}>
+                        {project.analysis.final_recommendations}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Action Plan */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Plano de Ação Prioritizado</CardTitle>
+                  <CardDescription>Ações ordenadas por prioridade e timeline de implementação</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {project.analysis?.action_plan && project.analysis.action_plan.length > 0 ? (
+                    <div style={{ display: 'grid', gap: '1rem' }}>
+                      {/* Group by priority */}
+                      {['Critical', 'High', 'Medium', 'Low'].map(priority => {
+                        const actions = project.analysis.action_plan.filter(a => a.priority === priority);
+                        if (actions.length === 0) return null;
+                        
+                        return (
+                          <div key={priority}>
+                            <h3 style={{ fontSize: '1.125rem', fontWeight: '600', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                              <span className={`risk-badge risk-${priority.toLowerCase()}`} style={{ fontSize: '0.875rem' }}>
+                                {priority}
+                              </span>
+                              <span>{actions.length} {actions.length === 1 ? 'Ação' : 'Ações'}</span>
+                            </h3>
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                              {actions.map((action, idx) => (
+                                <div 
+                                  key={idx} 
+                                  style={{ 
+                                    padding: '1.5rem', 
+                                    border: '1px solid var(--bmg-border)', 
+                                    borderLeft: `4px solid ${priority === 'Critical' ? '#991B1B' : priority === 'High' ? '#C2410C' : priority === 'Medium' ? '#92400E' : '#065F46'}`,
+                                    borderRadius: '8px',
+                                    background: 'white'
+                                  }}
+                                  data-testid={`action-${priority}-${idx}`}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
+                                    <h4 style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--bmg-text)', flex: 1 }}>
+                                      {action.action}
+                                    </h4>
+                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                      <span style={{ padding: '0.25rem 0.75rem', background: '#DBEAFE', color: '#1E40AF', borderRadius: '12px', fontSize: '0.75rem', fontWeight: '600' }}>
+                                        {action.framework}
+                                      </span>
+                                      <span style={{ padding: '0.25rem 0.75rem', background: '#FEF3C7', color: '#92400E', borderRadius: '12px', fontSize: '0.75rem', fontWeight: '600' }}>
+                                        {action.timeline}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  
+                                  <div style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem' }}>
+                                    <div>
+                                      <strong style={{ color: 'var(--bmg-text-secondary)' }}>Responsável:</strong>{' '}
+                                      <span style={{ color: 'var(--bmg-text)' }}>{action.responsible}</span>
+                                    </div>
+                                    <div>
+                                      <strong style={{ color: 'var(--bmg-text-secondary)' }}>Critérios de Sucesso:</strong>{' '}
+                                      <span style={{ color: 'var(--bmg-text)' }}>{action.success_criteria}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p style={{ textAlign: 'center', padding: '2rem', color: 'var(--bmg-text-secondary)' }}>
+                      Nenhum plano de ação disponível
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
           {/* Mitigations Tab */}
           <TabsContent value="mitigations" data-testid="mitigations-content">
             <Card>
