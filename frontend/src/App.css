@@ -174,28 +174,35 @@ body {
 
 /* Print Styles */
 @media print {
-  /* Hide everything by default */
-  body > *:not(.print-report) {
+  /* Hide navigation and UI elements */
+  .no-print,
+  nav,
+  button,
+  [data-testid="back-to-dashboard-btn"],
+  [data-testid="analyze-btn"],
+  [data-testid="print-btn"],
+  .min-h-screen > div:first-child {
     display: none !important;
   }
 
-  /* Show only print report */
+  /* Show print report */
   .print-report {
     display: block !important;
     width: 100%;
     margin: 0;
-    padding: 0;
+    padding: 20px;
   }
 
   /* Page setup */
   @page {
     size: A4;
-    margin: 2cm 1.5cm;
+    margin: 1.5cm;
   }
 
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
 
   body {
@@ -213,12 +220,7 @@ body {
   }
 
   /* Avoid breaking inside elements */
-  div, p, ul, ol {
-    page-break-inside: avoid;
-  }
-
-  /* Tables and lists */
-  table, ul, ol {
+  p, ul, ol, li {
     page-break-inside: avoid;
   }
 
@@ -232,5 +234,10 @@ body {
   a {
     color: inherit;
     text-decoration: none;
+  }
+
+  /* SVG icons */
+  svg {
+    display: inline-block;
   }
 }
