@@ -60,6 +60,28 @@ const ProjectDetails = () => {
     window.print();
   };
 
+  const handleDownloadPDF = async () => {
+    try {
+      const response = await axios.get(`${API}/projects/${id}/download-pdf`, {
+        responseType: 'blob'
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `laudo_ameacas_${project.name.replace(/\s+/g, '_')}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      
+      toast.success('PDF baixado com sucesso');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      toast.error('Erro ao baixar PDF');
+    }
+  };
+
   const getRiskColor = (level) => {
     const l = level?.toLowerCase() || '';
     if (l.includes('critical')) return '#991B1B';
