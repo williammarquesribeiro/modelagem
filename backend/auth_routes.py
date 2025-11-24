@@ -42,6 +42,7 @@ async def register(user_data: UserCreate):
         "id": str(uuid.uuid4()),
         "email": user_data.email,
         "name": user_data.name,
+        "role": user_data.role if user_data.role in ["user", "admin"] else "user",
         "password_hash": get_password_hash(user_data.password),
         "is_active": True,
         "totp_secret": None,
