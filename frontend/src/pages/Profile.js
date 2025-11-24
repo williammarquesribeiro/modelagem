@@ -1,0 +1,339 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { ArrowLeft, Shield, ShieldCheck, ShieldOff, Loader2, QrCode } from 'lucide-react';
+import { toast } from 'sonner';
+
+const Profile = () => {
+  const navigate = useNavigate();
+  const { user, logout, setup2FA, enable2FA, disable2FA } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [showSetup2FA, setShowSetup2FA] = useState(false);
+  const [showDisable2FA, setShowDisable2FA] = useState(false);
+  const [qrCode, setQrCode] = useState('');
+  const [secret, setSecret] = useState('');
+  const [totpToken, setTotpToken] = useState('');
+  const [disablePassword, setDisablePassword] = useState('');
+
+  const handleSetup2FA = async () => {
+    setLoading(true);
+    try {
+      const response = await setup2FA();
+      setQrCode(response.qr_code);
+      setSecret(response.secret);
+      setShowSetup2FA(true);
+      toast.success('Escaneie o QR code com seu aplicativo');
+    } catch (error) {
+      console.error('Setup 2FA error:', error);
+      toast.error('Erro ao configurar 2FA');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEnable2FA = async () => {
+    if (!totpToken || totpToken.length !== 6) {
+      toast.error('Digite o código de 6 dígitos');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await enable2FA(totpToken);
+      toast.success('2FA habilitado com sucesso!');
+      setShowSetup2FA(false);
+      setTotpToken('');
+    } catch (error) {
+      console.error('Enable 2FA error:', error);
+      toast.error(error.response?.data?.detail || 'Código inválido');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDisable2FA = async () => {
+    if (!disablePassword) {
+      toast.error('Digite sua senha para confirmar');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await disable2FA(disablePassword);
+      toast.success('2FA desabilitado');
+      setShowDisable2FA(false);
+      setDisablePassword('');
+    } catch (error) {
+      console.error('Disable 2FA error:', error);
+      toast.error(error.response?.data?.detail || 'Erro ao desabilitar 2FA');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #FFF5F0 0%, #F5F5F5 100%)' }}>
+      {/* Header */}
+      <div style={{ background: 'var(--bmg-secondary)', color: 'white', padding: '2rem 0', borderBottom: '4px solid var(--bmg-primary)' }}>
+        <div className="container">
+          <Button
+            variant="ghost"
+            onClick={() => navigate('/')}
+            style={{ color: 'white', marginBottom: '1rem' }}
+            data-testid="back-to-dashboard-btn"
+          >
+            <ArrowLeft className="w-5 h-5 mr-2" />
+            Voltar ao Dashboard
+          </Button>
+          <h1 style={{ fontSize: '2rem', fontWeight: '700' }} data-testid="profile-title">Meu Perfil</h1>
+          <p style={{ color: '#CCCCCC', marginTop: '0.5rem' }}>Gerencie suas configurações de segurança</p>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="container" style={{ marginTop: '2rem', maxWidth: '800px' }}>
+        <div style={{ display: 'grid', gap: '1.5rem' }}>
+          {/* User Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Informações da Conta</CardTitle>
+              <CardDescription>Seus dados cadastrados</CardDescription>
+            </CardHeader>
+            <CardContent style={{ display: 'grid', gap: '1rem' }}>
+              <div>
+                <Label>Nome</Label>
+                <p style={{ fontSize: '1.125rem', fontWeight: '600' }}>{user.name}</p>
+              </div>
+              <div>
+                <Label>Email</Label>
+                <p style={{ fontSize: '1.125rem', fontWeight: '600' }}>{user.email}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 2FA Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Autenticação de Dois Fatores (2FA)</CardTitle>
+              <CardDescription>
+                Adicione uma camada extra de segurança à sua conta
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {user.totp_enabled ? (
+                <div style={{ padding: '1.5rem', background: '#D1FAE5', border: '2px solid #10B981', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <ShieldCheck className="w-8 h-8" style={{ color: '#10B981' }} />
+                    <div>
+                      <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#065F46' }}>2FA Ativo</h3>
+                      <p style={{ fontSize: '0.875rem', color: '#065F46' }}>Sua conta está protegida</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowDisable2FA(true)}
+                    style={{ borderColor: '#10B981', color: '#065F46' }}
+                    data-testid="disable-2fa-btn"
+                  >
+                    <ShieldOff className="w-5 h-5 mr-2" />
+                    Desabilitar 2FA
+                  </Button>
+                </div>
+              ) : (
+                <div style={{ padding: '1.5rem', background: '#FEF3C7', border: '2px solid #F59E0B', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <Shield className="w-8 h-8" style={{ color: '#F59E0B' }} />
+                    <div>
+                      <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#92400E' }}>2FA Não Configurado</h3>
+                      <p style={{ fontSize: '0.875rem', color: '#92400E' }}>Recomendamos ativar para maior segurança</p>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={handleSetup2FA}
+                    disabled={loading}
+                    style={{ background: 'var(--bmg-primary)' }}
+                    data-testid="setup-2fa-btn"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                        Configurando...
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-5 h-5 mr-2" />
+                        Configurar 2FA
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Logout */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Sessão</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Button
+                variant="outline"
+                onClick={logout}
+                style={{ borderColor: '#EF4444', color: '#EF4444' }}
+                data-testid="logout-btn"
+              >
+                Sair da Conta
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Setup 2FA Dialog */}
+      <Dialog open={showSetup2FA} onOpenChange={setShowSetup2FA}>
+        <DialogContent style={{ maxWidth: '500px' }}>
+          <DialogHeader>
+            <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <QrCode className="w-6 h-6" style={{ color: 'var(--bmg-primary)' }} />
+              Configurar Autenticação de Dois Fatores
+            </DialogTitle>
+            <DialogDescription>
+              Escaneie o QR code com Google Authenticator ou Authy
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div style={{ display: 'grid', gap: '1.5rem', padding: '1rem 0' }}>
+            {/* QR Code */}
+            {qrCode && (
+              <div style={{ textAlign: 'center', padding: '1rem', background: '#F9FAFB', borderRadius: '8px' }}>
+                <img src={qrCode} alt="QR Code" style={{ maxWidth: '250px', margin: '0 auto' }} />
+              </div>
+            )}
+
+            {/* Secret Key */}
+            {secret && (
+              <div>
+                <Label>Chave Secreta (caso não consiga escanear)</Label>
+                <Input
+                  value={secret}
+                  readOnly
+                  style={{ fontFamily: 'monospace', fontSize: '0.875rem' }}
+                />
+              </div>
+            )}
+
+            {/* Verify Token */}
+            <div>
+              <Label htmlFor="verify-token">Digite o código de 6 dígitos</Label>
+              <Input
+                id="verify-token"
+                type="text"
+                value={totpToken}
+                onChange={(e) => setTotpToken(e.target.value.replace(/\D/g, '').substring(0, 6))}
+                placeholder="000000"
+                maxLength={6}
+                style={{ fontSize: '1.5rem', textAlign: 'center', letterSpacing: '0.5rem' }}
+                data-testid="verify-token-input"
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowSetup2FA(false);
+                  setTotpToken('');
+                }}
+                style={{ flex: 1 }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleEnable2FA}
+                disabled={loading}
+                style={{ background: 'var(--bmg-primary)', flex: 1 }}
+                data-testid="confirm-2fa-btn"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Verificando...
+                  </>
+                ) : (
+                  'Confirmar e Ativar'
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Disable 2FA Dialog */}
+      <Dialog open={showDisable2FA} onOpenChange={setShowDisable2FA}>
+        <DialogContent style={{ maxWidth: '450px' }}>
+          <DialogHeader>
+            <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <ShieldOff className="w-6 h-6" style={{ color: '#EF4444' }} />
+              Desabilitar 2FA
+            </DialogTitle>
+            <DialogDescription>
+              Digite sua senha para confirmar a desativação
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div style={{ display: 'grid', gap: '1.5rem', padding: '1rem 0' }}>
+            <div>
+              <Label htmlFor="disable-password">Senha</Label>
+              <Input
+                id="disable-password"
+                type="password"
+                value={disablePassword}
+                onChange={(e) => setDisablePassword(e.target.value)}
+                placeholder="••••••••"
+                data-testid="disable-password-input"
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowDisable2FA(false);
+                  setDisablePassword('');
+                }}
+                style={{ flex: 1 }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleDisable2FA}
+                disabled={loading}
+                style={{ background: '#EF4444', flex: 1 }}
+                data-testid="confirm-disable-btn"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Desabilitando...
+                  </>
+                ) : (
+                  'Confirmar'
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default Profile;
