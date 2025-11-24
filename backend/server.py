@@ -68,6 +68,14 @@ class MitigationControl(BaseModel):
     priority: str  # Low, Medium, High, Critical
     implementation_notes: str
 
+class ActionPlan(BaseModel):
+    priority: str  # Critical, High, Medium, Low
+    action: str
+    framework: str  # STRIDE, OWASP, MITRE, PASTA
+    timeline: str  # Immediate, Short-term, Medium-term, Long-term
+    responsible: str
+    success_criteria: str
+
 class ThreatAnalysisResult(BaseModel):
     critical_assets: List[str]
     threat_vectors: List[ThreatVector]
@@ -75,8 +83,10 @@ class ThreatAnalysisResult(BaseModel):
     mitre_tactics: List[Dict[str, Any]]
     pasta_analysis: List[Dict[str, Any]] = []
     mitigation_controls: List[MitigationControl]
+    action_plan: List[ActionPlan] = []
     risk_score: str
     summary: str
+    final_recommendations: str = ""
 
 class Project(BaseModel):
     model_config = ConfigDict(extra="ignore")
