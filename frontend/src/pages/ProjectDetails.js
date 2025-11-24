@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { ArrowLeft, Shield, AlertTriangle, PlayCircle, Loader2, ShieldAlert, Lock, Eye, Database, CheckCircle, Printer } from 'lucide-react';
+import { ArrowLeft, Shield, AlertTriangle, PlayCircle, Loader2, ShieldAlert, Lock, Eye, Database, CheckCircle, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import PrintReport from '@/components/PrintReport';
 
