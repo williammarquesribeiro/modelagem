@@ -138,6 +138,7 @@ async def verify_2fa(verification: TwoFactorVerify):
             "id": user_doc["id"],
             "email": user_doc["email"],
             "name": user_doc["name"],
+            "role": user_doc.get("role", "user"),
             "totp_enabled": True
         }
     }
