@@ -38,6 +38,7 @@ class User(BaseModel):
     id: str
     email: str
     name: str
+    role: str = "user"  # user or admin
     is_active: bool = True
     totp_secret: Optional[str] = None
     totp_enabled: bool = False
