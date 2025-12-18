@@ -464,29 +464,40 @@ async def delete_project(project_id: str):
 @api_router.get("/projects/{project_id}/download-pdf")
 async def download_pdf(project_id: str):
     """Download project analysis as PDF"""
+    logger.info(f"PDF download requested for project: {project_id}")
+    
     # Get project
     project_doc = await db.projects.find_one({"id": project_id}, {"_id": 0})
     if not project_doc:
+        logger.error(f"Project not found: {project_id}")
         raise HTTPException(status_code=404, detail="Project not found")
     
     if not project_doc.get('analysis'):
+        logger.error(f"Project has no analysis: {project_id}")
         raise HTTPException(status_code=400, detail="Project analysis not completed yet")
     
     # Generate PDF
     try:
+        logger.info(f"Generating PDF for: {project_doc['name']}")
         pdf_buffer = generate_threat_report_pdf(project_doc)
+        pdf_size = pdf_buffer.getbuffer().nbytes
+        logger.info(f"PDF generated successfully. Size: {pdf_size} bytes")
+        
+        filename = f"laudo_ameacas_{project_doc['name'].replace(' ', '_')}.pdf"
         
         # Return as streaming response
         return StreamingResponse(
             pdf_buffer,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename=laudo_ameacas_{project_doc['name'].replace(' ', '_')}.pdf"
+                "Content-Disposition": f"attachment; filename={filename}",
+                "Content-Type": "application/pdf",
+                "Access-Control-Expose-Headers": "Content-Disposition"
             }
         )
     except Exception as e:
-        logger.error(f"Error generating PDF: {e}")
-        raise HTTPException(status_code=500, detail="Error generating PDF")
+        logger.error(f"Error generating PDF: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
 
 # Include the routers in the main app
 app.include_router(api_router)
