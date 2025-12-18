@@ -205,9 +205,17 @@ Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS 
       "success_criteria": "critérios para validar implementação EM PORTUGUÊS"
     }}
   ],
+  "pentest_recommendation": {{
+    "recommended": true/false,
+    "justification": "justificativa para recomendar ou não recomendar pentest EM PORTUGUÊS",
+    "pentest_type": "black-box/gray-box/white-box ou combinação",
+    "scope": "escopo detalhado do pentest EM PORTUGUÊS",
+    "frequency": "anual/semestral/trimestral/ad-hoc",
+    "timing": "pré-produção obrigatório/pós-mudanças críticas/periódico"
+  }},
   "risk_score": "Nível de risco geral: Low/Medium/High/Critical",
   "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS",
-  "final_recommendations": "Recomendações finais consolidadas para garantir a segurança do projeto. Incluir prioridades, sequência de implementação e próximos passos essenciais EM PORTUGUÊS"
+  "final_recommendations": "Recomendações finais consolidadas para garantir a segurança do projeto. SEMPRE mencionar pentest se recomendado. Incluir prioridades, sequência de implementação e próximos passos essenciais EM PORTUGUÊS"
 }}
 
 IMPORTANTE: 
