@@ -215,9 +215,44 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
                     story.append(Spacer(1, 0.3*cm))
         story.append(PageBreak())
     
+    # Pentest Recommendation
+    if analysis.get('pentest_recommendation') and analysis['pentest_recommendation'].get('recommended'):
+        story.append(Paragraph("10. RECOMENDAÇÃO DE PENTEST (TESTE DE PENETRAÇÃO)", heading1_style))
+        pentest = analysis['pentest_recommendation']
+        
+        story.append(Paragraph("<b>Justificativa:</b>", heading2_style))
+        story.append(Paragraph(pentest['justification'], normal_style))
+        story.append(Spacer(1, 0.3*cm))
+        
+        # Create table for pentest details
+        pentest_data = [
+            ['Tipo de Pentest', pentest.get('pentest_type', 'N/A')],
+            ['Frequência', pentest.get('frequency', 'N/A')],
+            ['Momento de Execução', pentest.get('timing', 'N/A')]
+        ]
+        
+        pentest_table = Table(pentest_data, colWidths=[6*cm, 10*cm])
+        pentest_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#FF6B00')),
+            ('TEXTCOLOR', (0, 0), (0, -1), colors.white),
+            ('BACKGROUND', (1, 0), (1, -1), colors.HexColor('#FFF5F0')),
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#E0E0E0')),
+            ('PADDING', (0, 0), (-1, -1), 8),
+        ]))
+        story.append(pentest_table)
+        story.append(Spacer(1, 0.3*cm))
+        
+        story.append(Paragraph("<b>Escopo Recomendado:</b>", heading2_style))
+        story.append(Paragraph(pentest.get('scope', 'N/A'), normal_style))
+        story.append(PageBreak())
+    
     # Final Recommendations
     if analysis.get('final_recommendations'):
-        story.append(Paragraph("10. RECOMENDAÇÕES FINAIS", heading1_style))
+        story.append(Paragraph("11. RECOMENDAÇÕES FINAIS", heading1_style))
         story.append(Paragraph(analysis['final_recommendations'], normal_style))
         story.append(PageBreak())
     
