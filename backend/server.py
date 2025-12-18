@@ -260,6 +260,10 @@ IMPORTANTE:
                 ActionPlan(**ap) for ap in analysis_data.get('action_plan', [])
             ]
             
+            pentest_rec = None
+            if analysis_data.get('pentest_recommendation'):
+                pentest_rec = PentestRecommendation(**analysis_data['pentest_recommendation'])
+            
             result = ThreatAnalysisResult(
                 critical_assets=analysis_data.get('critical_assets', []),
                 threat_vectors=threat_vectors,
@@ -268,6 +272,7 @@ IMPORTANTE:
                 pasta_analysis=analysis_data.get('pasta_analysis', []),
                 mitigation_controls=mitigation_controls,
                 action_plan=action_plan,
+                pentest_recommendation=pentest_rec,
                 risk_score=analysis_data.get('risk_score', 'Unknown'),
                 summary=analysis_data.get('summary', ''),
                 final_recommendations=analysis_data.get('final_recommendations', '')
