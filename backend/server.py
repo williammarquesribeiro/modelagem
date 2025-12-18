@@ -206,8 +206,14 @@ IMPORTANTE:
 2. Aplique a metodologia PASTA (7 estágios) para análise estruturada
 3. Gere um PLANO DE AÇÃO consolidado com as ações mais críticas priorizadas por timeline de implementação
 4. As recomendações finais devem ser práticas e acionáveis, focadas em garantir que o projeto siga todas as recomendações identificadas
-5. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority, e risk_score que devem estar em inglês (Low/Medium/High/Critical)
-6. Retorne APENAS JSON válido, sem formatação markdown"""
+5. SEMPRE INCLUA RECOMENDAÇÕES DE PENTEST (Testes de Penetração) nas recomendações finais quando o projeto atender a pelo menos um destes critérios:
+   - Possui acesso externo (Web/API/Mobile)
+   - Manipula fluxo de dinheiro (Cash-In/Cash-Out)
+   - Implementa autenticação/autorização
+   - Nível de risco High ou Critical
+   Especifique: tipo de pentest recomendado (black-box/gray-box/white-box), escopo, frequência, e quando deve ser realizado (pré-produção obrigatório, periódico anual/semestral)
+6. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority, e risk_score que devem estar em inglês (Low/Medium/High/Critical)
+7. Retorne APENAS JSON válido, sem formatação markdown"""
         
         try:
             # Send message and get response
