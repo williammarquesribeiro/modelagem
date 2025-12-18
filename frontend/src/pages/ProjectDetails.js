@@ -506,6 +506,69 @@ const ProjectDetails = () => {
                 </Card>
               )}
 
+              {/* Pentest Recommendation */}
+              {project.analysis?.pentest_recommendation?.recommended && (
+                <Card data-testid="pentest-recommendation">
+                  <CardHeader>
+                    <CardTitle style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <ShieldAlert className="w-6 h-6" style={{ color: '#EF4444' }} />
+                      Recomendação de Pentest (Teste de Penetração)
+                    </CardTitle>
+                    <CardDescription>Validação prática da segurança através de testes de invasão controlados</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div style={{ display: 'grid', gap: '1.5rem' }}>
+                      <div style={{ padding: '1.5rem', background: '#FEF2F2', border: '2px solid #EF4444', borderRadius: '8px' }}>
+                        <h4 style={{ fontSize: '1rem', fontWeight: '600', color: '#991B1B', marginBottom: '0.75rem' }}>
+                          Justificativa
+                        </h4>
+                        <p style={{ lineHeight: '1.6', color: '#7F1D1D' }}>
+                          {project.analysis.pentest_recommendation.justification}
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
+                        <div style={{ padding: '1rem', background: 'white', border: '1px solid var(--bmg-border)', borderRadius: '8px' }}>
+                          <h5 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem' }}>
+                            Tipo de Pentest
+                          </h5>
+                          <p style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--bmg-text)' }}>
+                            {project.analysis.pentest_recommendation.pentest_type}
+                          </p>
+                        </div>
+
+                        <div style={{ padding: '1rem', background: 'white', border: '1px solid var(--bmg-border)', borderRadius: '8px' }}>
+                          <h5 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem' }}>
+                            Frequência
+                          </h5>
+                          <p style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--bmg-text)' }}>
+                            {project.analysis.pentest_recommendation.frequency}
+                          </p>
+                        </div>
+
+                        <div style={{ padding: '1rem', background: 'white', border: '1px solid var(--bmg-border)', borderRadius: '8px' }}>
+                          <h5 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem' }}>
+                            Momento de Execução
+                          </h5>
+                          <p style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--bmg-text)' }}>
+                            {project.analysis.pentest_recommendation.timing}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: '1rem', background: '#F9FAFB', borderLeft: '4px solid #EF4444', borderRadius: '6px' }}>
+                        <h5 style={{ fontSize: '0.875rem', fontWeight: '600', color: 'var(--bmg-text-secondary)', marginBottom: '0.5rem' }}>
+                          Escopo Recomendado
+                        </h5>
+                        <p style={{ lineHeight: '1.6', color: 'var(--bmg-text)' }}>
+                          {project.analysis.pentest_recommendation.scope}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Action Plan */}
               <Card>
                 <CardHeader>
