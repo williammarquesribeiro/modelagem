@@ -76,6 +76,14 @@ class ActionPlan(BaseModel):
     responsible: str
     success_criteria: str
 
+class PentestRecommendation(BaseModel):
+    recommended: bool
+    justification: str
+    pentest_type: str = ""  # black-box, gray-box, white-box
+    scope: str = ""
+    frequency: str = ""  # anual, semestral, trimestral
+    timing: str = ""  # pré-produção, pós-mudanças, periódico
+
 class ThreatAnalysisResult(BaseModel):
     critical_assets: List[str]
     threat_vectors: List[ThreatVector]
@@ -84,6 +92,7 @@ class ThreatAnalysisResult(BaseModel):
     pasta_analysis: List[Dict[str, Any]] = []
     mitigation_controls: List[MitigationControl]
     action_plan: List[ActionPlan] = []
+    pentest_recommendation: Optional[PentestRecommendation] = None
     risk_score: str
     summary: str
     final_recommendations: str = ""
