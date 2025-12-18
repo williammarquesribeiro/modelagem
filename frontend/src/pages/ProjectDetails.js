@@ -191,6 +191,16 @@ const ProjectDetails = () => {
                     Baixar PDF
                   </Button>
                   <Button
+                    onClick={() => window.open(`${process.env.REACT_APP_BACKEND_URL}/api/projects/${id}/download-pdf`, '_blank')}
+                    variant="outline"
+                    style={{ borderColor: 'white', color: 'white' }}
+                    data-testid="open-pdf-btn"
+                    className="no-print"
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Abrir PDF
+                  </Button>
+                  <Button
                     onClick={handlePrint}
                     variant="outline"
                     style={{ borderColor: 'white', color: 'white' }}
