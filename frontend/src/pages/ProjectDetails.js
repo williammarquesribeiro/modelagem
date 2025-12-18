@@ -62,23 +62,48 @@ const ProjectDetails = () => {
 
   const handleDownloadPDF = async () => {
     try {
+      toast.info('Gerando PDF...');
+      
       const response = await axios.get(`${API}/projects/${id}/download-pdf`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        timeout: 30000 // 30 seconds timeout
       });
       
-      // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // Verify blob size
+      if (response.data.size === 0) {
+        throw new Error('PDF vazio recebido');
+      }
+      
+      // Create blob URL
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      
+      // Create and trigger download
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `laudo_ameacas_${project.name.replace(/\s+/g, '_')}.pdf`);
+      link.download = `laudo_ameacas_${project.name.replace(/\s+/g, '_')}.pdf`;
+      link.style.display = 'none';
+      
       document.body.appendChild(link);
       link.click();
-      link.remove();
       
-      toast.success('PDF baixado com sucesso');
+      // Cleanup
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      toast.success('PDF baixado com sucesso!');
     } catch (error) {
       console.error('Error downloading PDF:', error);
-      toast.error('Erro ao baixar PDF');
+      
+      if (error.response) {
+        toast.error(`Erro ao baixar PDF: ${error.response.status}`);
+      } else if (error.request) {
+        toast.error('Erro de conexão ao baixar PDF');
+      } else {
+        toast.error(`Erro ao baixar PDF: ${error.message}`);
+      }
     }
   };
 
