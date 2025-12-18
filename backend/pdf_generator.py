@@ -257,7 +257,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         story.append(PageBreak())
     
     # Footer
-    story.append(Paragraph("11. CONCLUSÃO", heading1_style))
+    story.append(Paragraph("12. CONCLUSÃO", heading1_style))
     story.append(Paragraph(
         "Este relatório foi gerado automaticamente pelo Sistema de Modelagem de Ameaças do Banco BMG.",
         normal_style
