@@ -322,11 +322,44 @@ const PrintReport = ({ project }) => {
         </div>
       )}
 
+      {/* Pentest Recommendation */}
+      {project.analysis.pentest_recommendation && project.analysis.pentest_recommendation.recommended && (
+        <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
+          <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
+            10. RECOMENDAÇÃO DE PENTEST (TESTE DE PENETRAÇÃO)
+          </h2>
+          <div style={{ padding: '1.5rem', background: '#FEF2F2', border: '2px solid #EF4444', borderRadius: '8px', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '12pt', fontWeight: '600', color: '#991B1B', marginBottom: '0.75rem' }}>Justificativa</h3>
+            <p style={{ fontSize: '10pt', lineHeight: '1.6' }}>{project.analysis.pentest_recommendation.justification}</p>
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+            <div style={{ padding: '0.75rem', border: '1px solid #E0E0E0', borderRadius: '6px' }}>
+              <p style={{ fontSize: '9pt', fontWeight: '600', color: '#666', marginBottom: '0.25rem' }}>Tipo de Pentest</p>
+              <p style={{ fontSize: '11pt', fontWeight: '600' }}>{project.analysis.pentest_recommendation.pentest_type}</p>
+            </div>
+            <div style={{ padding: '0.75rem', border: '1px solid #E0E0E0', borderRadius: '6px' }}>
+              <p style={{ fontSize: '9pt', fontWeight: '600', color: '#666', marginBottom: '0.25rem' }}>Frequência</p>
+              <p style={{ fontSize: '11pt', fontWeight: '600' }}>{project.analysis.pentest_recommendation.frequency}</p>
+            </div>
+            <div style={{ padding: '0.75rem', border: '1px solid #E0E0E0', borderRadius: '6px' }}>
+              <p style={{ fontSize: '9pt', fontWeight: '600', color: '#666', marginBottom: '0.25rem' }}>Momento</p>
+              <p style={{ fontSize: '11pt', fontWeight: '600' }}>{project.analysis.pentest_recommendation.timing}</p>
+            </div>
+          </div>
+          
+          <div style={{ padding: '1rem', background: '#F9FAFB', borderLeft: '4px solid #EF4444', borderRadius: '6px' }}>
+            <p style={{ fontSize: '9pt', fontWeight: '600', color: '#666', marginBottom: '0.5rem', textTransform: 'uppercase' }}>Escopo Recomendado:</p>
+            <p style={{ fontSize: '10pt', lineHeight: '1.6' }}>{project.analysis.pentest_recommendation.scope}</p>
+          </div>
+        </div>
+      )}
+
       {/* Final Recommendations */}
       {project.analysis.final_recommendations && (
         <div style={{ marginBottom: '2.5rem', pageBreakBefore: 'always' }}>
           <h2 style={{ fontSize: '16pt', fontWeight: '700', color: '#1A1A1A', marginBottom: '1rem', borderBottom: '2px solid #FF6B00', paddingBottom: '0.5rem' }}>
-            10. RECOMENDAÇÕES FINAIS
+            11. RECOMENDAÇÕES FINAIS
           </h2>
           <div style={{ padding: '1.5rem', background: '#FFF5F0', border: '2px solid #FF6B00', borderRadius: '8px' }}>
             <p style={{ fontSize: '11pt', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
