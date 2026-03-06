@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import NewProject from './pages/NewProject';
 import ProjectDetails from './pages/ProjectDetails';
 import Profile from './pages/Profile';
+import AdminPanel from './pages/AdminPanel';
 import '@/App.css';
 
 function App() {
