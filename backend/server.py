@@ -503,6 +503,7 @@ async def download_pdf(project_id: str):
 # Include the routers in the main app
 app.include_router(api_router)
 app.include_router(auth_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,
