@@ -14,6 +14,7 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage
 import base64
 import json
 from auth_routes import auth_router
+from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
 
 ROOT_DIR = Path(__file__).parent
