@@ -13,7 +13,7 @@ load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
     UserCreate, UserLogin, TwoFactorVerify, User,
-    get_password_hash, verify_password, create_access_token,
+    get_password_hash, verify_password, create_access_token, decode_access_token,
     generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token
 )
 
@@ -37,12 +37,12 @@ async def register(user_data: UserCreate):
             detail="Email já cadastrado"
         )
     
-    # Create user
+    # Create user (public registration always creates standard user role)
     user_dict = {
         "id": str(uuid.uuid4()),
         "email": user_data.email,
         "name": user_data.name,
-        "role": user_data.role if user_data.role in ["user", "admin"] else "user",
+        "role": "user",
         "password_hash": get_password_hash(user_data.password),
         "is_active": True,
         "totp_secret": None,
@@ -75,12 +75,19 @@ async def login(credentials: UserLogin):
             detail="Email ou senha incorretos"
         )
     
+    if not user_doc.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuário desativado"
+        )
+    
     # Check if 2FA is enabled
     if user_doc.get("totp_enabled"):
         # Generate temporary token for 2FA verification
         temp_token = create_access_token(
             data={"sub": credentials.email, "temp": True},
-            expires_delta=timedelta(minutes=5)
+            expires_delta=timedelta(minutes=5),
+            token_type="2fa_pending"
         )
         return {
             "requires_2fa": True,
@@ -107,12 +114,25 @@ async def login(credentials: UserLogin):
 @auth_router.post("/verify-2fa")
 async def verify_2fa(verification: TwoFactorVerify):
     """Verify 2FA token and complete login"""
+    payload = decode_access_token(verification.temp_token, expected_type="2fa_pending")
+    if payload.get("sub") != verification.email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token temporário inválido para este usuário"
+        )
+
     # Find user
     user_doc = await db.users.find_one({"email": verification.email}, {"_id": 0})
     if not user_doc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuário não encontrado"
+        )
+
+    if not user_doc.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuário desativado"
         )
     
     # Verify TOTP token
@@ -143,12 +163,32 @@ async def verify_2fa(verification: TwoFactorVerify):
         }
     }
 
-async def get_current_user_email(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Get current user email from token"""
-    from auth import decode_access_token
+async def get_current_active_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Get current active user document from access token"""
     token = credentials.credentials
-    payload = decode_access_token(token)
-    return payload.get("sub")
+    payload = decode_access_token(token, expected_type="access")
+    user_email = payload.get("sub")
+    if not user_email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciais inválidas"
+        )
+    user_doc = await db.users.find_one({"email": user_email}, {"_id": 0, "password_hash": 0, "totp_secret": 0})
+    if not user_doc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário não encontrado"
+        )
+    if not user_doc.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuário desativado"
+        )
+    return user_doc
+
+async def get_current_user_email(current_user: dict = Depends(get_current_active_user)):
+    """Get current user email from validated active user"""
+    return current_user["email"]
 
 @auth_router.post("/setup-2fa")
 async def setup_2fa(user_email: str = Depends(get_current_user_email)):

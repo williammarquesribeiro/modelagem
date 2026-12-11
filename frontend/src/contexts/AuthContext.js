@@ -39,8 +39,8 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  const verify2FA = async (email, token) => {
-    const response = await axios.post(`${API}/auth/verify-2fa`, { email, token });
+  const verify2FA = async (email, token, tempToken) => {
+    const response = await axios.post(`${API}/auth/verify-2fa`, { email, token, temp_token: tempToken });
     const { access_token, user: userData } = response.data;
     
     localStorage.setItem('token', access_token);

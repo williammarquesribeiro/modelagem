@@ -26,7 +26,7 @@ admin_router = APIRouter(prefix="/admin", tags=["admin"])
 async def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Verify user is admin"""
     token = credentials.credentials
-    payload = decode_access_token(token)
+    payload = decode_access_token(token, expected_type="access")
     user_email = payload.get("sub")
     
     if not user_email:
@@ -41,6 +41,12 @@ async def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuário não encontrado"
+        )
+    
+    if not user_doc.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuário desativado"
         )
     
     # Check if user is admin

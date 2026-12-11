@@ -191,7 +191,19 @@ const ProjectDetails = () => {
                     Baixar PDF
                   </Button>
                   <Button
-                    onClick={() => window.open(`${process.env.REACT_APP_BACKEND_URL}/api/projects/${id}/download-pdf`, '_blank')}
+                    onClick={async () => {
+                      try {
+                        const response = await axios.get(`${API}/projects/${id}/download-pdf`, {
+                          responseType: 'blob',
+                          timeout: 30000
+                        });
+                        const blob = new Blob([response.data], { type: 'application/pdf' });
+                        const url = window.URL.createObjectURL(blob);
+                        window.open(url, '_blank');
+                      } catch (err) {
+                        toast.error('Erro ao abrir PDF');
+                      }
+                    }}
                     variant="outline"
                     style={{ borderColor: 'white', color: 'white' }}
                     data-testid="open-pdf-btn"

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException
+from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -11,7 +11,7 @@ from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
 import base64
-from auth_routes import auth_router
+from auth_routes import auth_router, get_current_active_user
 from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
 
@@ -100,6 +100,7 @@ class Project(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    owner_id: Optional[str] = None
     name: str
     description: str
     scope: ProjectScope
@@ -419,10 +420,23 @@ threat_analyzer = ThreatAnalyzer()
 async def root():
     return {"message": "Sistema de Modelagem de Ameaças - Banco BMG"}
 
+MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+ALLOWED_DIAGRAM_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf"}
+
+async def _get_authorized_project(project_id: str, current_user: dict) -> dict:
+    """Fetch a project and enforce ownership unless the caller is an admin."""
+    project = await db.projects.find_one({"id": project_id}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if current_user.get("role") != "admin" and project.get("owner_id") != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Acesso negado a este projeto")
+    return project
+
 @api_router.post("/projects", response_model=Project)
-async def create_project(input: ProjectCreate):
+async def create_project(input: ProjectCreate, current_user: dict = Depends(get_current_active_user)):
     """Create a new project for threat analysis"""
     project_dict = input.model_dump()
+    project_dict["owner_id"] = current_user["id"]
     project_obj = Project(**project_dict)
     
     # Convert to dict and serialize datetime to ISO string for MongoDB
@@ -437,9 +451,10 @@ async def create_project(input: ProjectCreate):
     return project_obj
 
 @api_router.get("/projects", response_model=List[Project])
-async def get_projects():
-    """Get all projects"""
-    projects = await db.projects.find({}, {"_id": 0}).to_list(1000)
+async def get_projects(current_user: dict = Depends(get_current_active_user)):
+    """Get projects owned by the user (or all for admin)"""
+    query = {} if current_user.get("role") == "admin" else {"owner_id": current_user["id"]}
+    projects = await db.projects.find(query, {"_id": 0}).to_list(1000)
     
     # Convert ISO string timestamps back to datetime objects
     for project in projects:
@@ -451,12 +466,9 @@ async def get_projects():
     return projects
 
 @api_router.get("/projects/{project_id}", response_model=Project)
-async def get_project(project_id: str):
+async def get_project(project_id: str, current_user: dict = Depends(get_current_active_user)):
     """Get a specific project by ID"""
-    project = await db.projects.find_one({"id": project_id}, {"_id": 0})
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+    project = await _get_authorized_project(project_id, current_user)
     
     # Convert ISO string timestamps
     if isinstance(project.get('created_at'), str):
@@ -467,12 +479,9 @@ async def get_project(project_id: str):
     return project
 
 @api_router.post("/projects/{project_id}/analyze")
-async def analyze_project(project_id: str):
+async def analyze_project(project_id: str, current_user: dict = Depends(get_current_active_user)):
     """Trigger threat analysis for a project"""
-    # Get project
-    project_doc = await db.projects.find_one({"id": project_id}, {"_id": 0})
-    if not project_doc:
-        raise HTTPException(status_code=404, detail="Project not found")
+    project_doc = await _get_authorized_project(project_id, current_user)
     
     # Convert to Project model
     if isinstance(project_doc.get('created_at'), str):
@@ -521,10 +530,15 @@ async def analyze_project(project_id: str):
         raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
 
 @api_router.post("/upload-diagram")
-async def upload_diagram(file: UploadFile = File(...)):
+async def upload_diagram(file: UploadFile = File(...), current_user: dict = Depends(get_current_active_user)):
     """Upload architecture diagram"""
-    # Read file content
-    contents = await file.read()
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_DIAGRAM_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Formato de arquivo não permitido")
+
+    contents = await file.read(MAX_UPLOAD_SIZE_BYTES + 1)
+    if len(contents) > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="Arquivo excede o limite máximo de 10 MB")
     
     # For MVP, we'll store as base64 in memory
     # In production, upload to S3 or similar
@@ -538,8 +552,9 @@ async def upload_diagram(file: UploadFile = File(...)):
     }
 
 @api_router.delete("/projects/{project_id}")
-async def delete_project(project_id: str):
+async def delete_project(project_id: str, current_user: dict = Depends(get_current_active_user)):
     """Delete a project"""
+    await _get_authorized_project(project_id, current_user)
     result = await db.projects.delete_one({"id": project_id})
     
     if result.deleted_count == 0:
@@ -548,15 +563,11 @@ async def delete_project(project_id: str):
     return {"message": "Project deleted successfully"}
 
 @api_router.get("/projects/{project_id}/download-pdf")
-async def download_pdf(project_id: str):
+async def download_pdf(project_id: str, current_user: dict = Depends(get_current_active_user)):
     """Download project analysis as PDF"""
     logger.info(f"PDF download requested for project: {project_id}")
     
-    # Get project
-    project_doc = await db.projects.find_one({"id": project_id}, {"_id": 0})
-    if not project_doc:
-        logger.error(f"Project not found: {project_id}")
-        raise HTTPException(status_code=404, detail="Project not found")
+    project_doc = await _get_authorized_project(project_id, current_user)
     
     if not project_doc.get('analysis'):
         logger.error(f"Project has no analysis: {project_id}")

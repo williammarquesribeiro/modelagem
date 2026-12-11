@@ -13,6 +13,7 @@ const Login = () => {
   const { login, verify2FA, completeLogin } = useAuth();
   const [loading, setLoading] = useState(false);
   const [requires2FA, setRequires2FA] = useState(false);
+  const [tempToken, setTempToken] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpToken, setTotpToken] = useState('');
@@ -30,6 +31,7 @@ const Login = () => {
       const response = await login(email, password);
       
       if (response.requires_2fa) {
+        setTempToken(response.temp_token || '');
         setRequires2FA(true);
         toast.success(response.message);
       } else {
@@ -55,7 +57,7 @@ const Login = () => {
 
     setLoading(true);
     try {
-      await verify2FA(email, totpToken);
+      await verify2FA(email, totpToken, tempToken);
       toast.success('Autenticação concluída');
       navigate('/');
     } catch (error) {
