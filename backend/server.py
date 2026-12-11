@@ -10,9 +10,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
-from emergentintegrations.llm.chat import LlmChat, UserMessage
 import base64
-import json
 from auth_routes import auth_router
 from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
@@ -129,199 +127,286 @@ class ProjectCreate(BaseModel):
 # ====================
 
 class ThreatAnalyzer:
-    def __init__(self):
-        self.api_key = os.environ.get('EMERGENT_LLM_KEY')
-        if not self.api_key:
-            raise ValueError("EMERGENT_LLM_KEY not found in environment variables")
-    
+    """Local rule-based threat analysis engine (STRIDE, OWASP, MITRE ATT&CK, PASTA)."""
+
     async def analyze_project(self, project: Project) -> ThreatAnalysisResult:
-        """Analyze project for security threats using GPT-5"""
-        
-        # Build comprehensive context
-        context = self._build_analysis_context(project)
-        
-        # Initialize LLM Chat
-        chat = LlmChat(
-            api_key=self.api_key,
-            session_id=f"threat-analysis-{project.id}",
-            system_message="""Você é um especialista sênior em cibersegurança especializado em modelagem de ameaças para aplicações bancárias.
-Você possui profunda expertise em metodologia STRIDE, OWASP Top 10 e framework MITRE ATT&CK.
-Seu papel é analisar projetos e identificar ameaças de segurança, vulnerabilidades e estratégias de mitigação.
-Forneça análises de segurança estruturadas, acionáveis e abrangentes SEMPRE EM PORTUGUÊS."""
-        ).with_model("openai", "gpt-4o")
-        
-        # Create analysis prompt
-        analysis_prompt = f"""Analise o seguinte projeto bancário para ameaças de segurança usando múltiplos frameworks:
+        """Analyze project for security threats locally without external LLM API calls."""
+        components = project.architecture_components or ["Aplicação Principal"]
+        integrations = project.integrations or []
+        data_types = project.data_types or ["Dados operacionais"]
 
-{context}
+        critical_assets = list(dict.fromkeys(data_types + components[:3]))
 
-Forneça uma análise abrangente de ameaças no seguinte formato JSON (TODOS OS TEXTOS DEVEM ESTAR EM PORTUGUÊS):
-{{
-  "critical_assets": ["lista de ativos críticos que precisam de proteção - EM PORTUGUÊS"],
-  "threat_vectors": [
-    {{
-      "category": "Categoria STRIDE em PORTUGUÊS (Spoofing/Tampering/Repudiation/Information Disclosure/Denial of Service/Elevation of Privilege)",
-      "description": "descrição detalhada da ameaça EM PORTUGUÊS",
-      "likelihood": "Low/Medium/High/Critical",
-      "impact": "Low/Medium/High/Critical",
-      "affected_components": ["nomes dos componentes EM PORTUGUÊS"]
-    }}
-  ],
-  "owasp_risks": [
-    {{
-      "risk_name": "nome do risco OWASP EM PORTUGUÊS",
-      "description": "como se aplica a este projeto EM PORTUGUÊS",
-      "severity": "Low/Medium/High/Critical"
-    }}
-  ],
-  "mitre_tactics": [
-    {{
-      "tactic": "nome da tática MITRE ATT&CK EM PORTUGUÊS",
-      "techniques": ["nomes das técnicas EM PORTUGUÊS"],
-      "description": "como atacantes podem usar isso EM PORTUGUÊS"
-    }}
-  ],
-  "pasta_analysis": [
-    {{
-      "stage": "Nome do estágio PASTA (1-Define Objectives/2-Define Technical Scope/3-Application Decomposition/4-Threat Analysis/5-Vulnerability Analysis/6-Attack Modeling/7-Risk & Impact Analysis)",
-      "findings": "Descobertas e análises deste estágio EM PORTUGUÊS",
-      "recommendations": "Recomendações específicas EM PORTUGUÊS"
-    }}
-  ],
-  "mitigation_controls": [
-    {{
-      "control_type": "IAM/Encryption/Monitoring/Network Security/Input Validation/Logging",
-      "description": "descrição específica do controle EM PORTUGUÊS",
-      "priority": "Low/Medium/High/Critical",
-      "implementation_notes": "orientação prática de implementação EM PORTUGUÊS"
-    }}
-  ],
-  "action_plan": [
-    {{
-      "priority": "Critical/High/Medium/Low",
-      "action": "ação específica a ser tomada EM PORTUGUÊS",
-      "framework": "STRIDE/OWASP/MITRE/PASTA",
-      "timeline": "Imediato/Curto Prazo/Médio Prazo/Longo Prazo",
-      "responsible": "equipe ou papel responsável EM PORTUGUÊS",
-      "success_criteria": "critérios para validar implementação EM PORTUGUÊS"
-    }}
-  ],
-  "pentest_recommendation": {{
-    "recommended": true/false,
-    "justification": "justificativa para recomendar ou não recomendar pentest EM PORTUGUÊS",
-    "pentest_type": "black-box/gray-box/white-box ou combinação",
-    "scope": "escopo detalhado do pentest EM PORTUGUÊS",
-    "frequency": "anual/semestral/trimestral/ad-hoc",
-    "timing": "pré-produção obrigatório/pós-mudanças críticas/periódico"
-  }},
-  "risk_score": "Nível de risco geral: Low/Medium/High/Critical",
-  "summary": "Sumário executivo dos principais achados e recomendações EM PORTUGUÊS",
-  "final_recommendations": "Recomendações finais consolidadas para garantir a segurança do projeto. SEMPRE mencionar pentest se recomendado. Incluir prioridades, sequência de implementação e próximos passos essenciais EM PORTUGUÊS"
-}}
+        threat_vectors: List[ThreatVector] = []
+        owasp_risks: List[Dict[str, Any]] = []
+        mitre_tactics: List[Dict[str, Any]] = []
+        mitigation_controls: List[MitigationControl] = []
+        action_plan: List[ActionPlan] = []
 
-IMPORTANTE: 
-1. Use o Data Flow Diagram fornecido para identificar fluxos de dados críticos e pontos de entrada/saída
-2. Aplique a metodologia PASTA (7 estágios) para análise estruturada
-3. Gere um PLANO DE AÇÃO consolidado com as ações mais críticas priorizadas por timeline de implementação
-4. As recomendações finais devem ser práticas e acionáveis, focadas em garantir que o projeto siga todas as recomendações identificadas
-5. SEMPRE INCLUA RECOMENDAÇÕES DE PENTEST (Testes de Penetração) nas recomendações finais quando o projeto atender a pelo menos um destes critérios:
-   - Possui acesso externo (Web/API/Mobile)
-   - Manipula fluxo de dinheiro (Cash-In/Cash-Out)
-   - Implementa autenticação/autorização
-   - Nível de risco High ou Critical
-   Especifique: tipo de pentest recomendado (black-box/gray-box/white-box), escopo, frequência, e quando deve ser realizado (pré-produção obrigatório, periódico anual/semestral)
-6. Todos os textos DEVEM estar em PORTUGUÊS, exceto os valores de likelihood, impact, severity, priority, e risk_score que devem estar em inglês (Low/Medium/High/Critical)
-7. Retorne APENAS JSON válido, sem formatação markdown"""
-        
-        try:
-            # Send message and get response
-            user_message = UserMessage(text=analysis_prompt)
-            response = await chat.send_message(user_message)
-            
-            # Parse JSON response
-            # Remove markdown code blocks if present
-            response_text = response.strip()
-            if response_text.startswith("```"):
-                # Remove ```json and ``` markers
-                lines = response_text.split('\n')
-                response_text = '\n'.join(lines[1:-1]) if len(lines) > 2 else response_text
-            
-            analysis_data = json.loads(response_text)
-            
-            # Convert to ThreatAnalysisResult
-            threat_vectors = [
-                ThreatVector(**tv) for tv in analysis_data.get('threat_vectors', [])
-            ]
-            
-            mitigation_controls = [
-                MitigationControl(**mc) for mc in analysis_data.get('mitigation_controls', [])
-            ]
-            
-            action_plan = [
-                ActionPlan(**ap) for ap in analysis_data.get('action_plan', [])
-            ]
-            
-            pentest_rec = None
-            if analysis_data.get('pentest_recommendation'):
-                pentest_rec = PentestRecommendation(**analysis_data['pentest_recommendation'])
-            
-            result = ThreatAnalysisResult(
-                critical_assets=analysis_data.get('critical_assets', []),
-                threat_vectors=threat_vectors,
-                owasp_risks=analysis_data.get('owasp_risks', []),
-                mitre_tactics=analysis_data.get('mitre_tactics', []),
-                pasta_analysis=analysis_data.get('pasta_analysis', []),
-                mitigation_controls=mitigation_controls,
-                action_plan=action_plan,
-                pentest_recommendation=pentest_rec,
-                risk_score=analysis_data.get('risk_score', 'Unknown'),
-                summary=analysis_data.get('summary', ''),
-                final_recommendations=analysis_data.get('final_recommendations', '')
-            )
-            
-            return result
-            
-        except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse LLM response as JSON: {e}")
-            logger.error(f"Response was: {response}")
-            raise HTTPException(status_code=500, detail="Failed to parse threat analysis response")
-        except Exception as e:
-            logger.error(f"Error during threat analysis: {e}")
-            raise HTTPException(status_code=500, detail=f"Threat analysis failed: {str(e)}")
-    
-    def _build_analysis_context(self, project: Project) -> str:
-        """Build comprehensive context for LLM analysis"""
-        
-        scope_details = []
-        if project.scope.has_cash_flow:
-            scope_details.append("- Handles cash-in/cash-out transactions")
-        if project.scope.has_external_access:
-            scope_details.append("- Has external-facing applications (Web/API/Mobile/Network)")
+        risk_points = 0
+
         if project.scope.has_auth_flow:
-            scope_details.append("- Implements authentication/authorization flows")
-        
-        context = f"""Project Name: {project.name}
+            risk_points += 2
+            threat_vectors.append(ThreatVector(
+                category="Spoofing",
+                description="Tentativa de falsificação de identidade ou comprometimento de credenciais nos fluxos de autenticação e sessão.",
+                likelihood="High",
+                impact="Critical",
+                affected_components=components[:2]
+            ))
+            threat_vectors.append(ThreatVector(
+                category="Elevation of Privilege",
+                description="Escalada de privilégios por falhas de validação de autorização (RBAC/ABAC) ou manipulação de tokens.",
+                likelihood="Medium",
+                impact="Critical",
+                affected_components=components[:2]
+            ))
+            owasp_risks.append({
+                "risk_name": "A01:2021 - Broken Access Control",
+                "description": "Falhas na verificação de permissões podem permitir acesso indevido a recursos ou contas de terceiros.",
+                "severity": "Critical"
+            })
+            owasp_risks.append({
+                "risk_name": "A07:2021 - Identification and Authentication Failures",
+                "description": "Ataques de força bruta, credential stuffing ou gestão inadequada de sessões no fluxo de autenticação.",
+                "severity": "High"
+            })
+            mitre_tactics.append({
+                "tactic": "Credential Access",
+                "techniques": ["Brute Force (T1110)", "Steal Application Access Token (T1528)"],
+                "description": "Atacantes podem tentar comprometer credenciais ou sequestrar tokens de sessão válidos."
+            })
+            mitigation_controls.append(MitigationControl(
+                control_type="IAM",
+                description="Aplicar MFA/2FA obrigatório, rotação de tokens JWT com curta expiração e controle de acesso baseado em papéis (RBAC).",
+                priority="Critical",
+                implementation_notes="Validar permissões no servidor em todos os endpoints protegidos e limitar tentativas de login."
+            ))
+            action_plan.append(ActionPlan(
+                priority="Critical",
+                action="Implementar MFA, bloqueio contra força bruta e revisão completa de autorização em todos os endpoints.",
+                framework="OWASP",
+                timeline="Imediato",
+                responsible="Equipe de Backend e Segurança",
+                success_criteria="100% dos endpoints validam autorização e logins possuem rate limiting e 2FA."
+            ))
 
-Description: {project.description}
+        if project.scope.has_cash_flow:
+            risk_points += 3
+            threat_vectors.append(ThreatVector(
+                category="Tampering",
+                description="Adulteração de valores, destinatários ou parâmetros em transações financeiras (Cash-In/Cash-Out).",
+                likelihood="High",
+                impact="Critical",
+                affected_components=components
+            ))
+            threat_vectors.append(ThreatVector(
+                category="Repudiation",
+                description="Contestação de operações financeiras por ausência de trilhas de auditoria íntegras e imutáveis.",
+                likelihood="Medium",
+                impact="High",
+                affected_components=components[:2]
+            ))
+            owasp_risks.append({
+                "risk_name": "A04:2021 - Insecure Design",
+                "description": "Falhas de lógica de negócio em fluxos financeiros (race conditions, replay de transações, limites ausentes).",
+                "severity": "Critical"
+            })
+            mitre_tactics.append({
+                "tactic": "Impact",
+                "techniques": ["Data Manipulation (T1565)", "Financial Theft"],
+                "description": "Manipulação de transações em trânsito ou em repouso para desvio financeiro."
+            })
+            mitigation_controls.append(MitigationControl(
+                control_type="Logging",
+                description="Manter trilha de auditoria imutável com idempotência e assinatura das transações financeiras.",
+                priority="Critical",
+                implementation_notes="Utilizar chaves de idempotência, reconciliação automatizada e logs centralizados em SIEM."
+            ))
+            action_plan.append(ActionPlan(
+                priority="Critical",
+                action="Garantir idempotência, dupla validação de regras financeiras e auditoria imutável de transações.",
+                framework="STRIDE",
+                timeline="Imediato",
+                responsible="Equipe de Engenharia Financeira e AppSec",
+                success_criteria="Testes de replay e concorrência bloqueados e logs auditáveis integrados ao SIEM."
+            ))
 
-Scope:
-{chr(10).join(scope_details)}
-Additional Context: {project.scope.description}
+        if project.scope.has_external_access:
+            risk_points += 2
+            threat_vectors.append(ThreatVector(
+                category="Denial of Service",
+                description="Indisponibilidade de APIs ou interfaces expostas externamente por abuso de requisições ou ataques volumétricos.",
+                likelihood="High",
+                impact="High",
+                affected_components=components[:2]
+            ))
+            threat_vectors.append(ThreatVector(
+                category="Information Disclosure",
+                description="Exposição indevida de dados sensíveis em APIs externas, mensagens de erro detalhadas ou tráfego mal protegido.",
+                likelihood="Medium",
+                impact="High",
+                affected_components=components
+            ))
+            owasp_risks.append({
+                "risk_name": "A03:2021 - Injection",
+                "description": "Entrada não sanitizada em interfaces externas pode permitir injeção de comandos ou consultas no banco.",
+                "severity": "High"
+            })
+            mitre_tactics.append({
+                "tactic": "Initial Access",
+                "techniques": ["Exploit Public-Facing Application (T1190)"],
+                "description": "Exploração de vulnerabilidades em endpoints expostos à internet para obter acesso inicial."
+            })
+            mitigation_controls.append(MitigationControl(
+                control_type="Network Security",
+                description="Proteger endpoints externos com WAF, rate limiting, TLS 1.3 e validação estrita de entrada.",
+                priority="High",
+                implementation_notes="Configurar políticas de CORS restritivas, cabeçalhos de segurança HTTP e proteção contra DDoS."
+            ))
+            action_plan.append(ActionPlan(
+                priority="High",
+                action="Configurar WAF, rate limiting e validação rigorosa de schemas em todos os pontos de entrada externos.",
+                framework="MITRE",
+                timeline="Curto Prazo",
+                responsible="Equipe de Infraestrutura e DevSecOps",
+                success_criteria="WAF ativo em modo bloqueio e rate limiting validado em testes de carga."
+            ))
 
-Architecture Components:
-{chr(10).join([f"- {comp}" for comp in project.architecture_components])}
+        # Baseline threats and controls applicable to every project
+        threat_vectors.append(ThreatVector(
+            category="Information Disclosure",
+            description=f"Vazamento de dados sensíveis ({', '.join(data_types[:3])}) em armazenamento, logs ou integrações.",
+            likelihood="Medium",
+            impact="High",
+            affected_components=components
+        ))
+        if integrations:
+            owasp_risks.append({
+                "risk_name": "A08:2021 - Software and Data Integrity Failures",
+                "description": f"Riscos de integridade e confiança nas integrações externas: {', '.join(integrations[:4])}.",
+                "severity": "Medium"
+            })
+        owasp_risks.append({
+            "risk_name": "A02:2021 - Cryptographic Failures",
+            "description": "Proteção insuficiente de dados sensíveis em trânsito ou em repouso.",
+            "severity": "High"
+        })
+        mitre_tactics.append({
+            "tactic": "Collection",
+            "techniques": ["Data from Information Repositories (T1213)"],
+            "description": "Coleta não autorizada de informações confidenciais em bancos de dados ou repositórios internos."
+        })
+        mitigation_controls.append(MitigationControl(
+            control_type="Encryption",
+            description="Criptografar dados sensíveis em trânsito (TLS 1.2+/1.3) e em repouso (AES-256) com gestão segura de chaves.",
+            priority="High",
+            implementation_notes="Armazenar segredos em cofre (Vault/KMS) e nunca versionar credenciais no código."
+        ))
+        action_plan.append(ActionPlan(
+            priority="Medium",
+            action="Revisar criptografia em repouso/trânsito, mascaramento de dados em logs e gestão de segredos.",
+            framework="PASTA",
+            timeline="Curto Prazo",
+            responsible="Equipe de Arquitetura e Segurança",
+            success_criteria="Segredos migrados para cofre e varredura SAST/Secrets sem apontamentos críticos."
+        ))
 
-Integrations:
-{chr(10).join([f"- {integ}" for integ in project.integrations])}
+        if risk_points >= 5:
+            risk_score = "Critical"
+        elif risk_points >= 3:
+            risk_score = "High"
+        elif risk_points >= 1:
+            risk_score = "Medium"
+        else:
+            risk_score = "Low"
 
-Data Types Handled:
-{chr(10).join([f"- {dt}" for dt in project.data_types])}
+        pasta_analysis = [
+            {
+                "stage": "1-Define Objectives",
+                "findings": f"Projeto '{project.name}' avaliado quanto à proteção de confidencialidade, integridade e disponibilidade.",
+                "recommendations": "Alinhar requisitos de conformidade (LGPD, normas bancárias) aos objetivos de negócio."
+            },
+            {
+                "stage": "2-Define Technical Scope",
+                "findings": f"Componentes mapeados: {', '.join(components)}. Integrações: {', '.join(integrations) if integrations else 'Nenhuma informada'}.",
+                "recommendations": "Manter inventário atualizado de ativos, APIs e dependências de terceiros."
+            },
+            {
+                "stage": "3-Application Decomposition",
+                "findings": f"Fluxo de dados considerado: {project.data_flow_description or 'Descrição de fluxo não detalhada.'}",
+                "recommendations": "Documentar fronteiras de confiança (trust boundaries) entre cada componente."
+            },
+            {
+                "stage": "4-Threat Analysis",
+                "findings": f"Foram identificados {len(threat_vectors)} vetores principais de ameaça com base no escopo informado.",
+                "recommendations": "Revisar continuamente novas ameaças quando houver mudanças de arquitetura."
+            },
+            {
+                "stage": "5-Vulnerability Analysis",
+                "findings": f"Mapeados {len(owasp_risks)} riscos OWASP prioritários para o perfil da aplicação.",
+                "recommendations": "Integrar SAST, DAST e análise de dependências (SCA) no pipeline CI/CD."
+            },
+            {
+                "stage": "6-Attack Modeling",
+                "findings": f"Táticas MITRE ATT&CK mapeadas: {', '.join(t['tactic'] for t in mitre_tactics)}.",
+                "recommendations": "Executar exercícios de simulação de ataque e testes de intrusão focados nos fluxos críticos."
+            },
+            {
+                "stage": "7-Risk & Impact Analysis",
+                "findings": f"Classificação geral de risco calculada como {risk_score}.",
+                "recommendations": "Priorizar os controles críticos antes da entrada em produção."
+            }
+        ]
 
-Data Flow Diagram Description:
-{project.data_flow_description if project.data_flow_description else "Não fornecido"}
-"""
-        
-        return context
+        needs_pentest = (
+            project.scope.has_external_access
+            or project.scope.has_cash_flow
+            or project.scope.has_auth_flow
+            or risk_score in ("High", "Critical")
+        )
+        pentest_rec = PentestRecommendation(
+            recommended=needs_pentest,
+            justification=(
+                "Recomendado devido à exposição externa, manipulação de transações financeiras, fluxos de autenticação ou nível de risco elevado."
+                if needs_pentest
+                else "Escopo de baixo risco sem exposição externa, autenticação ou fluxo financeiro crítico."
+            ),
+            pentest_type="gray-box" if needs_pentest else "N/A",
+            scope=f"APIs, fluxos de autenticação, lógica de negócio e componentes: {', '.join(components[:4])}." if needs_pentest else "",
+            frequency="semestral" if risk_score == "Critical" else ("anual" if needs_pentest else "ad-hoc"),
+            timing="pré-produção obrigatório" if needs_pentest else "pós-mudanças críticas"
+        )
+
+        summary = (
+            f"Análise local concluída para o projeto '{project.name}' com nível de risco geral {risk_score}. "
+            f"Foram identificados {len(threat_vectors)} vetores de ameaça STRIDE, {len(owasp_risks)} riscos OWASP "
+            f"e {len(mitigation_controls)} controles de mitigação recomendados."
+        )
+
+        final_recommendations = (
+            "1. Priorize a implementação imediata dos controles marcados como Critical e High no Plano de Ação. "
+            "2. Garanta validação de segurança contínua no pipeline (SAST/SCA/DAST) e gestão centralizada de segredos. "
+            + (
+                f"3. Realize pentest ({pentest_rec.pentest_type}, frequência {pentest_rec.frequency}) em caráter {pentest_rec.timing} antes da liberação em produção."
+                if needs_pentest
+                else "3. Reavalie a necessidade de pentest caso o projeto passe a expor APIs externas ou manipular dados financeiros."
+            )
+        )
+
+        return ThreatAnalysisResult(
+            critical_assets=critical_assets,
+            threat_vectors=threat_vectors,
+            owasp_risks=owasp_risks,
+            mitre_tactics=mitre_tactics,
+            pasta_analysis=pasta_analysis,
+            mitigation_controls=mitigation_controls,
+            action_plan=action_plan,
+            pentest_recommendation=pentest_rec,
+            risk_score=risk_score,
+            summary=summary,
+            final_recommendations=final_recommendations
+        )
 
 # Initialize analyzer
 threat_analyzer = ThreatAnalyzer()
