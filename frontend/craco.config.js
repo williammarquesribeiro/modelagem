@@ -1,5 +1,10 @@
 // craco.config.js
 const path = require("path");
+// Ordem igual à do CRA: .env.<modo>.local tem prioridade sobre .env (o dotenv não sobrescreve o que já foi carregado).
+// O modo vem do script que está rodando: `craco start` é desenvolvimento; o resto (build) é produção.
+// (Não dá para usar NODE_ENV aqui: ele ainda não está definido quando este arquivo é carregado no start.)
+const modo = /start\.js/.test(process.argv.join(" ")) ? "development" : "production";
+require("dotenv").config({ path: `.env.${modo}.local` });
 require("dotenv").config();
 
 // Environment variable overrides

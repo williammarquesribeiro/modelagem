@@ -78,3 +78,14 @@ agenthub/agents/youtube/db
 
 # Mobile development
 android-sdk/ 
+# Painel de desenvolvimento (devpanel)
+.venv-dev/
+storage/verificacao/
+
+# Segredos: nunca versionar (exceto o modelo de exemplo)
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+.coverage
