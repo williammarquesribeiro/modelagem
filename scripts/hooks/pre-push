@@ -1,0 +1,11 @@
+#!/bin/sh
+# Barreira do devpanel: não publica o processo com ID de etapa duplicado (roda `painel-dev validar`).
+# Ativar uma vez em cada clone:  git config core.hooksPath scripts/hooks
+RAIZ="$(git rev-parse --show-toplevel)" || exit 1
+PY="${PAINEL_PYTHON:-$RAIZ/.venv-dev/bin/python}"
+[ -x "$PY" ] || PY=python3
+if ! (cd "$RAIZ" && "$PY" painel-dev.py validar); then
+  echo "push recusado: o painel encontrou problemas no processo (veja acima). Corrija antes de publicar." >&2
+  exit 1
+fi
+exit 0

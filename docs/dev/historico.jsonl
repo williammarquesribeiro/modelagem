@@ -35,3 +35,16 @@
 {"ts": "2026-12-13T18:18:44", "etapa": "E01", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-13T18:20:48", "etapa": "E01", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-13T18:25:20", "etapa": "E02", "evento": "etapa_criada", "ator": "claude", "detalhe": "Evitar IDs duplicados entre desenvolvedores (proposta)", "revisao": 1}
+{"ts": "2026-12-13T18:27:09", "etapa": "E02", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T18:27:32", "etapa": "E02", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T18:28:51", "etapa": "E02", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: .gitattributes para o historico.jsonl", "revisao": 1}
+{"ts": "2026-12-13T18:28:51", "etapa": "E02", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: novo consultar o remoto antes de numerar", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: hook de pre-push versionado e instruções para instalar", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: testes de cada parte e do cenário de dois clones", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "decisao", "ator": "claude", "detalhe": "Numeração consulta o remoto (origin/main) antes de gerar o id", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "invariante", "ator": "claude", "detalhe": "Dois clones não recebem o mesmo id quando um já publicou o seu", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "invariante", "ator": "claude", "detalhe": "O pre-push recusa um processo com id duplicado", "revisao": 1}
+{"ts": "2026-12-13T18:28:52", "etapa": "E02", "evento": "testes_definidos", "ator": "claude", "detalhe": "tests/test_devpanel_app.py, tests/test_devpanel_armazenamento.py, tests/test_devpanel_bloqueio.py, tests/test_devpanel_bootstrap.py, tests/test_devpanel_cli.py, tests/test_devpanel_colisao.py, tests/test_devpanel_dependencias.py, tests/test_devpanel_entrega.py, tests/test_devpanel_escopo.py, tests/test_devpanel_grafo.py, tests/test_devpanel_modelos.py, tests/test_devpanel_registros.py, tests/test_devpanel_runner.py, tests/test_devpanel_seguranca.py, tests/test_devpanel_store_fluxos.py, tests/test_devpanel_tarefas.py, tests/test_devpanel_testes.py, tests/test_devpanel_transicoes.py, tests/test_devpanel_ui_casos.py, tests/test_devpanel_ui.py, tests/test_devpanel_ui_smoke.py, tests/test_devpanel_ui_telas.py, tests/test_devpanel_validar.py, tests/test_devpanel_verificacao.py", "revisao": 1}
+{"ts": "2026-12-13T18:29:06", "etapa": "E02", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 278 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-13T18:29:12", "etapa": "E02", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T18:29:12", "etapa": "E02", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}

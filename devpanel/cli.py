@@ -109,7 +109,10 @@ def novo_cmd(titulo: str, estado: str = typer.Option("backlog", "--estado"),
              etapa_id: Optional[str] = typer.Option(None, "--id")):
     """Cria uma etapa (backlog ou proposta)."""
     spec = yaml.safe_load(arquivo.read_text(encoding="utf-8")) if arquivo else {}
-    e = _store().create(titulo, etapa_id=etapa_id, estado=estado, ator=ASSISTENTE, spec=spec or {})
+    store = _store()
+    e = store.create(titulo, etapa_id=etapa_id, estado=estado, ator=ASSISTENTE, spec=spec or {})
+    for aviso in store.avisos:
+        typer.echo(f"⚠ {aviso}", err=True)
     typer.echo(f"✓ {e.id} criada como {e.estado}")
 
 

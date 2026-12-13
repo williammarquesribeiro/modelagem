@@ -3,11 +3,11 @@ titulo: Evitar IDs duplicados entre desenvolvedores
 resumo: Hoje o novo card usa o maior número da pasta local. Dois clones podem gerar
   E02 ao mesmo tempo, o painel fica inconsistente e o historico.jsonl dá conflito.
   Esta etapa corrige as duas coisas e coloca uma barreira antes do push.
-estado: proposta
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T18:25:20'
-atualizada_em: '2026-12-13T18:25:20'
+atualizada_em: '2026-12-13T18:29:12'
 objetivo: Evitar que dois desenvolvedores gerem cards com o mesmo id, e que o histórico
   do processo gere conflito no merge.
 escopo:
@@ -34,48 +34,159 @@ riscos:
 tarefas:
 - id: T1
   texto: .gitattributes para o historico.jsonl
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-13T18:28:51'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: novo consultar o remoto antes de numerar
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-13T18:28:51'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: hook de pre-push versionado e instruções para instalar
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-13T18:28:52'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: testes de cada parte e do cenário de dois clones
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-13T18:28:52'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 4
-decisoes: []
+decisoes:
+- id: D01
+  texto: Numeração consulta o remoto (origin/main) antes de gerar o id
+  motivo: reduz a colisão sem mudar o formato dos ids; a janela entre dois clones
+    que criam ao mesmo tempo continua e é coberta pelo pre-push
+  data: '2026-12-13T18:28:52'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - tests/test_devpanel_app.py
+  - tests/test_devpanel_armazenamento.py
+  - tests/test_devpanel_bloqueio.py
+  - tests/test_devpanel_bootstrap.py
+  - tests/test_devpanel_cli.py
+  - tests/test_devpanel_colisao.py
+  - tests/test_devpanel_dependencias.py
+  - tests/test_devpanel_entrega.py
+  - tests/test_devpanel_escopo.py
+  - tests/test_devpanel_grafo.py
+  - tests/test_devpanel_modelos.py
+  - tests/test_devpanel_registros.py
+  - tests/test_devpanel_runner.py
+  - tests/test_devpanel_seguranca.py
+  - tests/test_devpanel_store_fluxos.py
+  - tests/test_devpanel_tarefas.py
+  - tests/test_devpanel_testes.py
+  - tests/test_devpanel_transicoes.py
+  - tests/test_devpanel_ui_casos.py
+  - tests/test_devpanel_ui.py
+  - tests/test_devpanel_ui_smoke.py
+  - tests/test_devpanel_ui_telas.py
+  - tests/test_devpanel_validar.py
+  - tests/test_devpanel_verificacao.py
+  execucoes:
+  - quando: '2026-12-13T18:29:06'
+    tipo: automatico
+    descricao: -m pytest -q --no-header tests/test_devpanel_app.py tests/test_devpanel_armazenamento.py
+      tests/test_devpanel_bloqueio.py tests/test_devpanel_bootstrap.py tests/test_devpanel_cli.py
+      tests/test_devpanel_colisao.py tests/test_devpanel_dependencias.py tests/test_devpanel_entrega.py
+      tests/test_devpanel_escopo.py tests/test_devpanel_grafo.py tests/test_devpanel_modelos.py
+      tests/test_devpanel_registros.py tests/test_devpanel_runner.py tests/test_devpanel_seguranca.py
+      tests/test_devpanel_store_fluxos.py tests/test_devpanel_tarefas.py tests/test_devpanel_testes.py
+      tests/test_devpanel_transicoes.py tests/test_devpanel_ui_casos.py tests/test_devpanel_ui.py
+      tests/test_devpanel_ui_smoke.py tests/test_devpanel_ui_telas.py tests/test_devpanel_validar.py
+      tests/test_devpanel_verificacao.py
+    resultado: passou
+    total: 278
+    passaram: 278
+    falharam: 0
+    duracao_s: 13.12
+    commit: 6f498ed
+    sujo: true
+    revisao: 1
+    arquivos:
+    - tests/test_devpanel_app.py
+    - tests/test_devpanel_armazenamento.py
+    - tests/test_devpanel_bloqueio.py
+    - tests/test_devpanel_bootstrap.py
+    - tests/test_devpanel_cli.py
+    - tests/test_devpanel_colisao.py
+    - tests/test_devpanel_dependencias.py
+    - tests/test_devpanel_entrega.py
+    - tests/test_devpanel_escopo.py
+    - tests/test_devpanel_grafo.py
+    - tests/test_devpanel_modelos.py
+    - tests/test_devpanel_registros.py
+    - tests/test_devpanel_runner.py
+    - tests/test_devpanel_seguranca.py
+    - tests/test_devpanel_store_fluxos.py
+    - tests/test_devpanel_tarefas.py
+    - tests/test_devpanel_testes.py
+    - tests/test_devpanel_transicoes.py
+    - tests/test_devpanel_ui_casos.py
+    - tests/test_devpanel_ui.py
+    - tests/test_devpanel_ui_smoke.py
+    - tests/test_devpanel_ui_telas.py
+    - tests/test_devpanel_validar.py
+    - tests/test_devpanel_verificacao.py
+    observacao: 278 passed in 12.36s
 documentacao:
-  texto: ''
-  arquivos: []
+  texto: '# E02 · Evitar IDs duplicados entre desenvolvedores
+
+
+    Três partes:
+
+
+    - **Merge do histórico**: `.gitattributes` com `docs/dev/historico.jsonl merge=union`.
+    Duas linhas acrescentadas em paralelo entram juntas, sem conflito.
+
+    - **Numeração**: `painel-dev novo` busca o remoto (`origin/main`) e numera depois
+    do maior id publicado. Sem rede, avisa e usa só a pasta local.
+
+    - **Barreira**: `scripts/hooks/pre-push` roda `painel-dev validar` e recusa o
+    push com id duplicado. Ativação por clone: `git config core.hooksPath scripts/hooks`
+    (instruções em `docs/dev/README.md`, seção "Dois desenvolvedores").
+
+
+    Limite conhecido: se dois clones criam etapas ao mesmo tempo, antes de qualquer
+    publicação, o id pode repetir. O `validar` aponta depois do merge e o pre-push
+    impede publicar o estado duplicado.
+
+
+    Testes: `tests/test_devpanel_colisao.py`, com clones de um remoto bare de verdade.
+
+    '
+  arquivos:
+  - devpanel/store.py
+  - devpanel/cli.py
+  - scripts/hooks/pre-push
+  - .gitattributes
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-13T18:27:09'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
 externos: []
 bloqueio: null
-invariantes: []
+invariantes:
+- texto: Dois clones não recebem o mesmo id quando um já publicou o seu
+  teste: tests/test_devpanel_colisao.py::test_novo_card_numera_depois_do_que_ja_foi_publicado
+- texto: O pre-push recusa um processo com id duplicado
+  teste: tests/test_devpanel_colisao.py::test_pre_push_recusa_processo_com_id_duplicado_e_aceita_o_limpo

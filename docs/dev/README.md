@@ -40,6 +40,20 @@ Saídas: `reprovada` (dono reprovou a entrega, com motivo), `bloqueada` (pausa c
 - Invariantes (o que não pode quebrar) são registrados com `painel-dev invariante <ETAPA> "<texto>" --teste <arquivo::teste>`. O painel recusa o registro se o teste não existir.
 - `scripts/verificar.py rapido` roda a checagem rápida. `scripts/verificar.py completo` roda a suíte inteira com cobertura (piso por módulo do `devpanel`) e grava o resultado com o commit. A entrega exige a verificação completa do commit atual sem alterações pendentes nas pastas observadas.
 
+## Dois desenvolvedores
+
+- Antes de criar uma etapa, o `painel-dev novo` busca o remoto e numera depois do maior id já publicado. Se a busca falhar, ele avisa e numera só com a pasta local: confira o id antes de publicar.
+- Duas pessoas podem criar etapas ao mesmo tempo, antes de publicar. Nesse caso o id repete e o `validar` aponta o problema depois do merge. O hook de `pre-push` impede publicar esse estado.
+- O `historico.jsonl` tem merge `union` (`.gitattributes`): as linhas dos dois lados entram juntas, sem conflito.
+
+Para ativar o hook, uma vez em cada clone (precisa do ambiente `.venv-dev` com `requirements-dev.txt` instalado):
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+Se o hook recusar o push, rode `.venv-dev/bin/python painel-dev.py validar` para ver o problema. Renumere a etapa duplicada antes de publicar.
+
 ## Arquivos que não se editam à mão
 
 - `docs/dev/etapas/*.yaml` e `docs/dev/historico.jsonl` são escritos pelo painel, que faz a escrita atômica e registra cada mudança no histórico. Editar à mão quebra a trilha.

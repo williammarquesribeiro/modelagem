@@ -9,6 +9,8 @@ PORTA_PAINEL = 8800
 HOST = "127.0.0.1"   # fixo: o painel grava aprovações e executa testes; nunca fica exposto na rede
 
 PASTA_ETAPAS = "docs/dev/etapas"
+# Ref do remoto onde se conferem os IDs já publicados antes de numerar uma etapa nova.
+REF_REMOTO = "origin/main"
 ARQUIVO_HISTORICO = "docs/dev/historico.jsonl"
 ARQUIVO_EXTERNOS = "docs/dev/externos.yaml"
 CAMINHO_GUIA = "docs/dev/README.md"

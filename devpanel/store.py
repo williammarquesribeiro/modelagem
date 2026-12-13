@@ -93,6 +93,7 @@ class Store:
         self.etapas_dir = self.root / config.PASTA_ETAPAS
         self.historico_path = self.root / config.ARQUIVO_HISTORICO
         self.externos_path = self.root / config.ARQUIVO_EXTERNOS
+        self.avisos: List[str] = []  # avisos da última operação (ex.: rede indisponível ao numerar)
         self.verificacao_path = self.root / config.ARQUIVO_VERIFICACAO
         self._checar_verificacao = verificacao or self._verificacao_padrao
         self._lock = threading.RLock()
@@ -174,8 +175,27 @@ class Store:
         n = max([int(i[1:]) for i in existentes if i.startswith(prefixo)] or [0]) + 1
         return f"{prefixo}{n:02d}"
 
+    def _ids_remotos(self) -> List[str]:
+        """Ids de etapas já publicados no remoto. Antes de numerar, busca o remoto para não repetir um id que outro
+        clone já publicou. Sem repositório git ou sem remoto: lista vazia, sem aviso. Sem rede: lista vazia e aviso."""
+        def git(*args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, timeout=60)
+        try:
+            if git("remote", "get-url", "origin").returncode != 0:
+                return []
+            if git("fetch", "--quiet", "origin").returncode != 0:
+                self.avisos.append("não foi possível buscar o remoto: a numeração usou só a pasta local. "
+                                   "Confira o id da etapa antes de publicar.")
+            lista = git("ls-tree", "-r", "--name-only", config.REF_REMOTO, "--", config.PASTA_ETAPAS)
+        except (OSError, subprocess.SubprocessError):
+            self.avisos.append("git indisponível: a numeração usou só a pasta local.")
+            return []
+        if lista.returncode != 0:
+            return []
+        return [m.group(1) for m in (ETAPA_RE.match(Path(linha).name) for linha in lista.stdout.splitlines()) if m]
+
     def next_id(self) -> str:
-        return self._novo_id("E", self.ids())
+        return self._novo_id("E", self.ids() + self._ids_remotos())
 
     # ------------------------------------------------------------ criação
     @staticmethod
