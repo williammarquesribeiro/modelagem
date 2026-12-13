@@ -1,0 +1,34 @@
+{"ts": "2026-12-13T17:31:06", "etapa": "E01", "evento": "etapa_criada", "ator": "claude", "detalhe": "Painel de desenvolvimento por etapas (devpanel) (proposta)", "revisao": 1}
+{"ts": "2026-12-13T17:31:10", "etapa": "E01", "evento": "escopo_aprovado_bootstrap", "ator": "usuario", "detalhe": "aprovado no chat (bootstrap)", "revisao": 1}
+{"ts": "2026-12-13T17:31:10", "etapa": "E01", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Modelos e tabela de transições, com testes de cada transição e de cada recusa", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Armazenamento atômico de etapas e histórico somente de acréscimo", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Criação de etapa e validação da proposta completa", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Edição de escopo com controle de conflito e registro no histórico", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: {'Tarefas': 'criar, concluir, verificação manual pelo dono e reabrir'}", "revisao": 1}
+{"ts": "2026-12-13T17:45:38", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Dependências entre etapas, bloqueios externos e tarefas, com detecção de ciclo", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Bloquear e retomar etapa desenvolvida", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T8: Gate de entrega com teste, documentação e verificação completa do commit", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T9: Execução dos testes da etapa com registro do commit", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T10: Validação completa e invariantes ligados a teste existente", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T11: scripts/verificar.py com modos rapido e completo", "revisao": 1}
+{"ts": "2026-12-13T17:45:39", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T12: CLI do assistente", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T13: {'Interface web': 'visão geral, etapa, dependências, decisões, histórico e processo'}", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T14: Testes de tela", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T15: Guia em docs/dev/README.md e proteção contra commit de .env", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "decisao", "ator": "claude", "detalhe": "Painel em Python com NiceGUI e Typer, na mesma linguagem do backend de estudo", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "decisao", "ator": "claude", "detalhe": "Ambiente próprio em .venv-dev, não backend/.venv", "revisao": 1}
+{"ts": "2026-12-13T17:45:40", "etapa": "E01", "evento": "decisao", "ator": "claude", "detalhe": "Aprovação de escopo da E01 feita no chat (bootstrap), por função restrita no código", "revisao": 1}
+{"ts": "2026-12-13T17:45:41", "etapa": "E01", "evento": "decisao", "ator": "claude", "detalhe": "backend/.env e frontend/.env saíram do índice (git rm --cached), sem apagar do disco", "revisao": 1}
+{"ts": "2026-12-13T17:45:41", "etapa": "E01", "evento": "invariante", "ator": "claude", "detalhe": "A interface escuta só em 127.0.0.1", "revisao": 1}
+{"ts": "2026-12-13T17:45:41", "etapa": "E01", "evento": "invariante", "ator": "claude", "detalhe": "O assistente não tem comando de aprovação, reprovação nem resolução", "revisao": 1}
+{"ts": "2026-12-13T17:45:41", "etapa": "E01", "evento": "invariante", "ator": "claude", "detalhe": "O devpanel não importa código de produto e o produto não importa o devpanel", "revisao": 1}
+{"ts": "2026-12-13T17:45:41", "etapa": "E01", "evento": "invariante", "ator": "claude", "detalhe": "Arquivos .env nunca são versionados", "revisao": 1}
+{"ts": "2026-12-13T17:45:47", "etapa": "E01", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T17:45:47", "etapa": "E01", "evento": "testes_definidos", "ator": "claude", "detalhe": "tests/test_devpanel_app.py, tests/test_devpanel_armazenamento.py, tests/test_devpanel_bloqueio.py, tests/test_devpanel_bootstrap.py, tests/test_devpanel_cli.py, tests/test_devpanel_dependencias.py, tests/test_devpanel_entrega.py, tests/test_devpanel_escopo.py, tests/test_devpanel_grafo.py, tests/test_devpanel_modelos.py, tests/test_devpanel_registros.py, tests/test_devpanel_runner.py, tests/test_devpanel_seguranca.py, tests/test_devpanel_store_fluxos.py, tests/test_devpanel_tarefas.py, tests/test_devpanel_testes.py, tests/test_devpanel_transicoes.py, tests/test_devpanel_ui_casos.py, tests/test_devpanel_ui.py, tests/test_devpanel_ui_smoke.py, tests/test_devpanel_ui_telas.py, tests/test_devpanel_validar.py, tests/test_devpanel_verificacao.py", "revisao": 1}
+{"ts": "2026-12-13T17:45:57", "etapa": "E01", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 263 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-13T17:46:40", "etapa": "E01", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T17:47:07", "etapa": "E01", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 264 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-13T17:51:25", "etapa": "E01", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T5: '{'Tarefas': 'criar, concluir, verificação manual pelo dono e reabrir'}' -> 'Tarefas: criar, concluir, verificação manual pelo dono e reabrir' (texto gravado como dicionário pelo YAML (erro do parser de listas, já corrigido))", "revisao": 1}
+{"ts": "2026-12-13T17:51:26", "etapa": "E01", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T13: '{'Interface web': 'visão geral, etapa, dependências, decisões, histórico e processo'}' -> 'Interface web: visão geral, etapa, dependências, decisões, histórico e processo' (texto gravado como dicionário pelo YAML (erro do parser de listas, já corrigido))", "revisao": 1}
+{"ts": "2026-12-13T17:57:01", "etapa": "E01", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 271 ok, 0 falhas", "revisao": 1}

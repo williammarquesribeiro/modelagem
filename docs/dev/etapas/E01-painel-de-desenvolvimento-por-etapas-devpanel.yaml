@@ -1,0 +1,404 @@
+id: E01
+titulo: Painel de desenvolvimento por etapas (devpanel)
+resumo: Painel de desenvolvimento por etapas (devpanel) para este projeto, com o mesmo
+  processo do modelo fabrica-conteudo.
+estado: em_teste
+revisao: 1
+retroativa: false
+criada_em: '2026-12-13T17:31:06'
+atualizada_em: '2026-12-13T17:57:01'
+objetivo: Ter um guia de construção por etapas, com escopo aprovado pelo dono, tarefas,
+  testes, documentação e duas aprovações feitas somente pelo dono pela tela, e um
+  CLI para o assistente que não aprova nada.
+escopo:
+  entra:
+  - Modelos e tabela de transições (backlog, proposta, escopo aprovado, em construção,
+    em teste, bloqueada, aguardando aprovação, aprovada, reprovada, cancelada), com
+    quem pode cada uma
+  - Armazenamento atômico das etapas em YAML e histórico somente de acréscimo
+  - Criação de etapa e edição de escopo só em backlog e proposta, com controle de
+    conflito
+  - Tarefas, conclusão pelo assistente e verificação manual pelo dono (passou ou falhou,
+    com o que viu)
+  - Dependências reais entre etapas, bloqueios externos resolvidos só pelo dono, e
+    tarefas dependentes da mesma etapa, sem ciclo
+  - Bloquear e retomar etapa já desenvolvida que espera algo de fora
+  - '{''Gate de entrega'': ''tarefas feitas, teste passando na revisão atual, documentação
+    e verificação completa válida do commit atual''}'
+  - Execução dos testes da etapa com registro do commit
+  - Validação de todas as regras (painel-dev validar)
+  - Invariantes (o que a etapa não pode quebrar) ligados a um teste existente
+  - Script de verificação (rapido e completo) e registro do modo completo
+  - CLI do assistente, sem comandos de aprovação
+  - Interface web em 127.0.0.1 com visão geral em colunas, etapa, dependências, decisões,
+    histórico e processo
+  - Testes unitários para cada funcionalidade e testes de tela
+  - Impedir que arquivos .env sejam versionados
+  nao_entra:
+  - Importação de propostas de outras fontes
+  - Hooks de git instalados automaticamente
+  - Etapas reais de produto (ficam para depois do painel)
+  - Mudanças no backend ou no frontend do sistema
+criterios_aceite:
+- Todas as transições da tabela funcionam e as demais são recusadas
+- Nenhum comando do assistente aprova, reprova, cancela ou resolve bloqueio externo
+- Cada funcionalidade tem teste unitário próprio e a suíte passa
+- painel-dev validar passa no repositório real
+- scripts/verificar.py completo passa e registra o commit
+- A interface abre só em 127.0.0.1 e se atualiza quando os arquivos mudam
+- Editar escopo não muda estado nem aprova nada
+- Bloqueio externo resolvido pelo dono libera as etapas que dependem dele
+- Arquivos .env não entram no git
+riscos:
+- A tela NiceGUI 4 pode ter API diferente da documentada; testes de tela ajudam a
+  pegar isso
+- O gate de verificação completa depende do registro do commit atual
+tarefas:
+- id: T1
+  texto: Modelos e tabela de transições, com testes de cada transição e de cada recusa
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Armazenamento atômico de etapas e histórico somente de acréscimo
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Criação de etapa e validação da proposta completa
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Edição de escopo com controle de conflito e registro no histórico
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: 'Tarefas: criar, concluir, verificação manual pelo dono e reabrir'
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T6
+  texto: Dependências entre etapas, bloqueios externos e tarefas, com detecção de
+    ciclo
+  feito: true
+  concluida_em: '2026-12-13T17:45:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T7
+  texto: Bloquear e retomar etapa desenvolvida
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T8
+  texto: Gate de entrega com teste, documentação e verificação completa do commit
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T9
+  texto: Execução dos testes da etapa com registro do commit
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T10
+  texto: Validação completa e invariantes ligados a teste existente
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T11
+  texto: scripts/verificar.py com modos rapido e completo
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T12
+  texto: CLI do assistente
+  feito: true
+  concluida_em: '2026-12-13T17:45:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T13
+  texto: 'Interface web: visão geral, etapa, dependências, decisões, histórico e processo'
+  feito: true
+  concluida_em: '2026-12-13T17:45:40'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T14
+  texto: Testes de tela
+  feito: true
+  concluida_em: '2026-12-13T17:45:40'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T15
+  texto: Guia em docs/dev/README.md e proteção contra commit de .env
+  feito: true
+  concluida_em: '2026-12-13T17:45:40'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 15
+decisoes:
+- id: D01
+  texto: Painel em Python com NiceGUI e Typer, na mesma linguagem do backend de estudo
+  motivo: reaproveita o modelo da fabrica-conteudo e roda sem Node
+  data: '2026-12-13T17:45:40'
+  quem: claude
+- id: D02
+  texto: Ambiente próprio em .venv-dev, não backend/.venv
+  motivo: backend/.venv existe sem pip, então não serve para instalar as dependências
+    do painel
+  data: '2026-12-13T17:45:40'
+  quem: claude
+- id: D03
+  texto: Aprovação de escopo da E01 feita no chat (bootstrap), por função restrita
+    no código
+  motivo: o painel ainda não existia para o dono aprovar pela tela
+  data: '2026-12-13T17:45:40'
+  quem: claude
+- id: D04
+  texto: backend/.env e frontend/.env saíram do índice (git rm --cached), sem apagar
+    do disco
+  motivo: segredos não podem ser versionados; o commit fica a cargo do dono
+  data: '2026-12-13T17:45:41'
+  quem: claude
+testes:
+  arquivos:
+  - tests/test_devpanel_app.py
+  - tests/test_devpanel_armazenamento.py
+  - tests/test_devpanel_bloqueio.py
+  - tests/test_devpanel_bootstrap.py
+  - tests/test_devpanel_cli.py
+  - tests/test_devpanel_dependencias.py
+  - tests/test_devpanel_entrega.py
+  - tests/test_devpanel_escopo.py
+  - tests/test_devpanel_grafo.py
+  - tests/test_devpanel_modelos.py
+  - tests/test_devpanel_registros.py
+  - tests/test_devpanel_runner.py
+  - tests/test_devpanel_seguranca.py
+  - tests/test_devpanel_store_fluxos.py
+  - tests/test_devpanel_tarefas.py
+  - tests/test_devpanel_testes.py
+  - tests/test_devpanel_transicoes.py
+  - tests/test_devpanel_ui_casos.py
+  - tests/test_devpanel_ui.py
+  - tests/test_devpanel_ui_smoke.py
+  - tests/test_devpanel_ui_telas.py
+  - tests/test_devpanel_validar.py
+  - tests/test_devpanel_verificacao.py
+  execucoes:
+  - quando: '2026-12-13T17:45:57'
+    tipo: automatico
+    descricao: -m pytest -q --no-header tests/test_devpanel_app.py tests/test_devpanel_armazenamento.py
+      tests/test_devpanel_bloqueio.py tests/test_devpanel_bootstrap.py tests/test_devpanel_cli.py
+      tests/test_devpanel_dependencias.py tests/test_devpanel_entrega.py tests/test_devpanel_escopo.py
+      tests/test_devpanel_grafo.py tests/test_devpanel_modelos.py tests/test_devpanel_registros.py
+      tests/test_devpanel_runner.py tests/test_devpanel_seguranca.py tests/test_devpanel_store_fluxos.py
+      tests/test_devpanel_tarefas.py tests/test_devpanel_testes.py tests/test_devpanel_transicoes.py
+      tests/test_devpanel_ui_casos.py tests/test_devpanel_ui.py tests/test_devpanel_ui_smoke.py
+      tests/test_devpanel_ui_telas.py tests/test_devpanel_validar.py tests/test_devpanel_verificacao.py
+    resultado: passou
+    total: 263
+    passaram: 263
+    falharam: 0
+    duracao_s: 10.17
+    commit: d9e6291
+    sujo: true
+    revisao: 1
+    arquivos:
+    - tests/test_devpanel_app.py
+    - tests/test_devpanel_armazenamento.py
+    - tests/test_devpanel_bloqueio.py
+    - tests/test_devpanel_bootstrap.py
+    - tests/test_devpanel_cli.py
+    - tests/test_devpanel_dependencias.py
+    - tests/test_devpanel_entrega.py
+    - tests/test_devpanel_escopo.py
+    - tests/test_devpanel_grafo.py
+    - tests/test_devpanel_modelos.py
+    - tests/test_devpanel_registros.py
+    - tests/test_devpanel_runner.py
+    - tests/test_devpanel_seguranca.py
+    - tests/test_devpanel_store_fluxos.py
+    - tests/test_devpanel_tarefas.py
+    - tests/test_devpanel_testes.py
+    - tests/test_devpanel_transicoes.py
+    - tests/test_devpanel_ui_casos.py
+    - tests/test_devpanel_ui.py
+    - tests/test_devpanel_ui_smoke.py
+    - tests/test_devpanel_ui_telas.py
+    - tests/test_devpanel_validar.py
+    - tests/test_devpanel_verificacao.py
+    observacao: 263 passed in 9.44s
+  - quando: '2026-12-13T17:47:07'
+    tipo: automatico
+    descricao: -m pytest -q --no-header tests/test_devpanel_app.py tests/test_devpanel_armazenamento.py
+      tests/test_devpanel_bloqueio.py tests/test_devpanel_bootstrap.py tests/test_devpanel_cli.py
+      tests/test_devpanel_dependencias.py tests/test_devpanel_entrega.py tests/test_devpanel_escopo.py
+      tests/test_devpanel_grafo.py tests/test_devpanel_modelos.py tests/test_devpanel_registros.py
+      tests/test_devpanel_runner.py tests/test_devpanel_seguranca.py tests/test_devpanel_store_fluxos.py
+      tests/test_devpanel_tarefas.py tests/test_devpanel_testes.py tests/test_devpanel_transicoes.py
+      tests/test_devpanel_ui_casos.py tests/test_devpanel_ui.py tests/test_devpanel_ui_smoke.py
+      tests/test_devpanel_ui_telas.py tests/test_devpanel_validar.py tests/test_devpanel_verificacao.py
+    resultado: passou
+    total: 264
+    passaram: 264
+    falharam: 0
+    duracao_s: 10.04
+    commit: d9e6291
+    sujo: true
+    revisao: 1
+    arquivos:
+    - tests/test_devpanel_app.py
+    - tests/test_devpanel_armazenamento.py
+    - tests/test_devpanel_bloqueio.py
+    - tests/test_devpanel_bootstrap.py
+    - tests/test_devpanel_cli.py
+    - tests/test_devpanel_dependencias.py
+    - tests/test_devpanel_entrega.py
+    - tests/test_devpanel_escopo.py
+    - tests/test_devpanel_grafo.py
+    - tests/test_devpanel_modelos.py
+    - tests/test_devpanel_registros.py
+    - tests/test_devpanel_runner.py
+    - tests/test_devpanel_seguranca.py
+    - tests/test_devpanel_store_fluxos.py
+    - tests/test_devpanel_tarefas.py
+    - tests/test_devpanel_testes.py
+    - tests/test_devpanel_transicoes.py
+    - tests/test_devpanel_ui_casos.py
+    - tests/test_devpanel_ui.py
+    - tests/test_devpanel_ui_smoke.py
+    - tests/test_devpanel_ui_telas.py
+    - tests/test_devpanel_validar.py
+    - tests/test_devpanel_verificacao.py
+    observacao: 264 passed in 9.31s
+  - quando: '2026-12-13T17:57:01'
+    tipo: automatico
+    descricao: -m pytest -q --no-header tests/test_devpanel_app.py tests/test_devpanel_armazenamento.py
+      tests/test_devpanel_bloqueio.py tests/test_devpanel_bootstrap.py tests/test_devpanel_cli.py
+      tests/test_devpanel_dependencias.py tests/test_devpanel_entrega.py tests/test_devpanel_escopo.py
+      tests/test_devpanel_grafo.py tests/test_devpanel_modelos.py tests/test_devpanel_registros.py
+      tests/test_devpanel_runner.py tests/test_devpanel_seguranca.py tests/test_devpanel_store_fluxos.py
+      tests/test_devpanel_tarefas.py tests/test_devpanel_testes.py tests/test_devpanel_transicoes.py
+      tests/test_devpanel_ui_casos.py tests/test_devpanel_ui.py tests/test_devpanel_ui_smoke.py
+      tests/test_devpanel_ui_telas.py tests/test_devpanel_validar.py tests/test_devpanel_verificacao.py
+    resultado: passou
+    total: 271
+    passaram: 271
+    falharam: 0
+    duracao_s: 10.17
+    commit: d9e6291
+    sujo: true
+    revisao: 1
+    arquivos:
+    - tests/test_devpanel_app.py
+    - tests/test_devpanel_armazenamento.py
+    - tests/test_devpanel_bloqueio.py
+    - tests/test_devpanel_bootstrap.py
+    - tests/test_devpanel_cli.py
+    - tests/test_devpanel_dependencias.py
+    - tests/test_devpanel_entrega.py
+    - tests/test_devpanel_escopo.py
+    - tests/test_devpanel_grafo.py
+    - tests/test_devpanel_modelos.py
+    - tests/test_devpanel_registros.py
+    - tests/test_devpanel_runner.py
+    - tests/test_devpanel_seguranca.py
+    - tests/test_devpanel_store_fluxos.py
+    - tests/test_devpanel_tarefas.py
+    - tests/test_devpanel_testes.py
+    - tests/test_devpanel_transicoes.py
+    - tests/test_devpanel_ui_casos.py
+    - tests/test_devpanel_ui.py
+    - tests/test_devpanel_ui_smoke.py
+    - tests/test_devpanel_ui_telas.py
+    - tests/test_devpanel_validar.py
+    - tests/test_devpanel_verificacao.py
+    observacao: 271 passed in 9.45s
+documentacao:
+  texto: '# E01 · Painel de desenvolvimento por etapas (devpanel)
+
+
+    O devpanel é um painel local (NiceGUI) e um CLI (Typer) que controlam o processo
+    de etapas do projeto.
+
+
+    - **Dono**: aprova escopo e entrega, reprova entrega, registra verificação de
+    tarefa, reabre tarefa, cancela etapa e resolve bloqueio externo, tudo pela tela
+    em `http://127.0.0.1:8800`.
+
+    - **Assistente**: cria etapas, marca tarefas feitas, registra testes, documentação,
+    decisões, commits e bloqueios. Não há comando de aprovação, reprovação ou resolução
+    no CLI.
+
+    - **Estados**: backlog, proposta, escopo_aprovado, em_construcao, em_teste, aguardando_aprovacao,
+    aprovada; saídas reprovada, bloqueada, cancelada.
+
+    - **Dados**: uma etapa por arquivo YAML em `docs/dev/etapas/`, escrita de forma
+    atômica; histórico somente de acréscimo em `docs/dev/historico.jsonl`.
+
+    - **Verificação**: `scripts/verificar.py rapido` e `completo`; a entrega exige
+    a verificação completa do commit.
+
+    - **Código**: `devpanel/` (modelos, store, runner, grafo, cli, ui/), testes em
+    `tests/test_devpanel_*.py`, cobertura por módulo com piso de 95%.
+
+    - **Ambiente**: `.venv-dev` com `requirements-dev.txt`; `.env` nunca versionado.
+
+
+    Guia completo em `docs/dev/README.md`.
+
+    '
+  arquivos:
+  - devpanel/store.py
+  - devpanel/cli.py
+  - devpanel/ui/pages.py
+  - scripts/verificar.py
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-13T17:31:10'
+    comentario: aprovado no chat (bootstrap)
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes:
+- texto: A interface escuta só em 127.0.0.1
+  teste: tests/test_devpanel_seguranca.py::test_painel_nunca_escuta_fora_do_loopback
+- texto: O assistente não tem comando de aprovação, reprovação nem resolução
+  teste: tests/test_devpanel_seguranca.py::test_assistente_nao_tem_comando_de_aprovacao
+- texto: O devpanel não importa código de produto e o produto não importa o devpanel
+  teste: tests/test_devpanel_seguranca.py::test_painel_nao_importa_codigo_de_produto
+- texto: Arquivos .env nunca são versionados
+  teste: tests/test_devpanel_seguranca.py::test_gitignore_protege_os_env_e_os_artefatos_do_painel
