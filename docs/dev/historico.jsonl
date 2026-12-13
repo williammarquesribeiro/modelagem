@@ -34,3 +34,4 @@
 {"ts": "2026-12-13T17:57:01", "etapa": "E01", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 271 ok, 0 falhas", "revisao": 1}
 {"ts": "2026-12-13T18:18:44", "etapa": "E01", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-13T18:20:48", "etapa": "E01", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T18:25:20", "etapa": "E02", "evento": "etapa_criada", "ator": "claude", "detalhe": "Evitar IDs duplicados entre desenvolvedores (proposta)", "revisao": 1}

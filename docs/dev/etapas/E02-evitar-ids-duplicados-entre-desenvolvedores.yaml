@@ -1,0 +1,81 @@
+id: E02
+titulo: Evitar IDs duplicados entre desenvolvedores
+resumo: Hoje o novo card usa o maior número da pasta local. Dois clones podem gerar
+  E02 ao mesmo tempo, o painel fica inconsistente e o historico.jsonl dá conflito.
+  Esta etapa corrige as duas coisas e coloca uma barreira antes do push.
+estado: proposta
+revisao: 1
+retroativa: false
+criada_em: '2026-12-13T18:25:20'
+atualizada_em: '2026-12-13T18:25:20'
+objetivo: Evitar que dois desenvolvedores gerem cards com o mesmo id, e que o histórico
+  do processo gere conflito no merge.
+escopo:
+  entra:
+  - .gitattributes com merge=union para docs/dev/historico.jsonl
+  - painel-dev novo faz git fetch e considera também o maior número do remoto (origin/main)
+  - hook de pre-push (versionado em scripts/) que roda painel-dev validar e recusa
+    o push com ID duplicado
+  - testes de cada parte, incluindo o cenário de dois clones
+  nao_entra:
+  - mudar o formato dos IDs (continuam E01, E02, ...)
+  - reescrever ou apagar cards existentes
+criterios_aceite:
+- dois clones criando card ao mesmo tempo não geram dois arquivos com o mesmo id depois
+  do merge
+- merge do historico.jsonl entre dois clones termina sem conflito e mantém as duas
+  linhas
+- o push é recusado quando existe id duplicado e aceito quando não existe
+- sem rede (fetch falhou), novo continua funcionando e avisa que usou só a pasta local
+riscos:
+- o fetch só enxerga o que já foi publicado; a janela de corrida diminui mas não some
+- 'o hook é local: quem não instalar o hook não é barrado (por isso o validar também
+  roda no verificar completo)'
+tarefas:
+- id: T1
+  texto: .gitattributes para o historico.jsonl
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: novo consultar o remoto antes de numerar
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: hook de pre-push versionado e instruções para instalar
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: testes de cada parte e do cenário de dois clones
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 4
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []
