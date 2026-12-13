@@ -3,11 +3,11 @@ titulo: Evitar IDs duplicados entre desenvolvedores
 resumo: Hoje o novo card usa o maior número da pasta local. Dois clones podem gerar
   E02 ao mesmo tempo, o painel fica inconsistente e o historico.jsonl dá conflito.
   Esta etapa corrige as duas coisas e coloca uma barreira antes do push.
-estado: em_teste
+estado: aprovada
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T18:25:20'
-atualizada_em: '2026-12-13T18:29:12'
+atualizada_em: '2026-12-13T18:31:07'
 objetivo: Evitar que dois desenvolvedores gerem cards com o mesmo id, e que o histórico
   do processo gere conflito no merge.
 escopo:
@@ -179,7 +179,11 @@ aprovacoes:
     em: '2026-12-13T18:27:09'
     comentario: ''
     retroativa: false
-  entrega: null
+  entrega:
+    por: usuario
+    em: '2026-12-13T18:31:07'
+    comentario: ''
+    retroativa: false
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
