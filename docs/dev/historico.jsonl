@@ -32,3 +32,5 @@
 {"ts": "2026-12-13T17:51:25", "etapa": "E01", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T5: '{'Tarefas': 'criar, concluir, verificação manual pelo dono e reabrir'}' -> 'Tarefas: criar, concluir, verificação manual pelo dono e reabrir' (texto gravado como dicionário pelo YAML (erro do parser de listas, já corrigido))", "revisao": 1}
 {"ts": "2026-12-13T17:51:26", "etapa": "E01", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T13: '{'Interface web': 'visão geral, etapa, dependências, decisões, histórico e processo'}' -> 'Interface web: visão geral, etapa, dependências, decisões, histórico e processo' (texto gravado como dicionário pelo YAML (erro do parser de listas, já corrigido))", "revisao": 1}
 {"ts": "2026-12-13T17:57:01", "etapa": "E01", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 271 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-13T18:18:44", "etapa": "E01", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-13T18:20:48", "etapa": "E01", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
