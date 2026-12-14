@@ -144,3 +144,5 @@
 {"ts": "2026-12-14T11:30:56", "etapa": "E06", "evento": "etapa_criada", "ator": "claude", "detalhe": "Medição de tokens e custo por análise com IA (proposta)", "revisao": 1}
 {"ts": "2026-12-14T11:30:57", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04', 'E06']; externos: ['X01']", "revisao": 1}
 {"ts": "2026-12-14T11:53:58", "etapa": "E06", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:19:55", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04']; externos: ['X01']", "revisao": 1}
+{"ts": "2026-12-14T12:19:56", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Medição de custo (E06) retirada do caminho da E05; no laboratório local o custo não é medido", "revisao": 1}

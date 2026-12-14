@@ -7,7 +7,7 @@ estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:07'
-atualizada_em: '2026-12-14T11:30:57'
+atualizada_em: '2026-12-14T12:19:56'
 objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
   em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
   que as regras garantem e com revisão humana antes de valer.
@@ -102,7 +102,14 @@ tarefas:
   feita_por: ''
   verificacoes: []
 ultimo_id_tarefa: 7
-decisoes: []
+decisoes:
+- id: D01
+  texto: Medição de custo (E06) retirada do caminho da E05; no laboratório local o
+    custo não é medido
+  motivo: 'pedido do dono: desfazer a análise de custos agora e tratar custo quando
+    o sistema for para produção'
+  data: '2026-12-14T12:19:56'
+  quem: claude
 testes:
   arquivos: []
   execucoes: []
@@ -122,7 +129,6 @@ reprovacoes: []
 aprovacoes_anteriores: []
 depende_de:
 - E04
-- E06
 externos:
 - X01
 bloqueio: null
