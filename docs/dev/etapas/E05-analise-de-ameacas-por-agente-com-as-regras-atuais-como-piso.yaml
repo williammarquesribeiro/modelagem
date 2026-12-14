@@ -3,11 +3,11 @@ titulo: Análise de ameaças por agente com as regras atuais como piso
 resumo: A análise de ameaças passa a ser feita por um agente que aplica STRIDE, OWASP,
   MITRE ATT&CK e PASTA ao sistema real, mantendo o motor de regras atual como piso
   obrigatório.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:07'
-atualizada_em: '2026-12-14T12:50:34'
+atualizada_em: '2026-12-14T12:51:56'
 objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
   em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
   que as regras garantem e com revisão humana antes de valer.
@@ -253,6 +253,10 @@ commits:
   mensagem: 'feat(frontend): revisão e aprovação da análise com origem de cada item
     (E05)'
   data: '2026-12-14T12:49:43'
+- hash: 9d1ead9
+  repo: modelagem
+  mensagem: 'docs: análise de ameaças com IA no README e registro da E05 no painel'
+  data: '2026-12-14T12:50:35'
 aprovacoes:
   escopo:
     por: usuario

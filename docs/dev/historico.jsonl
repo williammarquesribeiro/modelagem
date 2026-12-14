@@ -172,3 +172,5 @@
 {"ts": "2026-12-14T12:50:33", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Instrução escondida não reduz o piso nem o risco calculado pelas regras", "revisao": 1}
 {"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Com a IA fora do ar, a análise sai só das regras e a tela avisa", "revisao": 1}
 {"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:50:35", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "9d1ead9 docs: análise de ameaças com IA no README e registro da E05 no painel", "revisao": 1}
+{"ts": "2026-12-14T12:51:56", "etapa": "E05", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
