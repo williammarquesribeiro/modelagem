@@ -98,6 +98,14 @@ cd backend
 
 Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, resetar senha e excluir usuários.
 
+## Controles de acesso e auditoria
+
+- **Cadastro público:** quando ligado (`CADASTRO_PUBLICO=true`), aceita só nome, email e senha. Mandar papel (`role`) ou qualquer outro campo é recusado com 422. O papel só é escolhido pelo admin, em `POST /api/admin/users`.
+- **2FA:** desativar exige a senha **e** um código válido do autenticador. Configurar o 2FA tem limite de 10 vezes por conta por hora.
+- **Acessos negados:** toda resposta 403 da API vai para a trilha de auditoria como `acesso_negado`, com quem tentou e a rota. Respostas 401 em rotas protegidas viram `acesso_nao_autenticado`, no máximo um registro por IP a cada 15 minutos. A tela de auditoria tem o filtro **Só acessos negados**.
+- **Listagens paginadas:** `GET /api/projects` e `GET /api/admin/users` aceitam `limite` (padrão 50, máximo 100) e `pagina`. O total vem no cabeçalho `X-Total-Count`. As contagens do dashboard vêm de `GET /api/projects/resumo`.
+- **Limites de uso:** envio de diagramas, até 30 por usuário por hora. Detecção do escopo e análise têm limites próprios (ver as seções abaixo).
+
 ## Detecção do escopo por IA
 
 Na criação do projeto, o botão **Detectar escopo automaticamente** lê o texto (descrição, contexto, fluxo de dados, componentes, integrações e tipos de dados) e o diagrama anexado. Depois sugere cash-in, cash-out, fluxo de autenticação e exposição externa. Cada sugestão mostra a evidência e a origem: o trecho do texto ou o elemento do diagrama. O projeto só é criado depois que o usuário confirma ou descarta cada item. Item confirmado marca a caixa correspondente do escopo.
