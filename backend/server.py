@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, Request
 from fastapi.responses import StreamingResponse, JSONResponse
+import hashlib
 import io
 import re
 import unicodedata
@@ -19,6 +20,7 @@ from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
 import auditoria
 from auditoria import registrar
+import analise_agente
 import deteccao
 import diagramas
 from rate_limit import FailureLimiter
@@ -81,12 +83,22 @@ class ThreatVector(BaseModel):
     likelihood: str  # Low, Medium, High, Critical
     impact: str  # Low, Medium, High, Critical
     affected_components: List[str]
+    # E05: cada item diz de onde veio (regras ou agente); os do agente apontam o elemento, a evidência e os mapeamentos.
+    id: str = ""
+    origem: str = "regras"
+    elemento: str = ""
+    tipo_elemento: str = ""
+    evidencia: str = ""
+    owasp: List[str] = []
+    mitre: List[str] = []
 
 class MitigationControl(BaseModel):
     control_type: str  # IAM, Encryption, Monitoring, Network Security, etc.
     description: str
     priority: str  # Low, Medium, High, Critical
     implementation_notes: str
+    id: str = ""
+    origem: str = "regras"
 
 class ActionPlan(BaseModel):
     priority: str  # Critical, High, Medium, Low
@@ -95,6 +107,8 @@ class ActionPlan(BaseModel):
     timeline: str  # Immediate, Short-term, Medium-term, Long-term
     responsible: str
     success_criteria: str
+    id: str = ""
+    origem: str = "regras"
 
 class PentestRecommendation(BaseModel):
     recommended: bool
@@ -133,6 +147,9 @@ class Project(BaseModel):
     diagram: Optional[Dict[str, Any]] = None  # id, nome, tamanho e tipo do diagrama guardado (nunca os bytes)
     escopo_detalhado: Optional[Dict[str, Any]] = None  # resultado da detecção com a decisão do usuário em cada item
     analysis: Optional[ThreatAnalysisResult] = None
+    # E05: "rascunho" (gerada, aguarda revisão) ou "aprovada". Vazio: análise anterior à E05 (só regras, sem revisão).
+    analise_status: Optional[str] = None
+    analise_meta: Optional[Dict[str, Any]] = None  # modo, modelo, versão do prompt, avisos, quem gerou/aprovou e quando
     status: str = "pending"  # pending, analyzing, completed, failed
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -154,6 +171,13 @@ class DecisaoItem(BaseModel):
     decisao: Literal["confirmado", "descartado"]
 
 ProjectCreate.model_rebuild()
+
+class PedidoRemocao(BaseModel):
+    itens: Annotated[List[TextoCurto], Field(min_length=1, max_length=200)]
+
+class PedidoTextos(BaseModel):
+    summary: Annotated[str, StringConstraints(max_length=5000)]
+    final_recommendations: Annotated[str, StringConstraints(max_length=5000)]
 
 class PedidoDeteccao(BaseModel):
     description: TextoLongo = ""
@@ -576,43 +600,75 @@ async def get_project(project_id: str, current_user: dict = Depends(get_current_
     
     return project
 
+# Cada análise pode chamar o modelo com o projeto e o diagrama inteiros: limite por usuário.
+analise_por_usuario = FailureLimiter(max_failures=int(os.environ.get("ANALISE_LIMITE_POR_HORA", "20")),
+                                     window_seconds=60 * 60)
+
 @api_router.post("/projects/{project_id}/analyze")
-async def analyze_project(project_id: str, current_user: dict = Depends(get_current_active_user)):
-    """Trigger threat analysis for a project"""
+async def analyze_project(project_id: str, request: Request, current_user: dict = Depends(get_current_active_user)):
+    """Gera a análise (regras + agente) como rascunho. Uma análise aprovada anterior vai para o histórico."""
     project_doc = await _get_authorized_project(project_id, current_user)
-    
+    chave = f"analise:{current_user['id']}"
+    analise_por_usuario.check(chave)
+    analise_por_usuario.record_failure(chave)
+
     # Convert to Project model
     if isinstance(project_doc.get('created_at'), str):
         project_doc['created_at'] = datetime.fromisoformat(project_doc['created_at'])
     if isinstance(project_doc.get('updated_at'), str):
         project_doc['updated_at'] = datetime.fromisoformat(project_doc['updated_at'])
-    
+
     project = Project(**project_doc)
-    
+
     # Update status to analyzing
     await db.projects.update_one(
         {"id": project_id},
         {"$set": {"status": "analyzing", "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
-    
+
     try:
-        # Perform analysis
-        analysis_result = await threat_analyzer.analyze_project(project)
-        
-        # Update project with analysis results
+        regras = (await threat_analyzer.analyze_project(project)).model_dump()
+        diagrama = None
+        if project_doc.get("diagram"):
+            diagrama = await db.diagramas.find_one({"id": project_doc["diagram"]["id"]}, {"_id": 0})
+            if diagrama:
+                diagrama["sha256"] = hashlib.sha256(bytes(diagrama["dados"])).hexdigest()
+        analise, meta, entradas = await analise_agente.analisar(project_doc, regras, diagrama)
+        analysis_result = ThreatAnalysisResult(**analise)
+
+        agora = datetime.now(timezone.utc).isoformat()
+        entradas_id = str(uuid.uuid4())
+        await db.analises_entradas.insert_one({"id": entradas_id, "project_id": project_id, "criado_em": agora,
+                                               "entradas": entradas, "sha256": meta["entradas_sha256"]})
+        if project_doc.get("analysis") and project_doc.get("analise_status") != "rascunho":
+            await db.analises_historico.insert_one({
+                "project_id": project_id, "arquivada_em": agora, "analysis": project_doc["analysis"],
+                "analise_status": project_doc.get("analise_status"), "analise_meta": project_doc.get("analise_meta"),
+            })
+        meta.update({"gerada_por": current_user["email"], "gerada_em": agora, "entradas_id": entradas_id,
+                     "editada": False, "itens_removidos": 0})
+
         await db.projects.update_one(
             {"id": project_id},
             {
                 "$set": {
                     "analysis": analysis_result.model_dump(),
+                    "analise_status": "rascunho",
+                    "analise_meta": meta,
                     "status": "completed",
-                    "updated_at": datetime.now(timezone.utc).isoformat()
+                    "updated_at": agora
                 }
             }
         )
-        
-        return {"status": "success", "message": "Analysis completed", "analysis": analysis_result}
-        
+        await registrar("analise_gerada", request, ator=current_user["email"], alvo=project_id, detalhes={
+            "modo": meta["modo"], "provedor": meta["provedor"], "modelo": meta["modelo"],
+            "versao_prompt": meta["versao_prompt"], "descartados": meta["descartados"],
+            "entradas_sha256": meta["entradas_sha256"],
+        })
+
+        return {"status": "success", "message": "Analysis completed", "analysis": analysis_result,
+                "analise_status": "rascunho", "analise_meta": meta}
+
     except Exception as e:
         # Update status to failed
         await db.projects.update_one(
@@ -626,6 +682,69 @@ async def analyze_project(project_id: str, current_user: dict = Depends(get_curr
         )
         logger.exception(f"Analysis failed for project {project_id}")
         raise HTTPException(status_code=500, detail="Não foi possível concluir a análise. Tente novamente.")
+
+LISTAS_DA_ANALISE = ("threat_vectors", "owasp_risks", "mitre_tactics", "mitigation_controls", "action_plan")
+
+async def _analise_em_rascunho(project_id: str, current_user: dict) -> dict:
+    projeto = await _get_authorized_project(project_id, current_user)
+    if not projeto.get("analysis"):
+        raise HTTPException(status_code=400, detail="O projeto ainda não tem análise.")
+    if projeto.get("analise_status") != "rascunho":
+        raise HTTPException(status_code=400, detail="A análise já foi aprovada. Gere uma nova análise para revisar de novo.")
+    return projeto
+
+@api_router.post("/projects/{project_id}/analise/remover")
+async def remover_itens_da_analise(project_id: str, pedido: PedidoRemocao, request: Request,
+                                   current_user: dict = Depends(get_current_active_user)):
+    """O analista tira do rascunho o que o agente sugeriu e não procede. Itens das regras (o piso) ficam."""
+    projeto = await _analise_em_rascunho(project_id, current_user)
+    analise = projeto["analysis"]
+    pedidos = set(pedido.itens)
+    removidos = []
+    for campo in LISTAS_DA_ANALISE:
+        for item in analise.get(campo, []):
+            if item.get("id") in pedidos:
+                if item.get("origem") != "agente":
+                    raise HTTPException(status_code=400, detail="Itens das regras são o piso da análise e não podem ser removidos.")
+                removidos.append({"lista": campo, "id": item["id"],
+                                  "texto": item.get("description") or item.get("action") or item.get("risk_name") or item.get("tactic")})
+        analise[campo] = [i for i in analise.get(campo, []) if i.get("id") not in pedidos]
+    if len(removidos) != len(pedidos):
+        raise HTTPException(status_code=404, detail="Item não encontrado na análise.")
+    meta = projeto.get("analise_meta") or {}
+    meta["itens_removidos"] = meta.get("itens_removidos", 0) + len(removidos)
+    meta["editada"] = True
+    await db.projects.update_one({"id": project_id}, {"$set": {"analysis": analise, "analise_meta": meta,
+                                                                "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await registrar("analise_item_removido", request, ator=current_user["email"], alvo=project_id,
+                    detalhes={"itens": removidos})
+    return {"removidos": len(removidos)}
+
+@api_router.put("/projects/{project_id}/analise/textos")
+async def editar_textos_da_analise(project_id: str, pedido: PedidoTextos, request: Request,
+                                   current_user: dict = Depends(get_current_active_user)):
+    """O analista ajusta o resumo e as recomendações finais do rascunho."""
+    projeto = await _analise_em_rascunho(project_id, current_user)
+    meta = projeto.get("analise_meta") or {}
+    meta["editada"] = True
+    await db.projects.update_one({"id": project_id}, {"$set": {
+        "analysis.summary": pedido.summary, "analysis.final_recommendations": pedido.final_recommendations,
+        "analise_meta": meta, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await registrar("analise_editada", request, ator=current_user["email"], alvo=project_id)
+    return {"ok": True}
+
+@api_router.post("/projects/{project_id}/analise/aprovar")
+async def aprovar_analise(project_id: str, request: Request, current_user: dict = Depends(get_current_active_user)):
+    """O analista aprova o rascunho: a análise passa a valer e pode ir para o PDF."""
+    projeto = await _analise_em_rascunho(project_id, current_user)
+    meta = projeto.get("analise_meta") or {}
+    meta.update({"aprovada_por": current_user["email"], "aprovada_em": datetime.now(timezone.utc).isoformat()})
+    await db.projects.update_one({"id": project_id}, {"$set": {"analise_status": "aprovada", "analise_meta": meta,
+                                                                "updated_at": meta["aprovada_em"]}})
+    await registrar("analise_aprovada", request, ator=current_user["email"], alvo=project_id,
+                    detalhes={"modo": meta.get("modo"), "modelo": meta.get("modelo"),
+                              "itens_removidos": meta.get("itens_removidos", 0), "editada": meta.get("editada", False)})
+    return {"analise_status": "aprovada", "analise_meta": meta}
 
 @api_router.post("/diagrams")
 async def upload_diagram(request: Request, file: UploadFile = File(...), current_user: dict = Depends(get_current_active_user)):
@@ -736,6 +855,8 @@ async def download_pdf(project_id: str, request: Request, current_user: dict = D
     if not project_doc.get('analysis'):
         logger.error(f"Project has no analysis: {project_id}")
         raise HTTPException(status_code=400, detail="Project analysis not completed yet")
+    if project_doc.get("analise_status") == "rascunho":
+        raise HTTPException(status_code=400, detail="A análise está em rascunho: revise e aprove antes de gerar o PDF.")
     
     # Generate PDF
     try:

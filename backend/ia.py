@@ -90,8 +90,13 @@ def _simulado(tarefa: str) -> Dict[str, Any]:
     return resposta
 
 
+def esforco_analise() -> str:
+    """A análise de ameaças (E05) pede mais raciocínio que a detecção do escopo: padrão "high"."""
+    return os.environ.get("IA_ESFORCO_ANALISE", "high").strip() or "high"
+
+
 async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]], esquema: Dict[str, Any],
-                       max_tokens: int = 16000) -> Tuple[Dict[str, Any], Dict[str, str]]:
+                       max_tokens: int = 16000, esforco: Optional[str] = None) -> Tuple[Dict[str, Any], Dict[str, str]]:
     """Uma chamada ao modelo com saída em JSON no formato `esquema`. Devolve (dados, {provedor, modelo})."""
     p = provedor()
     meta = {"provedor": p, "modelo": modelo()}
@@ -109,7 +114,7 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
             system=sistema,
             messages=[{"role": "user", "content": conteudo}],
             output_config={
-                "effort": os.environ.get("IA_ESFORCO", "medium"),
+                "effort": esforco or os.environ.get("IA_ESFORCO", "medium"),
                 "format": {"type": "json_schema", "schema": esquema},
             },
         )

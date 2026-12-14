@@ -51,6 +51,8 @@ class Servidor:
             "CADASTRO_PUBLICO": "true" if cadastro_publico else "false",
             # Os testes nunca chamam um modelo de verdade, mesmo que o backend/.env tenha um provedor configurado.
             "IA_PROVEDOR": "desligado",
+            # Vazias aqui para o backend/.env do laboratório (modelo, esforço) não vazar para os testes.
+            "IA_MODELO": "", "IA_ESFORCO": "", "IA_ESFORCO_ANALISE": "",
             **(ambiente_extra or {}),
         }
         # O load_dotenv do backend não sobrescreve variáveis já definidas: estas valem, não as do backend/.env.
@@ -195,9 +197,9 @@ class IASimulada:
         self.arquivo = Path(tempfile.mkdtemp(prefix="ia-simulada-")) / "respostas.json"
         self.responder(texto="erro", diagrama="erro")
 
-    def responder(self, texto=None, diagrama=None):
-        """texto/diagrama: dict com a resposta no formato do esquema, ou "erro" para simular a IA fora do ar."""
-        self.arquivo.write_text(json.dumps({"texto": texto, "diagrama": diagrama}), encoding="utf-8")
+    def responder(self, texto=None, diagrama=None, analise=None):
+        """texto/diagrama/analise: dict com a resposta no formato do esquema, ou "erro" para simular a IA fora do ar."""
+        self.arquivo.write_text(json.dumps({"texto": texto, "diagrama": diagrama, "analise": analise}), encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
