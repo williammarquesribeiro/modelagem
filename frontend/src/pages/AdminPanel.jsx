@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
 import AuditTrail from '../components/AuditTrail';
 import Paginacao, { totalDaResposta } from '../components/Paginacao';
+import { useReautenticacao, CANCELADO } from '../components/ConfirmarSenha';
 
 const USUARIOS_POR_PAGINA = 50;
 
@@ -42,7 +43,6 @@ const AdminPanel = () => {
     role: ''
   });
   
-  const [newPassword, setNewPassword] = useState('');
   const [pagina, setPagina] = useState(1);
   const [totalUsuarios, setTotalUsuarios] = useState(0);
 
@@ -78,20 +78,27 @@ const AdminPanel = () => {
     }
   };
 
+  // E08: criar, excluir, mudar papel, ativar/desativar e enviar link pedem a senha do admin (vale 5 minutos).
+  const { comReautenticacao, dialogo: dialogoConfirmarSenha } = useReautenticacao();
+  const avisarErro = (error, padrao) => {
+    if (error === CANCELADO) return;  // o admin fechou o diálogo de senha
+    toast.error(mensagemDeErro(error, padrao));
+  };
+
   const handleCreateUser = async () => {
     if (!newUser.name || !newUser.email || !newUser.password) {
       toast.error('Preencha todos os campos');
       return;
     }
-    
+
     try {
-      await axios.post(`${API}/admin/users`, newUser);
+      await comReautenticacao(() => axios.post(`${API}/admin/users`, newUser));
       toast.success('Usuário criado com sucesso');
       setShowCreateUser(false);
       setNewUser({ name: '', email: '', password: '', role: 'user' });
       loadData();
     } catch (error) {
-      toast.error(mensagemDeErro(error, 'Erro ao criar usuário'));
+      avisarErro(error, 'Erro ao criar usuário');
     }
   };
 
@@ -100,40 +107,37 @@ const AdminPanel = () => {
       toast.error('Preencha todos os campos');
       return;
     }
-    
+
+    // Só manda o papel se ele mudou: trocar apenas o nome não pede a senha do admin.
+    const corpo = { name: editData.name };
+    if (editData.role !== selectedUser.role) corpo.role = editData.role;
     try {
-      await axios.put(`${API}/admin/users/${selectedUser.id}`, { name: editData.name, role: editData.role });
+      await comReautenticacao(() => axios.put(`${API}/admin/users/${selectedUser.id}`, corpo));
       toast.success('Usuário atualizado');
       setShowEditUser(false);
       loadData();
     } catch (error) {
-      toast.error(mensagemDeErro(error, 'Erro ao atualizar usuário'));
+      avisarErro(error, 'Erro ao atualizar usuário');
     }
   };
 
   const handleToggleActive = async (userId, currentStatus) => {
     try {
-      await axios.put(`${API}/admin/users/${userId}`, { is_active: !currentStatus });
+      await comReautenticacao(() => axios.put(`${API}/admin/users/${userId}`, { is_active: !currentStatus }));
       toast.success(currentStatus ? 'Usuário desabilitado' : 'Usuário habilitado');
       loadData();
     } catch (error) {
-      toast.error(mensagemDeErro(error, 'Erro ao alterar status'));
+      avisarErro(error, 'Erro ao alterar status');
     }
   };
 
   const handleResetPassword = async () => {
-    if (!newPassword || newPassword.length < 8) {
-      toast.error('Senha deve ter no mínimo 8 caracteres');
-      return;
-    }
-    
     try {
-      await axios.post(`${API}/admin/users/${selectedUser.id}/reset-password`, { new_password: newPassword });
-      toast.success('Senha resetada com sucesso');
+      const { data } = await comReautenticacao(() => axios.post(`${API}/admin/users/${selectedUser.id}/reset-password`));
+      toast.success(data.message);
       setShowResetPassword(false);
-      setNewPassword('');
     } catch (error) {
-      toast.error(mensagemDeErro(error, 'Erro ao resetar senha'));
+      avisarErro(error, 'Erro ao enviar o link de redefinição');
     }
   };
 
@@ -141,13 +145,13 @@ const AdminPanel = () => {
     if (!window.confirm(`Tem certeza que deseja deletar o usuário ${userName}?`)) {
       return;
     }
-    
+
     try {
-      await axios.delete(`${API}/admin/users/${userId}`);
+      await comReautenticacao(() => axios.delete(`${API}/admin/users/${userId}`));
       toast.success('Usuário deletado');
       loadData();
     } catch (error) {
-      toast.error(mensagemDeErro(error, 'Erro ao deletar usuário'));
+      avisarErro(error, 'Erro ao deletar usuário');
     }
   };
 
@@ -285,6 +289,7 @@ const AdminPanel = () => {
                                 setShowResetPassword(true);
                               }}
                               data-testid={`reset-password-${u.id}`}
+                              title="Enviar link de redefinição de senha"
                             >
                               <Key className="w-4 h-4" />
                             </Button>
@@ -424,37 +429,33 @@ const AdminPanel = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Reset Password Dialog */}
+      {/* Envio do link de redefinição de senha (E08) */}
       <Dialog open={showResetPassword} onOpenChange={setShowResetPassword}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Resetar Senha</DialogTitle>
+            <DialogTitle>Redefinir senha</DialogTitle>
             <DialogDescription>
-              {selectedUser && `Definir nova senha para ${selectedUser.name}`}
+              {selectedUser && `Enviar para ${selectedUser.email} um link para ${selectedUser.name} criar uma senha nova.`}
             </DialogDescription>
           </DialogHeader>
           <div style={{ display: 'grid', gap: '1.5rem', padding: '1rem 0' }}>
-            <div>
-              <Label htmlFor="new-pass">Nova Senha</Label>
-              <Input
-                id="new-pass"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-              />
-            </div>
+            <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>
+              O link vale por 30 minutos e funciona uma única vez. Você não vê nem define a senha do usuário;
+              quando ele usar o link, as sessões abertas dele são encerradas.
+            </p>
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
               <Button variant="outline" onClick={() => setShowResetPassword(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleResetPassword} style={{ background: 'var(--bmg-primary)' }}>
-                Resetar Senha
+              <Button onClick={handleResetPassword} style={{ background: 'var(--bmg-primary)' }} data-testid="send-reset-link-btn">
+                Enviar link
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {dialogoConfirmarSenha}
     </div>
   );
 };
