@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
 import AuditTrail from '../components/AuditTrail';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 const AdminPanel = () => {

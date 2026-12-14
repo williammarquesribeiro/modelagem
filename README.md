@@ -4,13 +4,13 @@ Aplicação para modelagem de ameaças de projetos (análise STRIDE, diagramas e
 Estrutura:
 
 - `backend/`: API em FastAPI com MongoDB (Motor).
-- `frontend/`: interface em React (Create React App + craco), gerenciada com **yarn**.
+- `frontend/`: interface em React com **Vite**, gerenciada com **yarn**.
 - `devpanel/` e `painel-dev.py`: painel de desenvolvimento por etapas (ver `docs/dev/README.md`).
 
 ## Pré-requisitos
 
 - Python 3.11 ou mais novo (o projeto foi testado com 3.14).
-- Node.js 18+ e **yarn 1.22.22** (`npm install -g yarn@1.22.22`, ou `corepack`).
+- Node.js 20.19+ (ou 22.12+) e **yarn 1.22.22** (`npm install -g yarn@1.22.22`, ou `corepack`).
 - Docker, para o MongoDB.
 
 ## 1. Subir o MongoDB
@@ -56,7 +56,7 @@ cp frontend/.env.example frontend/.env.development.local
 |---|---|---|
 | `REACT_APP_BACKEND_URL` | `http://localhost:8001` | endereço da API que o navegador chama |
 
-O `frontend/.env` (sem `.development`) aponta para o ambiente de preview. Ele é usado pelo `yarn build`, então **não** é o que roda localmente.
+Ordem de leitura (o último vence): `.env`, `.env.local`, `.env.[modo]`, `.env.[modo].local` e, por fim, a variável do ambiente. Só variáveis com prefixo `REACT_APP_` chegam ao navegador: nunca coloque segredo nelas.
 
 ## 3. Rodar o backend
 
@@ -77,14 +77,14 @@ Em outro terminal:
 ```bash
 cd frontend
 yarn install
-HOST=127.0.0.1 yarn start
+yarn start
 ```
 
 Acesse **http://localhost:3000** (use `localhost`, não `127.0.0.1`).
 
 A sessão fica num cookie HttpOnly gravado pela API em `localhost:8001`. O navegador só o envia quando a página também está em `localhost`; aberta por `127.0.0.1`, o login não se mantém.
 
-`HOST=127.0.0.1` faz o servidor de desenvolvimento escutar só nesta máquina. Sem isso ele fica acessível pela rede local.
+O servidor de desenvolvimento (Vite) escuta só nesta máquina (`127.0.0.1:3000`, definido em `frontend/vite.config.mjs`).
 
 ## Primeiro administrador
 
@@ -109,6 +109,7 @@ python3 -m venv .venv-dev
 ## Verificação
 
 - Backend sem sessão deve responder 401 em `GET /api/projects`.
+- Backend: `cd backend && .venv/bin/python -m pytest` roda os testes de segurança de ponta a ponta (precisa do MongoDB local; usa um banco de teste descartável). Instale antes com `.venv/bin/pip install -r requirements-dev.txt`.
 - Frontend: `yarn build` deve terminar sem erros (gera `frontend/build/`, que não é versionado).
 - Painel: `.venv-dev/bin/python -m pytest -q` roda a suíte do painel.
 

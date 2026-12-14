@@ -41,7 +41,7 @@ const Register = () => {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${process.env.REACT_APP_BACKEND_URL || ''}/api/auth/register`, {
+      const response = await axios.post(`${import.meta.env.REACT_APP_BACKEND_URL || ''}/api/auth/register`, {
         name: formData.name,
         email: formData.email,
         password: formData.password

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollText, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 // Nomes legíveis dos eventos gravados pelo backend (auditoria.py).

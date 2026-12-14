@@ -9,7 +9,7 @@ import { ArrowLeft, Shield, AlertTriangle, PlayCircle, Loader2, ShieldAlert, Loc
 import { toast } from 'sonner';
 import PrintReport from '@/components/PrintReport';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 const ProjectDetails = () => {
