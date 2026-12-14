@@ -71,16 +71,19 @@ def _passo(nome: str, comando: List[str], cwd: Path = RAIZ) -> bool:
 
 def _comando_yarn(frontend: Path) -> List[str]:
     """O frontend usa yarn (yarn.lock e packageManager no package.json). Sem yarn instalado, usa o corepack
-    com a versão declarada em packageManager, sem instalar nada global. Sem nenhum dos dois, devolve 'yarn' e o passo falha."""
-    if shutil.which("yarn"):
-        return ["yarn"]
+    com a versão declarada em packageManager, sem instalar nada global. Sem nenhum dos dois, devolve 'yarn' e o passo falha.
+    Usa o caminho completo achado pelo which: no Windows eles são .cmd, que o subprocess só acha pelo caminho."""
+    yarn = shutil.which("yarn")
+    if yarn:
+        return [yarn]
     try:
         declarado = json.loads((frontend / "package.json").read_text(encoding="utf-8")).get("packageManager", "")
     except (OSError, ValueError):
         declarado = ""
     versao = declarado.split("+")[0] if declarado.startswith("yarn@") else ""
-    if shutil.which("corepack") and versao:
-        return ["corepack", versao]
+    corepack = shutil.which("corepack")
+    if corepack and versao:
+        return [corepack, versao]
     return ["yarn"]
 
 

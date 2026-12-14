@@ -108,6 +108,18 @@ def test_comando_do_yarn_usa_o_declarado_quando_yarn_nao_existe(tmp_path, monkey
     import scripts.verificar as verificar
     (tmp_path / "package.json").write_text(_json.dumps({"packageManager": "yarn@1.22.22+sha512.abc"}), encoding="utf-8")
     monkeypatch.setattr(verificar.shutil, "which", lambda nome: "/usr/bin/corepack" if nome == "corepack" else None)
-    assert verificar._comando_yarn(tmp_path) == ["corepack", "yarn@1.22.22"]
+    assert verificar._comando_yarn(tmp_path) == ["/usr/bin/corepack", "yarn@1.22.22"]
     monkeypatch.setattr(verificar.shutil, "which", lambda nome: "/usr/bin/yarn" if nome == "yarn" else None)
+    assert verificar._comando_yarn(tmp_path) == ["/usr/bin/yarn"]
+
+
+def test_comando_do_yarn_usa_o_caminho_completo_no_windows(tmp_path, monkeypatch):
+    """No Windows o corepack é um .cmd: o subprocess só o executa pelo caminho completo."""
+    import json as _json
+    import scripts.verificar as verificar
+    (tmp_path / "package.json").write_text(_json.dumps({"packageManager": "yarn@1.22.22+sha512.abc"}), encoding="utf-8")
+    cmd = r"C:\Program Files\nodejs\corepack.CMD"
+    monkeypatch.setattr(verificar.shutil, "which", lambda nome: cmd if nome == "corepack" else None)
+    assert verificar._comando_yarn(tmp_path) == [cmd, "yarn@1.22.22"]
+    monkeypatch.setattr(verificar.shutil, "which", lambda nome: None)
     assert verificar._comando_yarn(tmp_path) == ["yarn"]
