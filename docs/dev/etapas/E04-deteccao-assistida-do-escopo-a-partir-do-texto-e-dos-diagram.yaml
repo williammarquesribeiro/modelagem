@@ -3,11 +3,11 @@ titulo: Detecção assistida do escopo a partir do texto e dos diagramas
 resumo: Na criação do projeto, a ferramenta lê o escopo escrito e os diagramas anexados
   e sugere cash-in/out, fluxos de autenticação e pontos expostos, com evidência, para
   o usuário confirmar.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:05'
-atualizada_em: '2026-12-14T10:59:24'
+atualizada_em: '2026-12-14T11:03:37'
 objetivo: Tirar do usuário a tarefa de classificar o projeto sozinho em três caixas
   e deixar de perder risco porque ninguém marcou uma delas. A ferramenta extrai os
   fatos do texto e do desenho, mostra de onde veio cada um e aponta quando os dois
@@ -329,6 +329,10 @@ commits:
   mensagem: 'feat(frontend): tela de confirmação do escopo detectado e diagrama guardado
     (E04)'
   data: '2026-12-14T10:57:13'
+- hash: 74cee28
+  repo: modelagem
+  mensagem: 'docs: detecção do escopo por IA no README e registro da E04 no painel'
+  data: '2026-12-14T10:59:25'
 aprovacoes:
   escopo:
     por: usuario

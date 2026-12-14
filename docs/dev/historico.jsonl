@@ -137,3 +137,5 @@
 {"ts": "2026-12-14T10:58:32", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Com a IA fora do ar, a detecção usa as regras e o projeto é criado com as caixas manuais", "revisao": 1}
 {"ts": "2026-12-14T10:58:32", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "SVG com entidade externa (XXE) e arquivo com conteúdo diferente da extensão são recusados", "revisao": 1}
 {"ts": "2026-12-14T10:59:24", "etapa": "E04", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:59:25", "etapa": "E04", "evento": "commit_registrado", "ator": "claude", "detalhe": "74cee28 docs: detecção do escopo por IA no README e registro da E04 no painel", "revisao": 1}
+{"ts": "2026-12-14T11:03:37", "etapa": "E04", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
