@@ -3,11 +3,11 @@ titulo: Medição de tokens e custo por análise com IA
 resumo: Medir os tokens e o custo de cada chamada à IA (detecção do escopo e, depois,
   análise por agente) e mostrar o custo por análise, por projeto e por mês no painel
   do admin, com teto de gasto mensal.
-estado: proposta
+estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T11:30:56'
-atualizada_em: '2026-12-14T11:30:56'
+atualizada_em: '2026-12-14T11:53:58'
 objetivo: Saber com números reais quanto custa cada análise com IA antes de construir
   a E05, para decidir modelo e esforço com base em dados e não em estimativa, e evitar
   gasto fora do controle.
@@ -110,7 +110,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-14T11:53:58'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []
