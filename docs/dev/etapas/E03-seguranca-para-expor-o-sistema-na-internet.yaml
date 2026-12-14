@@ -3,11 +3,11 @@ titulo: Segurança para expor o sistema na internet
 resumo: 'Avaliação de segurança para expor o sistema na internet e correção dos achados:
   sessão, força bruta, enumeração de usuários, 2FA, PDF, administração de usuários,
   auditoria e configuração de produção.'
-estado: proposta
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T22:07:23'
-atualizada_em: '2026-12-14T01:18:44'
+atualizada_em: '2026-12-14T01:29:54'
 objetivo: Deixar o sistema pronto para ser exposto na internet sem as falhas encontradas
   na avaliação de 13/12/2026, com testes automatizados que provam cada correção.
 escopo:
@@ -55,57 +55,63 @@ riscos:
 - a imagem Docker não foi construída nesta máquina (Docker sem o serviço rodando)
 tarefas:
 - id: T1
-  texto: 'texto: correções de sessão, força bruta, enumeração e 2FA no backend'
-  feito: false
-  concluida_em: null
+  texto: Correções de sessão, força bruta, enumeração e 2FA no backend
+  feito: true
+  concluida_em: '2026-12-14T01:29:12'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
-  texto: 'texto: PDF seguro, erros genéricos, cabeçalhos e /docs em produção'
-  feito: false
-  concluida_em: null
+  texto: PDF seguro, erros genéricos, cabeçalhos e /docs desligado em produção
+  feito: true
+  concluida_em: '2026-12-14T01:29:12'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
-  texto: 'texto: administração de usuários, cadastro só pelo admin, troca de senha
-    e auditoria'
-  feito: false
-  concluida_em: null
+  texto: Administração de usuários, cadastro só pelo admin, troca de senha e auditoria
+  feito: true
+  concluida_em: '2026-12-14T01:29:13'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
-  texto: 'texto: frontend (sessão por cookie, Sair, Usuários, auditoria, troca de
-    senha, scripts de terceiros)'
-  feito: false
-  concluida_em: null
+  texto: 'Frontend: sessão por cookie, Sair, Usuários, auditoria, troca de senha e
+    sem scripts de terceiros'
+  feito: true
+  concluida_em: '2026-12-14T01:29:14'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
-  texto: 'texto: dependências do frontend atualizadas'
-  feito: false
-  concluida_em: null
+  texto: Dependências do frontend atualizadas
+  feito: true
+  concluida_em: '2026-12-14T01:29:14'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
-  texto: 'texto: configuração de produção em deploy/'
-  feito: false
-  concluida_em: null
+  texto: Configuração de produção em deploy/
+  feito: true
+  concluida_em: '2026-12-14T01:29:15'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T7
-  texto: 'texto: testes automatizados do backend'
-  feito: false
-  concluida_em: null
+  texto: Testes automatizados do backend
+  feito: true
+  concluida_em: '2026-12-14T01:29:16'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
-ultimo_id_tarefa: 7
+- id: T8
+  texto: Migração do frontend de Create React App para Vite (decisão D06)
+  feito: true
+  concluida_em: '2026-12-14T01:29:16'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 8
 decisoes:
 - id: D01
   texto: Cadastro público desligado por padrão; só o admin cria contas
@@ -144,12 +150,156 @@ decisoes:
   data: '2026-12-14T01:18:33'
   quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_sessao.py
+  - backend/tests/test_enumeracao_e_cadastro.py
+  - backend/tests/test_limites.py
+  - backend/tests/test_admin_e_auditoria.py
+  - backend/tests/test_projetos_pdf_e_cabecalhos.py
+  - backend/tests/test_rate_limit.py
+  execucoes:
+  - quando: '2026-12-14T01:28:22'
+    tipo: automatico
+    descricao: -m pytest -q --no-header
+    resultado: passou
+    total: 278
+    passaram: 278
+    falharam: 0
+    duracao_s: 73.96
+    commit: 34c44e8
+    sujo: true
+    revisao: 1
+    arquivos: []
+    observacao: 278 passed in 69.63s (0:01:09)
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
+  texto: '# E03 · Segurança para expor o sistema na internet
+
+
+    ## O que mudou para quem usa
+
+
+    - **Acesso:** as contas são criadas pelo administrador (botão **Usuários** no
+    Dashboard, tela `/admin`). A tela de cadastro avisa isso. Para reabrir o cadastro
+    pela tela de login: `CADASTRO_PUBLICO=true` no backend.
+
+    - **Sair:** botão no topo do Dashboard e do Perfil. Encerra a sessão no servidor
+    (o token deixa de valer na hora).
+
+    - **Trocar senha:** cartão no Perfil. Encerra as outras sessões abertas e mantém
+    a atual.
+
+    - **Sessão:** dura 8 horas. Reset de senha pelo admin e desativação derrubam as
+    sessões abertas do usuário.
+
+    - **Tentativas:** 5 senhas erradas seguidas bloqueiam a conta por 15 minutos (20
+    por IP). O mesmo vale para o código do 2FA.
+
+    - **Auditoria:** o admin vê, no fim da tela `/admin`, logins, falhas (com o motivo),
+    bloqueios, ações de administradores, projetos e laudos baixados. Filtro por email
+    e "só falhas". Retenção: `AUDITORIA_RETENCAO_DIAS` (padrão 365).
+
+    - **Local:** abra por `http://localhost:3000`, não por `127.0.0.1` (o cookie de
+    sessão é de `localhost`).
+
+
+    ## Como funciona (para quem mantém)
+
+
+    | Tema | Onde | Como |
+
+    |---|---|---|
+
+    | Sessão | `backend/auth.py`, `auth_routes.py` | JWT com `jti` e `ver` num cookie
+    `bmg_session` HttpOnly, SameSite=Strict, path `/api`. Bearer continua aceito para
+    scripts. |
+
+    | CSRF | `get_current_active_user` | Alteração feita com o cookie exige `X-Requested-With:
+    XMLHttpRequest` (o frontend manda sempre). |
+
+    | Logout | `POST /api/auth/logout` | `jti` vai para `revoked_tokens` (índice TTL
+    apaga quando o token expira). |
+
+    | Derrubar sessões | `token_version` no usuário | Reset, troca de senha e desativação
+    fazem `$inc`; token com `ver` antigo é recusado. |
+
+    | Força bruta | `backend/rate_limit.py` | Em memória, por conta e por IP, com
+    limpeza periódica. Vale para **uma** instância. |
+
+    | Enumeração | login e 2FA | Mesma resposta para tudo; sem conta, o bcrypt roda
+    contra um hash fictício (mesmo tempo). O motivo real só vai para a auditoria.
+    |
+
+    | Auditoria | `backend/auditoria.py` | Coleção `audit_log`; `GET /api/admin/audit`.
+    Nunca grava senha, código ou token. |
+
+    | Entradas | modelos Pydantic | Limites de tamanho em tudo; emails em minúsculas
+    (contas antigas convertidas no startup). |
+
+    | PDF | `backend/pdf_generator.py` | Todo texto passa por `escape()`; nome do
+    arquivo só com `[A-Za-z0-9_-]`. |
+
+    | Erros | `server.py` | Handler global devolve mensagem genérica; detalhe só no
+    log. |
+
+    | Produção | `deploy/` | Caddy (HTTPS, CSP estrita, HSTS, limite de 12 MB) → backend
+    sem root → MongoDB com usuário `readWrite`. `ENVIRONMENT=production` desliga `/docs`.
+    |
+
+    | Frontend | `frontend/` | Vite (CRA saiu). Variáveis continuam `REACT_APP_*`.
+    Sem scripts de terceiros. |
+
+
+    ## Primeiro administrador
+
+
+    `cd backend && .venv/Scripts/python promover_admin.py email@exemplo.com` (no Docker:
+    `docker compose exec backend python promover_admin.py ...`).
+
+
+    ## Testes
+
+
+    - `cd backend && .venv/Scripts/python -m pytest`: 34 testes de ponta a ponta (sobem
+    o backend num banco MongoDB descartável).
+
+    - Teste manual no navegador (Edge pilotado): login, admin, auditoria, troca de
+    senha, Sair, senha antiga recusada; repetido sobre o build de produção com a CSP
+    do Caddy, sem violações.
+
+
+    ## O que fica fora (só o dono)
+
+
+    - Revogar a `EMERGENT_LLM_KEY` exposta no histórico público do GitHub (o sistema
+    não usa mais essa chave).
+
+    - Pedir ao suporte do GitHub a remoção dos commits antigos com segredos.
+
+    - Preencher `DOMAIN` e `ACME_EMAIL` em `deploy/.env` e fazer o primeiro build
+    num servidor com Docker.
+
+    '
+  arquivos:
+  - backend/auth.py
+  - backend/auth_routes.py
+  - backend/admin_routes.py
+  - backend/server.py
+  - backend/pdf_generator.py
+  - backend/rate_limit.py
+  - backend/auditoria.py
+  - backend/promover_admin.py
+  - backend/tests/
+  - frontend/src/
+  - frontend/vite.config.mjs
+  - frontend/index.html
+  - deploy/
+  - requirements-dev.txt
+  readme:
+  - 2. Configurar as variáveis
+  - 4. Rodar o frontend
+  - Primeiro administrador
+  - Verificação
+  - Produção
 commits:
 - hash: 7daeda3
   repo: modelagem
@@ -178,11 +328,35 @@ commits:
   mensagem: 'build(frontend): migra de Create React App para Vite'
   data: '2026-12-14T01:18:44'
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-14T01:21:16'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
 externos: []
 bloqueio: null
-invariantes: []
+invariantes:
+- texto: 'Login não revela se o email existe: mesma resposta para conta inexistente,
+    senha errada e conta desativada'
+  teste: backend/tests/test_enumeracao_e_cadastro.py::test_email_inexistente_senha_errada_e_conta_desativada_dao_a_mesma_resposta
+- texto: A sexta senha errada seguida bloqueia a conta (429)
+  teste: backend/tests/test_limites.py::test_sexta_senha_errada_bloqueia_a_conta
+- texto: O token de sessão nunca vai no corpo da resposta e o cookie é HttpOnly e
+    SameSite=Strict
+  teste: backend/tests/test_sessao.py::test_login_grava_cookie_httponly_strict_sem_token_no_corpo
+- texto: Logout invalida o token no servidor
+  teste: backend/tests/test_sessao.py::test_logout_revoga_o_token_no_servidor
+- texto: Alteração feita com o cookie exige o cabeçalho X-Requested-With (CSRF)
+  teste: backend/tests/test_sessao.py::test_alteracao_com_cookie_sem_x_requested_with_e_recusada
+- texto: Cadastro público fica desligado por padrão
+  teste: backend/tests/test_enumeracao_e_cadastro.py::test_cadastro_publico_desligado_por_padrao
+- texto: Usuário comum não acessa a administração nem a auditoria
+  teste: backend/tests/test_admin_e_auditoria.py::test_usuario_comum_nao_acessa_admin
+- texto: Usuário não acessa projeto de outro usuário
+  teste: backend/tests/test_projetos_pdf_e_cabecalhos.py::test_usuario_nao_acessa_projeto_de_outro
+- texto: Erro interno não devolve detalhe ao cliente
+  teste: backend/tests/test_projetos_pdf_e_cabecalhos.py::test_erro_interno_nao_vaza_detalhe
