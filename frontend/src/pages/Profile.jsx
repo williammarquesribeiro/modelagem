@@ -20,6 +20,7 @@ const Profile = () => {
   const [secret, setSecret] = useState('');
   const [totpToken, setTotpToken] = useState('');
   const [disablePassword, setDisablePassword] = useState('');
+  const [disableToken, setDisableToken] = useState('');
 
   const [senhas, setSenhas] = useState({ atual: '', nova: '', confirmacao: '' });
   const [trocandoSenha, setTrocandoSenha] = useState(false);
@@ -93,17 +94,18 @@ const Profile = () => {
   };
 
   const handleDisable2FA = async () => {
-    if (!disablePassword) {
-      toast.error('Digite sua senha para confirmar');
+    if (!disablePassword || !disableToken) {
+      toast.error('Digite sua senha e o código do autenticador para confirmar');
       return;
     }
 
     setLoading(true);
     try {
-      await disable2FA(disablePassword);
+      await disable2FA(disablePassword, disableToken);
       toast.success('2FA desabilitado');
       setShowDisable2FA(false);
       setDisablePassword('');
+      setDisableToken('');
     } catch (error) {
       console.error('Disable 2FA error:', error);
       toast.error(mensagemDeErro(error, 'Erro ao desabilitar 2FA'));
@@ -379,20 +381,34 @@ const Profile = () => {
               Desabilitar 2FA
             </DialogTitle>
             <DialogDescription>
-              Digite sua senha para confirmar a desativação
+              Digite sua senha e o código atual do aplicativo autenticador para confirmar a desativação
             </DialogDescription>
           </DialogHeader>
-          
+
           <div style={{ display: 'grid', gap: '1.5rem', padding: '1rem 0' }}>
             <div>
               <Label htmlFor="disable-password">Senha</Label>
               <Input
                 id="disable-password"
                 type="password"
+                autoComplete="current-password"
                 value={disablePassword}
                 onChange={(e) => setDisablePassword(e.target.value)}
                 placeholder="••••••••"
                 data-testid="disable-password-input"
+              />
+            </div>
+            <div>
+              <Label htmlFor="disable-token">Código do autenticador</Label>
+              <Input
+                id="disable-token"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={disableToken}
+                onChange={(e) => setDisableToken(e.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                data-testid="disable-token-input"
               />
             </div>
 
@@ -402,6 +418,7 @@ const Profile = () => {
                 onClick={() => {
                   setShowDisable2FA(false);
                   setDisablePassword('');
+                  setDisableToken('');
                 }}
                 style={{ flex: 1 }}
               >

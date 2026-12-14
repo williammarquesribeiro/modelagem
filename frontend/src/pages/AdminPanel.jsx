@@ -12,6 +12,9 @@ import { ArrowLeft, Users, Shield, Plus, Edit, Trash2, Key, CheckCircle, XCircle
 import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
 import AuditTrail from '../components/AuditTrail';
+import Paginacao, { totalDaResposta } from '../components/Paginacao';
+
+const USUARIOS_POR_PAGINA = 50;
 
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
@@ -40,6 +43,8 @@ const AdminPanel = () => {
   });
   
   const [newPassword, setNewPassword] = useState('');
+  const [pagina, setPagina] = useState(1);
+  const [totalUsuarios, setTotalUsuarios] = useState(0);
 
   useEffect(() => {
     // Check if user is admin
@@ -48,21 +53,22 @@ const AdminPanel = () => {
       navigate('/');
       return;
     }
-    
+
     if (user) {
       loadData();
     }
-  }, [user, navigate]);
+  }, [user, navigate, pagina]);
 
   const loadData = async () => {
     try {
       setLoading(true);
       const [usersRes, statsRes] = await Promise.all([
-        axios.get(`${API}/admin/users`),
+        axios.get(`${API}/admin/users`, { params: { limite: USUARIOS_POR_PAGINA, pagina } }),
         axios.get(`${API}/admin/stats`)
       ]);
-      
+
       setUsers(usersRes.data);
+      setTotalUsuarios(totalDaResposta(usersRes));
       setStats(statsRes.data);
     } catch (error) {
       console.error('Error loading admin data:', error);
@@ -306,6 +312,7 @@ const AdminPanel = () => {
                 </table>
               </div>
             )}
+            <Paginacao pagina={pagina} total={totalUsuarios} porPagina={USUARIOS_POR_PAGINA} onMudar={setPagina} testid="users-pagination" />
           </CardContent>
         </Card>
 

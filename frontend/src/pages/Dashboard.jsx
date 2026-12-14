@@ -7,8 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { PlusCircle, Shield, AlertTriangle, Clock, CheckCircle, XCircle, User, LogOut, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
+import Paginacao, { totalDaResposta } from '../components/Paginacao';
+
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
+const POR_PAGINA = 20;
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
@@ -29,29 +32,24 @@ const Dashboard = () => {
     navigate('/login', { replace: true });
   };
 
-  useEffect(() => {
-    fetchProjects();
-  }, []);
+  const [pagina, setPagina] = useState(1);
+  const [totalProjetos, setTotalProjetos] = useState(0);
 
-  const fetchProjects = async () => {
+  useEffect(() => {
+    fetchProjects(pagina);
+  }, [pagina]);
+
+  const fetchProjects = async (paginaAtual) => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API}/projects`);
-      const projectsData = response.data;
-      setProjects(projectsData);
-      
-      // Calculate stats
-      const stats = {
-        total: projectsData.length,
-        pending: projectsData.filter(p => p.status === 'pending').length,
-        analyzing: projectsData.filter(p => p.status === 'analyzing').length,
-        completed: projectsData.filter(p => p.status === 'completed').length,
-        high_risk: projectsData.filter(p => 
-          p.analysis && (p.analysis.risk_score?.toLowerCase().includes('high') || 
-                        p.analysis.risk_score?.toLowerCase().includes('critical'))
-        ).length
-      };
-      setStats(stats);
+      // A lista é paginada; as contagens vêm do resumo calculado no servidor sobre todos os projetos.
+      const [response, resumo] = await Promise.all([
+        axios.get(`${API}/projects`, { params: { limite: POR_PAGINA, pagina: paginaAtual } }),
+        axios.get(`${API}/projects/resumo`),
+      ]);
+      setProjects(response.data);
+      setTotalProjetos(totalDaResposta(response));
+      setStats(resumo.data);
     } catch (error) {
       console.error('Error fetching projects:', error);
       toast.error('Erro ao carregar projetos');
@@ -263,6 +261,7 @@ const Dashboard = () => {
                 ))}
               </div>
             )}
+            <Paginacao pagina={pagina} total={totalProjetos} porPagina={POR_PAGINA} onMudar={setPagina} testid="projects-pagination" />
           </CardContent>
         </Card>
       </div>

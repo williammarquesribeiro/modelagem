@@ -114,8 +114,8 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  const disable2FA = async (password) => {
-    const response = await axios.post(`${API}/auth/disable-2fa`, { password });
+  const disable2FA = async (password, token) => {
+    const response = await axios.post(`${API}/auth/disable-2fa`, { password, token });
     await loadUser();
     return response.data;
   };
