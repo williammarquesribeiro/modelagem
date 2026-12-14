@@ -11,7 +11,7 @@ import { mensagemDeErro } from '../lib/erro';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, verify2FA, completeLogin, cadastroPublico } = useAuth();
+  const { login, verify2FA, completeLogin, cadastroPublico, motivoSaida } = useAuth();
   const [loading, setLoading] = useState(false);
   const [requires2FA, setRequires2FA] = useState(false);
   const [tempToken, setTempToken] = useState('');
@@ -84,6 +84,13 @@ const Login = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {motivoSaida === 'inatividade' && !requires2FA && (
+            <div role="status" data-testid="aviso-sessao-expirada"
+              style={{ marginBottom: '1.25rem', padding: '0.75rem 1rem', borderRadius: '0.5rem',
+                background: '#FEF3C7', border: '1px solid #FCD34D', color: '#92400E', fontSize: '0.9rem' }}>
+              Sua sessão expirou por inatividade. Entre novamente.
+            </div>
+          )}
           {!requires2FA ? (
             <form onSubmit={handleLogin} style={{ display: 'grid', gap: '1.5rem' }}>
               <div>
@@ -94,6 +101,7 @@ const Login = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu.email@bancobmg.com.br"
+                  autoComplete="username"
                   required
                   data-testid="email-input"
                 />
@@ -107,6 +115,7 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  autoComplete="current-password"
                   required
                   data-testid="password-input"
                 />
@@ -156,6 +165,8 @@ const Login = () => {
                   value={totpToken}
                   onChange={(e) => setTotpToken(e.target.value.replace(/\D/g, '').substring(0, 6))}
                   placeholder="000000"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
                   maxLength={6}
                   required
                   data-testid="totp-input"

@@ -23,6 +23,7 @@ from auditoria import registrar
 import analise_agente
 import deteccao
 import protecao_conta
+import sessao
 import diagramas
 from rate_limit import FailureLimiter, diagramas_por_usuario
 
@@ -934,6 +935,10 @@ async def cabecalhos_de_seguranca(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Cache-Control", "no-store")
+    # Segundos até a sessão expirar por inatividade (E10): a tela avisa antes.
+    restante = getattr(request.state, "sessao_restante", None)
+    if restante is not None:
+        response.headers["X-Sessao-Restante"] = str(restante)
     if not request.url.path.startswith(("/docs", "/redoc")):
         # A API só devolve JSON e PDF: nada nela precisa carregar script, estilo ou ser embutido.
         response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
@@ -953,6 +958,7 @@ async def criar_indices():
     await db.deteccoes.create_index("id", unique=True)
     await db.deteccoes.create_index("expira_em", expireAfterSeconds=0)
     await protecao_conta.criar_indices()
+    await sessao.criar_indices()
     await _emails_em_minusculas()
     try:
         await db.users.create_index("email", unique=True)
@@ -975,7 +981,7 @@ app.add_middleware(
     allow_origins=os.environ.get('CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Total-Count", "Content-Disposition", "X-Reautenticacao"],
+    expose_headers=["X-Total-Count", "Content-Disposition", "X-Reautenticacao", "X-Sessao-Restante", "X-2FA"],
 )
 
 @app.on_event("shutdown")

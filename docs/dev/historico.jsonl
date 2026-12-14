@@ -246,3 +246,26 @@
 {"ts": "2026-12-14T15:03:09", "etapa": "E09", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T15:04:29", "etapa": "E09", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T15:08:23", "etapa": "E09", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:08:44", "etapa": "E10", "evento": "etapa_criada", "ator": "claude", "detalhe": "Fim de sessão: cookie de sessão, inatividade, abas e 2FA do admin (proposta)", "revisao": 1}
+{"ts": "2026-12-14T17:09:47", "etapa": "E10", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:10:36", "etapa": "E10", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:19:30", "etapa": "E10", "evento": "commit_registrado", "ator": "claude", "detalhe": "b44d922 docs(devpanel): E10 proposta, escopo aprovado e em construção", "revisao": 1}
+{"ts": "2026-12-14T17:19:31", "etapa": "E10", "evento": "commit_registrado", "ator": "claude", "detalhe": "ba14ff6 feat(sessao): cookie de sessão, inatividade, abas e 2FA obrigatório para admin", "revisao": 1}
+{"ts": "2026-12-14T17:19:32", "etapa": "E10", "evento": "decisao", "ator": "claude", "detalhe": "Inatividade conferida no servidor por sessão (jti), na coleção sessoes_atividade com TTL, renovada no máximo uma vez por minuto", "revisao": 1}
+{"ts": "2026-12-14T17:19:32", "etapa": "E10", "evento": "decisao", "ator": "claude", "detalhe": "A tela calcula o aviso pelo cabeçalho X-Sessao-Restante e adia o prazo ao enviar uma chamada, com 1 minuto de folga", "revisao": 1}
+{"ts": "2026-12-14T17:19:33", "etapa": "E10", "evento": "decisao", "ator": "claude", "detalhe": "Admin sem 2FA não é derrubado: entra e fica restrito a me, setup-2fa e enable-2fa até ativar; desativar o 2FA continua permitido e volta a restringir", "revisao": 1}
+{"ts": "2026-12-14T17:19:33", "etapa": "E10", "evento": "decisao", "ator": "claude", "detalhe": "Nos testes, admin nasce com 2FA ativo e o Cliente completa o segundo passo; só os testes da E10 criam admin sem 2FA", "revisao": 1}
+{"ts": "2026-12-14T17:19:34", "etapa": "E10", "evento": "invariante", "ator": "claude", "detalhe": "O cookie de sessão não tem Max-Age nem Expires", "revisao": 1}
+{"ts": "2026-12-14T17:19:34", "etapa": "E10", "evento": "invariante", "ator": "claude", "detalhe": "Sessão parada além do prazo de inatividade recebe 401 e o token fica revogado", "revisao": 1}
+{"ts": "2026-12-14T17:19:35", "etapa": "E10", "evento": "invariante", "ator": "claude", "detalhe": "Admin sem 2FA não acessa projetos nem administração", "revisao": 1}
+{"ts": "2026-12-14T17:19:36", "etapa": "E10", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_fim_de_sessao.py", "revisao": 1}
+{"ts": "2026-12-14T17:19:36", "etapa": "E10", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Cookie de sessão sem Max-Age", "revisao": 1}
+{"ts": "2026-12-14T17:19:37", "etapa": "E10", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Expiração por inatividade no servidor, com auditoria", "revisao": 1}
+{"ts": "2026-12-14T17:19:38", "etapa": "E10", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Aviso de expiração e saída sincronizada entre abas no frontend", "revisao": 1}
+{"ts": "2026-12-14T17:19:38", "etapa": "E10", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: 2FA obrigatório para administrador", "revisao": 1}
+{"ts": "2026-12-14T17:19:39", "etapa": "E10", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Testes automatizados e README", "revisao": 1}
+{"ts": "2026-12-14T17:19:55", "etapa": "E10", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:19:56", "etapa": "E10", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:20:05", "etapa": "E10", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 13 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T17:21:21", "etapa": "E10", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T17:24:13", "etapa": "E10", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}

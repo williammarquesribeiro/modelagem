@@ -38,6 +38,7 @@ const EVENTOS = {
   '2fa_desativacao_recusada': 'Desativação do 2FA recusada',
   acesso_negado: 'Acesso negado (403)',
   acesso_nao_autenticado: 'Acesso sem sessão (401)',
+  sessao_expirada_inatividade: 'Sessão expirada por inatividade',
 };
 
 const MOTIVOS = {

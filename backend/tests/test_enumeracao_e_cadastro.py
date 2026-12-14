@@ -50,7 +50,7 @@ def test_falhas_do_2fa_tem_resposta_generica(servidor):
 
 
 def test_cadastro_publico_desligado_por_padrao(servidor):
-    assert Cliente(servidor).call("GET", "/auth/config").json == {"cadastro_publico": False}
+    assert Cliente(servidor).call("GET", "/auth/config").json["cadastro_publico"] is False
     r = Cliente(servidor).call("POST", "/auth/register", {"email": "novo@example.com", "password": SENHA_PADRAO, "name": "Novo"})
     assert r.status == 403
     assert servidor.db.users.count_documents({"email": "novo@example.com"}) == 0
@@ -58,7 +58,7 @@ def test_cadastro_publico_desligado_por_padrao(servidor):
 
 def test_cadastro_publico_ligado_cria_conta_comum_com_email_minusculo(servidor_cadastro_aberto):
     s = servidor_cadastro_aberto
-    assert Cliente(s).call("GET", "/auth/config").json == {"cadastro_publico": True}
+    assert Cliente(s).call("GET", "/auth/config").json["cadastro_publico"] is True
     # E07: o papel não faz parte do contrato do cadastro público; mandar o campo é recusado.
     com_papel = Cliente(s).call("POST", "/auth/register",
                                 {"email": "Fulano.Teste@Example.COM", "password": SENHA_PADRAO, "name": "Fulano", "role": "admin"})

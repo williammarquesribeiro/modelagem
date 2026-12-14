@@ -178,6 +178,16 @@ const Profile = () => {
             </CardContent>
           </Card>
 
+          {/* E10: administrador sem 2FA só usa o sistema depois de ativá-lo. */}
+          {user.precisa_ativar_2fa && (
+            <div role="alert" data-testid="aviso-2fa-obrigatorio"
+              style={{ padding: '1rem 1.25rem', borderRadius: '8px', background: '#FEE2E2', border: '2px solid #EF4444', color: '#7F1D1D' }}>
+              <strong>Ative o 2FA para continuar.</strong> Administradores precisam da autenticação de dois fatores:
+              sem ela, quem tiver só a sua senha (inclusive a salva no navegador) entraria no painel de administração.
+              Até ativar, o restante do sistema fica bloqueado.
+            </div>
+          )}
+
           {/* 2FA Settings */}
           <Card>
             <CardHeader>
@@ -212,7 +222,9 @@ const Profile = () => {
                     <Shield className="w-8 h-8" style={{ color: '#F59E0B' }} />
                     <div>
                       <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#92400E' }}>2FA Não Configurado</h3>
-                      <p style={{ fontSize: '0.875rem', color: '#92400E' }}>Recomendamos ativar para maior segurança</p>
+                      <p style={{ fontSize: '0.875rem', color: '#92400E' }}>
+                        {user.role === 'admin' ? 'Obrigatório para administradores' : 'Recomendamos ativar para maior segurança'}
+                      </p>
                     </div>
                   </div>
                   <Button
@@ -382,6 +394,7 @@ const Profile = () => {
             </DialogTitle>
             <DialogDescription>
               Digite sua senha e o código atual do aplicativo autenticador para confirmar a desativação
+              {user.role === 'admin' && '. Como administrador, você só volta a usar o sistema depois de configurar o 2FA de novo (por exemplo, num celular novo).'}
             </DialogDescription>
           </DialogHeader>
 

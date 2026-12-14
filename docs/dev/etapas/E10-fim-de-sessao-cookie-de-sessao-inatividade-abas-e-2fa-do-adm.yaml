@@ -1,0 +1,246 @@
+id: E10
+titulo: 'Fim de sessão: cookie de sessão, inatividade, abas e 2FA do admin'
+resumo: Fim de sessão mais rigoroso - cookie que some ao fechar o navegador, expiração
+  por inatividade, saída em todas as abas e 2FA obrigatório para administrador.
+estado: aprovada
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T17:08:43'
+atualizada_em: '2026-12-14T17:24:13'
+objetivo: A sessão não deve sobreviver ao fechamento do navegador nem a um computador
+  esquecido aberto, e a senha salva no navegador não deve bastar para entrar como
+  administrador.
+escopo:
+  entra:
+  - cookie de sessão sem Max-Age (some ao fechar o navegador); o limite absoluto de
+    8 horas continua valendo no token, no servidor
+  - expiração por inatividade no servidor, padrão de 30 minutos ajustável por SESSAO_INATIVIDADE_MINUTOS
+    no backend/.env; a última atividade fica por sessão (jti) no MongoDB, com índice
+    TTL, e é atualizada no máximo uma vez por minuto
+  - sessão expirada por inatividade é revogada e registrada na trilha de auditoria
+    (sessao_expirada_inatividade)
+  - aviso na tela 2 minutos antes de expirar, com opção de continuar; sem resposta,
+    a tela volta para o login com a mensagem de sessão expirada
+  - saída sincronizada entre abas (BroadcastChannel); sair, ou expirar, numa aba leva
+    todas as abas para o login
+  - 2FA obrigatório para administrador; admin sem 2FA, ao entrar, só consegue configurar
+    o 2FA (as demais rotas respondem 403 com o motivo) até ativá-lo
+  - campos de login com autocomplete correto (username e current-password)
+  - testes automatizados de cada item e atualização do README
+  nao_entra:
+  - impedir o navegador de salvar a senha (é decisão do navegador e do usuário)
+  - 2FA obrigatório para usuários comuns
+  - login único corporativo (SSO)
+criterios_aceite:
+- o cookie gravado no login não tem Max-Age nem Expires
+- depois do prazo de inatividade, qualquer chamada com a sessão recebe 401 e o token
+  fica revogado
+- uma chamada antes do prazo renova a atividade e a sessão continua
+- ao sair numa aba, as outras abas abertas vão para a tela de login sem recarregar
+  manualmente
+- um admin sem 2FA consegue configurar e ativar o 2FA, e não consegue acessar o painel
+  de admin nem os projetos antes disso
+- o prazo de inatividade muda pelo backend/.env sem mexer no código
+- suíte backend/tests passa inteira e o build do frontend passa
+riscos:
+- admins atuais sem 2FA (inclusive o do laboratório) serão obrigados a configurar
+  o Google Authenticator no próximo login
+- registrar a atividade em toda requisição pesaria no banco; por isso a atualização
+  é limitada a uma por minuto por sessão
+- análise da IA demora cerca de 2 minutos; a chamada em andamento conta como atividade
+  e não deixa a sessão expirar no meio
+tarefas:
+- id: T1
+  texto: Cookie de sessão sem Max-Age
+  feito: true
+  concluida_em: '2026-12-14T17:19:36'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Expiração por inatividade no servidor, com auditoria
+  feito: true
+  concluida_em: '2026-12-14T17:19:37'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Aviso de expiração e saída sincronizada entre abas no frontend
+  feito: true
+  concluida_em: '2026-12-14T17:19:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: 2FA obrigatório para administrador
+  feito: true
+  concluida_em: '2026-12-14T17:19:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: Testes automatizados e README
+  feito: true
+  concluida_em: '2026-12-14T17:19:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 5
+decisoes:
+- id: D01
+  texto: Inatividade conferida no servidor por sessão (jti), na coleção sessoes_atividade
+    com TTL, renovada no máximo uma vez por minuto
+  motivo: o servidor é quem garante a expiração mesmo com a aba fechada ou um script;
+    renovar a cada chamada pesaria no banco
+  data: '2026-12-14T17:19:31'
+  quem: claude
+- id: D02
+  texto: A tela calcula o aviso pelo cabeçalho X-Sessao-Restante e adia o prazo ao
+    enviar uma chamada, com 1 minuto de folga
+  motivo: a análise com IA leva cerca de 2 minutos e não pode ser interrompida pelo
+    aviso; a folga cobre a renovação limitada a uma por minuto
+  data: '2026-12-14T17:19:32'
+  quem: claude
+- id: D03
+  texto: 'Admin sem 2FA não é derrubado: entra e fica restrito a me, setup-2fa e enable-2fa
+    até ativar; desativar o 2FA continua permitido e volta a restringir'
+  motivo: permite trocar de celular sem depender de outro admin, e a senha sozinha
+    nunca libera o painel
+  data: '2026-12-14T17:19:33'
+  quem: claude
+- id: D04
+  texto: Nos testes, admin nasce com 2FA ativo e o Cliente completa o segundo passo;
+    só os testes da E10 criam admin sem 2FA
+  motivo: a suíte inteira passa a rodar com a regra ligada, como em produção
+  data: '2026-12-14T17:19:33'
+  quem: claude
+testes:
+  arquivos:
+  - backend/tests/test_fim_de_sessao.py
+  execucoes:
+  - quando: '2026-12-14T17:20:05'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_fim_de_sessao.py
+    resultado: passou
+    total: 13
+    passaram: 13
+    falharam: 0
+    duracao_s: 8.41
+    commit: ba14ff6
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_fim_de_sessao.py
+    observacao: 13 passed in 6.06s
+documentacao:
+  texto: '## O que mudou
+
+
+    | Item | Como funciona | Onde |
+
+    |---|---|---|
+
+    | Cookie de sessão | Gravado sem `Max-Age`/`Expires`: o navegador apaga ao fechar.
+    O limite de 8 h segue no token (`exp`). | `backend/auth_routes.py` (`_abrir_sessao`)
+    |
+
+    | Inatividade | Última atividade por `jti` em `sessoes_atividade` (TTL no `exp`
+    do token), renovada no máximo 1x/min. Passou de `SESSAO_INATIVIDADE_MINUTOS` (padrão
+    30): token revogado, 401 "Sessão expirada por inatividade", evento `sessao_expirada_inatividade`
+    na auditoria. | `backend/sessao.py`, `get_current_active_user` |
+
+    | Tempo restante | Toda resposta autenticada traz `X-Sessao-Restante` (segundos),
+    exposto no CORS. `/api/auth/config` informa `sessao_inatividade_minutos`. | `backend/server.py`
+    |
+
+    | Aviso na tela | 2 min antes, diálogo "Sua sessão vai expirar" com **Continuar
+    conectado** (chama `/auth/me`) ou **Sair agora**. Sem resposta, sai e o login
+    mostra "Sua sessão expirou por inatividade". Enviar uma chamada adia o aviso (folga
+    de 1 min), para a análise com IA não ser interrompida. | `frontend/src/components/AvisoSessao.jsx`,
+    `AuthContext.jsx`, `Login.jsx` |
+
+    | Abas | `BroadcastChannel(''modelagem-sessao'')`: `saiu` leva todas as abas ao
+    login; `entrou` recarrega o usuário; `atividade` adia o aviso nas outras abas.
+    | `AuthContext.jsx` |
+
+    | 2FA do admin | `ADMIN_2FA_OBRIGATORIO` (padrão true; fixo true no compose de
+    produção). Admin sem 2FA só usa `/api/auth/me`, `/setup-2fa` e `/enable-2fa`;
+    o resto responde 403 com `X-2FA: obrigatorio`. `/auth/me` e o login trazem `precisa_ativar_2fa`;
+    a rota protegida leva ao perfil, que mostra o aviso. | `auth_routes.py`, `ProtectedRoute.jsx`,
+    `Profile.jsx` |
+
+    | Login | `autocomplete` `username`, `current-password` e `one-time-code`. | `Login.jsx`
+    |
+
+
+    ## Testes
+
+
+    - `backend/tests/test_fim_de_sessao.py`: 13 testes (cookie sem prazo, também após
+    2FA; expiração e revogação; renovação; cabeçalho; logout apaga o registro; prazo
+    pelo env; admin sem 2FA bloqueado e liberado ao ativar; auditoria do 403; usuário
+    comum não afetado; promovido a admin passa a precisar; regra desligável pelo env).
+
+    - `conftest.py`: admin de teste nasce com 2FA e `Cliente.login` completa o código,
+    então a suíte inteira roda com a regra ligada.
+
+    - Suíte backend: 108 testes passando; build do frontend passando.
+
+
+    ## Atenção na aprovação
+
+
+    - No laboratório, o admin atual não tem 2FA: no próximo login vai direto ao perfil
+    para configurar o Google Authenticator.
+
+    - A senha salva pelo navegador continua sendo decisão do navegador; o 2FA é o
+    que impede que ela baste para o admin.
+
+    '
+  arquivos:
+  - backend/sessao.py
+  - backend/auth_routes.py
+  - backend/server.py
+  - backend/tests/test_fim_de_sessao.py
+  - backend/tests/conftest.py
+  - frontend/src/components/AvisoSessao.jsx
+  - frontend/src/contexts/AuthContext.jsx
+  - frontend/src/components/ProtectedRoute.jsx
+  - frontend/src/pages/Login.jsx
+  - frontend/src/pages/Profile.jsx
+  readme:
+  - Fim de sessão
+  - Primeiro administrador
+commits:
+- hash: b44d922
+  repo: modelagem
+  mensagem: 'docs(devpanel): E10 proposta, escopo aprovado e em construção'
+  data: '2026-12-14T17:19:30'
+- hash: ba14ff6
+  repo: modelagem
+  mensagem: 'feat(sessao): cookie de sessão, inatividade, abas e 2FA obrigatório para
+    admin'
+  data: '2026-12-14T17:19:31'
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-14T17:09:47'
+    comentario: ''
+    retroativa: false
+  entrega:
+    por: usuario
+    em: '2026-12-14T17:24:13'
+    comentario: ''
+    retroativa: false
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes:
+- texto: O cookie de sessão não tem Max-Age nem Expires
+  teste: backend/tests/test_fim_de_sessao.py::test_cookie_de_sessao_sem_max_age_nem_expires
+- texto: Sessão parada além do prazo de inatividade recebe 401 e o token fica revogado
+  teste: backend/tests/test_fim_de_sessao.py::test_sessao_parada_alem_do_prazo_expira_e_o_token_e_revogado
+- texto: Admin sem 2FA não acessa projetos nem administração
+  teste: backend/tests/test_fim_de_sessao.py::test_admin_sem_2fa_so_consegue_ativar_o_2fa
