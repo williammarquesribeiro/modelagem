@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Shield, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { mensagemDeErro } from '../lib/erro';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, verify2FA, completeLogin } = useAuth();
+  const { login, verify2FA, completeLogin, cadastroPublico } = useAuth();
   const [loading, setLoading] = useState(false);
   const [requires2FA, setRequires2FA] = useState(false);
   const [tempToken, setTempToken] = useState('');
@@ -35,13 +36,13 @@ const Login = () => {
         setRequires2FA(true);
         toast.success(response.message);
       } else {
-        completeLogin(response.access_token, response.user);
+        completeLogin(response.user);
         toast.success('Login realizado com sucesso');
         navigate('/');
       }
     } catch (error) {
       console.error('Login error:', error);
-      toast.error(error.response?.data?.detail || 'Erro ao fazer login');
+      toast.error(mensagemDeErro(error, 'Erro ao fazer login'));
     } finally {
       setLoading(false);
     }
@@ -62,7 +63,7 @@ const Login = () => {
       navigate('/');
     } catch (error) {
       console.error('2FA error:', error);
-      toast.error(error.response?.data?.detail || 'Código inválido');
+      toast.error(mensagemDeErro(error, 'Código inválido'));
     } finally {
       setLoading(false);
     }
@@ -129,9 +130,13 @@ const Login = () => {
 
               <div style={{ textAlign: 'center', fontSize: '0.875rem' }}>
                 <span style={{ color: 'var(--bmg-text-secondary)' }}>Não tem uma conta? </span>
-                <Link to="/register" style={{ color: 'var(--bmg-primary)', fontWeight: '600' }}>
-                  Cadastre-se
-                </Link>
+                {cadastroPublico ? (
+                  <Link to="/register" style={{ color: 'var(--bmg-primary)', fontWeight: '600' }}>
+                    Cadastre-se
+                  </Link>
+                ) : (
+                  <span style={{ color: 'var(--bmg-text-secondary)' }}>Peça o acesso a um administrador.</span>
+                )}
               </div>
             </form>
           ) : (
