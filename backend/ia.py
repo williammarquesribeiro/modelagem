@@ -38,6 +38,20 @@ class IAIndisponivel(Exception):
     """A IA não respondeu de forma utilizável. A mensagem vai para os avisos da tela, sem detalhe interno."""
 
 
+# O que configurar, por provedor, quando a credencial falta ou é recusada (vai para a tela e o log; nunca o valor).
+CREDENCIAL = {
+    "anthropic": "ANTHROPIC_API_KEY no backend/.env",
+    "bedrock": "AWS_REGION e as credenciais AWS do ambiente (perfil, variáveis ou papel da máquina)",
+    "vertex": "VERTEX_PROJECT_ID no backend/.env e o login do gcloud (gcloud auth application-default login)",
+    "foundry": "FOUNDRY_RESOURCE e ANTHROPIC_FOUNDRY_API_KEY no backend/.env",
+}
+
+
+def _falta_credencial(e: Exception) -> bool:
+    """O SDK avisa a falta de credencial com TypeError ("Could not resolve authentication method")."""
+    return isinstance(e, TypeError) and "authentication" in str(e).lower()
+
+
 def provedor() -> str:
     p = os.environ.get("IA_PROVEDOR", "desligado").strip().lower()
     return p if p in PROVEDORES else "desligado"
@@ -118,15 +132,27 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
                 "format": {"type": "json_schema", "schema": esquema},
             },
         )
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
+        motivo = f"a credencial da IA foi recusada: confira {CREDENCIAL.get(p, 'a credencial do provedor')}"
+        logger.warning("IA (%s) na tarefa %s: %s (HTTP %s)", p, tarefa, motivo, e.status_code)
+        raise IAIndisponivel(motivo) from e
     except anthropic.APIStatusError as e:
-        logger.warning("IA (%s) respondeu %s na tarefa %s", p, e.status_code, tarefa)
-        raise IAIndisponivel("o serviço de IA recusou ou falhou ao processar o pedido") from e
+        if "credit balance" in str(e).lower():
+            motivo = "a conta da IA está sem créditos: adicione créditos no Console do provedor"
+        else:
+            motivo = "o serviço de IA recusou ou falhou ao processar o pedido"
+        logger.warning("IA (%s) na tarefa %s: %s (HTTP %s)", p, tarefa, motivo, e.status_code)
+        raise IAIndisponivel(motivo) from e
     except anthropic.APIConnectionError as e:
         logger.warning("IA (%s) inacessível na tarefa %s: %s", p, tarefa, type(e).__name__)
         raise IAIndisponivel("o serviço de IA não respondeu") from e
     except Exception as e:  # credencial ausente, configuração incompleta, extra do SDK não instalado
-        logger.warning("IA (%s) não configurada para a tarefa %s: %s", p, tarefa, type(e).__name__)
-        raise IAIndisponivel("o serviço de IA não está configurado corretamente") from e
+        if _falta_credencial(e):
+            motivo = f"falta a credencial da IA: preencha {CREDENCIAL.get(p, 'a credencial do provedor')}"
+        else:
+            motivo = "o serviço de IA não está configurado corretamente"
+        logger.warning("IA (%s) na tarefa %s: %s (%s)", p, tarefa, motivo, type(e).__name__)
+        raise IAIndisponivel(motivo) from e
 
     if resposta.stop_reason == "refusal":
         raise IAIndisponivel("o modelo recusou analisar este conteúdo")
