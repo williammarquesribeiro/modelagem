@@ -1,0 +1,47 @@
+# Caddy: tira o certificado HTTPS sozinho (Let's Encrypt), serve o frontend e repassa /api ao backend.
+# O domínio precisa apontar (DNS) para este servidor, com as portas 80 e 443 abertas.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Valem para toda resposta (página e API).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# API: o backend já manda a própria CSP (default-src 'none').
+	# O Caddy não confia em X-Forwarded-For vindo do visitante: o backend recebe o IP real e o limite por IP não é burlado.
+	handle /api/* {
+		# Maior requisição legítima: upload de diagrama de até 10 MB. Acima disso, recusa antes de chegar ao backend.
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy backend:8001
+	}
+
+	# Qualquer outro caminho é o frontend (React). /docs do backend não é alcançável por aqui.
+	handle {
+		root * /srv
+
+		# Só scripts do próprio site. Bloqueia scripts de terceiros (rastreadores, gravadores de sessão) e injeção de script.
+		# Estilos inline e Google Fonts liberados porque a interface usa os dois.
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+		# Arquivos com hash no nome podem ficar em cache; o index.html, nunca (senão uma versão nova não chega).
+		@estaticos path /static/*
+		header @estaticos Cache-Control "public, max-age=31536000, immutable"
+		@pagina not path /static/*
+		header @pagina Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+}

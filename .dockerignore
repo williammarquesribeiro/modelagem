@@ -1,0 +1,17 @@
+# O build de produção usa a raiz do repositório como contexto: nada local nem secreto entra na imagem.
+.git
+**/node_modules
+**/.venv
+.venv-dev
+**/__pycache__
+**/.env
+**/.env.*
+!**/.env.example
+frontend/build
+deploy/.env
+docs
+tests
+scripts
+devpanel
+painel-dev.py
+.emergent
