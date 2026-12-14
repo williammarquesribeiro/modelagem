@@ -45,6 +45,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # cole o resulta
 | `CORS_ORIGINS` | `http://localhost:3000` | origens do frontend que podem chamar a API (separadas por vírgula) |
 | `ENVIRONMENT` | `development` | em `production` desliga `/docs`, `/redoc` e `/openapi.json` e liga o HSTS |
 | `COOKIE_SECURE` | `false` | `false` só no desenvolvimento em http; em produção, `true` (cookie de sessão só por HTTPS) |
+| `IA_PROVEDOR` | `desligado` | IA da detecção do escopo; ver [Detecção do escopo por IA](#detecção-do-escopo-por-ia) |
 
 Frontend (`frontend/.env.development.local`, usado só pelo `yarn start`):
 
@@ -96,6 +97,32 @@ cd backend
 ```
 
 Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, resetar senha e excluir usuários.
+
+## Detecção do escopo por IA
+
+Na criação do projeto, o botão **Detectar escopo automaticamente** lê o texto (descrição, contexto, fluxo de dados, componentes, integrações e tipos de dados) e o diagrama anexado. Depois sugere cash-in, cash-out, fluxo de autenticação e exposição externa. Cada sugestão mostra a evidência e a origem: o trecho do texto ou o elemento do diagrama. O projeto só é criado depois que o usuário confirma ou descarta cada item. Item confirmado marca a caixa correspondente do escopo.
+
+- **Regras locais (piso):** palavras-chave leem o texto sempre, mesmo com a IA desligada. A IA só acrescenta: nada que ela responda tira uma sugestão das regras.
+- **Trecho literal:** um item que a IA tira do texto só vale se citar um trecho que existe no campo indicado. Item com trecho inventado é descartado, e a tela avisa.
+- **Confiança:** texto e diagrama concordam → alta. Só uma fonte mostra → a confirmar. Nenhuma mostra → nada encontrado (nunca "não").
+- **Divergência:** texto que diz "uso interno" junto com sinais de exposição aparece em destaque e também exige decisão.
+- **Diagrama:** PNG, JPG, WEBP, SVG ou PDF de até 10 MB. Fica no banco (coleção `diagramas`) ligado ao projeto, e só o dono e o admin o baixam. Enviado e não usado, some em 24 horas.
+
+Configuração no `backend/.env` (nada sai da máquina enquanto `IA_PROVEDOR` for `desligado`, o padrão):
+
+| Variável | Valores | Função |
+|---|---|---|
+| `IA_PROVEDOR` | `desligado`, `bedrock`, `vertex`, `foundry`, `anthropic` | onde o Claude roda. Use a nuvem que o banco já contrata (decisão D01 da E04) |
+| `IA_MODELO` | padrão `claude-opus-5-5` (no Bedrock, `anthropic.claude-opus-5-5`) | modelo usado |
+| `IA_ESFORCO` | `low`, `medium` (padrão), `high` | profundidade da análise; mais alto custa mais e demora mais |
+| `IA_TIMEOUT_SEGUNDOS` | padrão `120` | tempo máximo por chamada |
+| `DETECCAO_LIMITE_POR_HORA` | padrão `30` | detecções por usuário por hora (cada uma faz até 2 chamadas ao modelo) |
+| `AWS_REGION` | ex.: `us-east-1` | Bedrock. Credenciais AWS do ambiente; instale `pip install "anthropic[bedrock]"` |
+| `VERTEX_PROJECT_ID`, `VERTEX_REGION` | projeto GCP; região padrão `global` | Vertex. Credenciais do `gcloud auth application-default login`; instale `pip install "anthropic[vertex]"` |
+| `FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` | recurso e chave do Azure | Microsoft Foundry |
+| `ANTHROPIC_API_KEY` | chave da Anthropic | API direta (só se o compliance liberar esse fornecedor) |
+
+Se a IA estiver desligada, fora do ar ou recusar o conteúdo, a detecção segue só com as regras e a tela avisa. A criação do projeto nunca depende da IA. Cada detecção fica na trilha de auditoria (`escopo_detectado`), com o provedor, o modelo e a versão do prompt (`deteccao-v1`).
 
 ## 5. Painel de desenvolvimento (opcional)
 

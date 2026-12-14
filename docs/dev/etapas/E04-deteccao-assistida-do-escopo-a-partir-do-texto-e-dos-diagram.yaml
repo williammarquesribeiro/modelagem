@@ -3,11 +3,11 @@ titulo: Detecção assistida do escopo a partir do texto e dos diagramas
 resumo: Na criação do projeto, a ferramenta lê o escopo escrito e os diagramas anexados
   e sugere cash-in/out, fluxos de autenticação e pontos expostos, com evidência, para
   o usuário confirmar.
-estado: escopo_aprovado
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:05'
-atualizada_em: '2026-12-14T10:40:16'
+atualizada_em: '2026-12-14T10:59:24'
 objetivo: Tirar do usuário a tarefa de classificar o projeto sozinho em três caixas
   e deixar de perder risco porque ninguém marcou uma delas. A ferramenta extrai os
   fatos do texto e do desenho, mostra de onde veio cada um e aponta quando os dois
@@ -65,68 +65,68 @@ riscos:
 tarefas:
 - id: T1
   texto: Guardar o diagrama ligado ao projeto, com controle de acesso por dono
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:07'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Camada de acesso ao provedor de IA (cliente, chave em .env, tempo limite
     e modo sem IA)
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:07'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: Extração a partir do escopo escrito, com saída validada
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:08'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: Extração a partir do diagrama (imagem, PDF por página e SVG como texto)
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:09'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
   texto: Cruzamento das fontes, nível de confiança e divergências
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:09'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
   texto: Modelo de escopo detalhado (fluxos) e preenchimento das três caixas a partir
     dele
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:10'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T7
   texto: Tela de confirmação na criação do projeto
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:57:13'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T8
   texto: Auditoria, registro de modelo e prompt, e proteção contra prompt injection
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:55:11'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T9
   texto: Testes automatizados
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T10:57:14'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 9
 decisoes:
@@ -139,14 +139,196 @@ decisoes:
     configurável evita amarrar o código a uma nuvem'
   data: '2026-12-14T10:40:16'
   quem: claude
+- id: D02
+  texto: Regras locais por palavra-chave como piso da detecção; a IA só acrescenta
+  motivo: nada que a IA responda (inclusive por prompt injection) remove uma sugestão;
+    a detecção funciona com a IA desligada ou fora do ar
+  data: '2026-12-14T10:55:12'
+  quem: claude
+- id: D03
+  texto: Item da IA vindo do texto só vale se citar um trecho literal do campo indicado
+  motivo: barra itens inventados e dá ao analista a evidência exata para conferir
+  data: '2026-12-14T10:55:12'
+  quem: claude
+- id: D04
+  texto: PDF enviado direto ao modelo (bloco document); SVG lido como texto com defusedxml;
+    imagem reduzida só se passar de 3,5 MB ou 2576 px
+  motivo: PDF e saída estruturada funcionam no Bedrock, Vertex, Foundry e API direta;
+    defusedxml barra XXE e billion laughs no SVG
+  data: '2026-12-14T10:55:13'
+  quem: claude
+- id: D05
+  texto: Diagrama guardado no MongoDB (coleção diagramas), com TTL de 24h enquanto
+    não ligado a projeto
+  motivo: 10 MB cabe num documento; sem serviço novo de armazenamento; upload abandonado
+    não acumula
+  data: '2026-12-14T10:55:13'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_deteccao_escopo.py
+  - backend/tests/test_deteccao_unidade.py
+  execucoes:
+  - quando: '2026-12-14T10:57:23'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_deteccao_escopo.py backend/tests/test_deteccao_unidade.py
+    resultado: falhou
+    total: 1
+    passaram: 0
+    falharam: 1
+    duracao_s: 2.09
+    commit: a4e841c
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_deteccao_escopo.py
+    - backend/tests/test_deteccao_unidade.py
+    observacao: 1 error in 0.42s
+  - quando: '2026-12-14T10:58:18'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_deteccao_escopo.py backend/tests/test_deteccao_unidade.py
+    resultado: passou
+    total: 18
+    passaram: 18
+    falharam: 0
+    duracao_s: 10.19
+    commit: a4e841c
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_deteccao_escopo.py
+    - backend/tests/test_deteccao_unidade.py
+    observacao: 18 passed in 8.06s
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
-commits: []
+  texto: '## O que mudou
+
+
+    Na criação do projeto, o botão **Detectar escopo automaticamente** lê o texto
+    e o diagrama anexado. Ele sugere cash-in, cash-out, fluxo de autenticação e exposição
+    externa, sempre com a evidência e a origem de cada sugestão. O usuário confirma
+    ou descarta cada item. O projeto só é criado depois disso, e o backend confere.
+
+
+    ## Como funciona
+
+
+    1. **Regras locais (piso):** palavras-chave em português leem todos os campos
+    de texto, sem acento e sem diferenciar maiúsculas. Rodam sempre, mesmo sem IA.
+    "Sem acesso externo" e frases parecidas não contam como exposição.
+
+    2. **IA no texto:** cada item precisa citar um trecho literal do campo indicado.
+    Item com trecho que não existe no texto é descartado, e a tela avisa.
+
+    3. **IA no diagrama:** PNG/JPG/WEBP vão como imagem, reduzida se passar de 3,5
+    MB ou 2576 px. PDF vai direto como documento. SVG vai como texto (rótulos e código-fonte),
+    lido com defusedxml.
+
+    4. **Cruzamento:** texto e diagrama concordam → confiança alta. Só uma fonte mostra
+    → a confirmar. Nenhuma mostra → nada encontrado.
+
+    5. **Divergência:** o texto diz "uso interno" e há sinais de exposição (do diagrama
+    ou do próprio texto). Aparece no topo e exige decisão.
+
+
+    Saída da IA em JSON com esquema fixo (structured outputs). Os conteúdos vão entre
+    marcas e são tratados como dado. Se a IA perceber instruções no conteúdo, a tela
+    avisa.
+
+
+    ## Diagrama
+
+
+    - `POST /api/diagrams` guarda o arquivo (coleção `diagramas`), conferindo a assinatura
+    do arquivo contra a extensão.
+
+    - `GET /api/diagrams/{id}` baixa o arquivo, só para o dono ou o admin, sempre
+    como anexo.
+
+    - O diagrama é ligado ao projeto na criação. Sem projeto, expira em 24h (TTL).
+    É excluído junto com o projeto.
+
+    - O antigo `/api/upload-diagram`, que descartava o arquivo, foi removido.
+
+
+    ## API da detecção
+
+
+    - `POST /api/deteccao-escopo` recebe os campos de texto e o `diagram_id`. Devolve
+    sugestões, divergências, fluxos, componentes do diagrama, avisos e os dados da
+    IA usada. Guarda o resultado em `deteccoes` por 24h. Limite: `DETECCAO_LIMITE_POR_HORA`
+    por usuário.
+
+    - `POST /api/projects` aceita `deteccao_id` e `decisoes` (`[{ref, decisao}]`).
+    Recusa com 400 se faltar decisão em alguma sugestão encontrada ou em alguma divergência.
+    Grava `escopo_detalhado` no projeto e marca as caixas dos itens confirmados.
+
+    - Auditoria: `escopo_detectado` (provedor, modelo, versão do prompt) e `projeto_criado`
+    com as decisões.
+
+
+    ## Configuração
+
+
+    Ver a seção "Detecção do escopo por IA" do README. `IA_PROVEDOR=desligado` é o
+    padrão.
+
+
+    ## Como testar à mão
+
+
+    1. Entre em http://localhost:3000 e abra **Novo projeto**.
+
+    2. Escreva, por exemplo: "Aplicativo onde o cliente faz login com senha e envia
+    PIX para terceiros. Disponível na internet."
+
+    3. Clique em **Detectar escopo automaticamente**. Com a IA desligada, aparecem
+    as sugestões das regras e um aviso.
+
+    4. Tente criar o projeto sem decidir: a tela recusa. Confirme ou descarte cada
+    item e crie.
+
+    5. Envie um diagrama, crie o projeto e confira que ele fica ligado ao projeto.
+
+
+    ## Limites conhecidos
+
+
+    - A leitura do diagrama pela IA não pode ser conferida contra a imagem como o
+    texto é. Por isso o diagrama sozinho nunca dá confiança alta.
+
+    - Com a IA desligada, o diagrama não é lido. A tela avisa.
+
+    - A detecção com IA de verdade só foi testada com respostas simuladas. Falta testar
+    no provedor do banco, depois de configurar as credenciais.
+
+    '
+  arquivos:
+  - backend/ia.py
+  - backend/diagramas.py
+  - backend/deteccao.py
+  - backend/server.py
+  - backend/requirements.txt
+  - backend/.env.example
+  - backend/tests/conftest.py
+  - backend/tests/test_deteccao_escopo.py
+  - backend/tests/test_deteccao_unidade.py
+  - frontend/src/components/DeteccaoEscopo.jsx
+  - frontend/src/pages/NewProject.jsx
+  - README.md
+  readme:
+  - Detecção do escopo por IA
+  - 2. Configurar as variáveis
+commits:
+- hash: 0138df3
+  repo: modelagem
+  mensagem: 'feat(backend): detecção assistida do escopo a partir do texto e do diagrama
+    (E04)'
+  data: '2026-12-14T10:55:06'
+- hash: a4e841c
+  repo: modelagem
+  mensagem: 'feat(frontend): tela de confirmação do escopo detectado e diagrama guardado
+    (E04)'
+  data: '2026-12-14T10:57:13'
 aprovacoes:
   escopo:
     por: usuario
@@ -160,4 +342,19 @@ depende_de: []
 externos:
 - X01
 bloqueio: null
-invariantes: []
+invariantes:
+- texto: Nenhum item detectado (sugestão ou divergência) é salvo no projeto sem a
+    decisão do usuário
+  teste: backend/tests/test_deteccao_escopo.py::test_projeto_nao_salva_sem_decisao_em_cada_item
+- texto: Instrução escondida no texto não apaga o que as regras locais encontraram
+  teste: backend/tests/test_deteccao_escopo.py::test_instrucao_escondida_nao_apaga_o_que_as_regras_acharam
+- texto: Item da IA com trecho que não existe no texto é descartado
+  teste: backend/tests/test_deteccao_escopo.py::test_trecho_inventado_pela_ia_e_descartado
+- texto: Diagrama só é baixado ou ligado a projeto pelo dono (ou admin)
+  teste: backend/tests/test_deteccao_escopo.py::test_diagrama_guardado_ligado_ao_projeto_e_so_do_dono
+- texto: Com a IA fora do ar, a detecção usa as regras e o projeto é criado com as
+    caixas manuais
+  teste: backend/tests/test_deteccao_escopo.py::test_ia_fora_do_ar_nao_impede_deteccao_nem_projeto
+- texto: SVG com entidade externa (XXE) e arquivo com conteúdo diferente da extensão
+    são recusados
+  teste: backend/tests/test_deteccao_escopo.py::test_diagrama_com_conteudo_falso_ou_svg_perigoso_e_recusado
