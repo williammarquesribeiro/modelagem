@@ -1,0 +1,128 @@
+id: E05
+titulo: Análise de ameaças por agente com as regras atuais como piso
+resumo: A análise de ameaças passa a ser feita por um agente que aplica STRIDE, OWASP,
+  MITRE ATT&CK e PASTA ao sistema real, mantendo o motor de regras atual como piso
+  obrigatório.
+estado: escopo_aprovado
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T10:31:07'
+atualizada_em: '2026-12-14T10:34:29'
+objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
+  em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
+  que as regras garantem e com revisão humana antes de valer.
+escopo:
+  entra:
+  - agente que analisa o projeto usando o escopo detalhado e os diagramas da E04
+  - STRIDE aplicado a cada componente e a cada fluxo de dados, mais OWASP, MITRE ATT&CK
+    e PASTA como roteiro obrigatório
+  - motor de regras atual continua rodando como piso - o que ele exige não pode faltar
+    na análise do agente
+  - saída no formato atual (ThreatAnalysisResult), validada no backend
+  - IDs de MITRE e OWASP conferidos contra um catálogo local; item com ID inexistente
+    é descartado e registrado
+  - cada ameaça aponta o componente ou fluxo e a evidência que a justificam
+  - análise nasce como rascunho; o analista revisa, edita e aprova antes de valer
+    e antes de ir para o PDF
+  - registro do modelo, da versão do prompt e das entradas usadas, para refazer e
+    comparar análises
+  - proteção contra prompt injection (mesmas regras da E04)
+  - funciona sem IA - se o provedor estiver fora, a análise é gerada só pelas regras,
+    como hoje, e a tela avisa
+  - PDF indica o que veio das regras, o que veio do agente e quem aprovou
+  - testes automatizados com o modelo simulado
+  nao_entra:
+  - detecção do escopo na criação do projeto (é a E04)
+  - comparação automática entre versões de análise do mesmo projeto
+  - integração com ferramentas externas (Jira, SIEM, scanners)
+  - escolha do provedor de IA (bloqueio externo X01, decisão do dono)
+criterios_aceite:
+- dois projetos com as mesmas caixas marcadas e arquiteturas diferentes recebem análises
+  diferentes, cada uma citando os próprios componentes e fluxos
+- toda ameaça exigida pelas regras atuais aparece na análise do agente
+- ID de MITRE ou OWASP inventado não chega à tela nem ao PDF
+- análise em rascunho não aparece no PDF como aprovada
+- com o provedor de IA indisponível, a análise sai só pelas regras e a tela avisa
+- suíte backend/tests passa inteira
+riscos:
+- o modelo pode gerar ameaças genéricas ou erradas; a revisão humana é obrigatória
+- a mesma entrada pode gerar análises diferentes; por isso o registro de modelo, prompt
+  e entradas
+- custo e tempo por análise maiores que o motor de regras
+- depende da aprovação do X01 para enviar arquitetura a um provedor externo
+tarefas:
+- id: T1
+  texto: Catálogo local de IDs MITRE ATT&CK e OWASP para validação
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Prompt e roteiro do agente (STRIDE por componente e fluxo, OWASP, MITRE,
+    PASTA)
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Junção com o motor de regras como piso e validação da saída
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Rascunho, revisão e aprovação da análise pelo analista
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Registro de modelo, prompt e entradas; auditoria
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: PDF com origem de cada item e aprovador
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Testes automatizados
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-14T10:34:29'
+    comentario: ''
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de:
+- E04
+externos:
+- X01
+bloqueio: null
+invariantes: []
