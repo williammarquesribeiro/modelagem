@@ -19,6 +19,7 @@ from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
 import auditoria
 from auditoria import registrar
+import custo_ia
 import deteccao
 import diagramas
 from rate_limit import FailureLimiter
@@ -541,6 +542,7 @@ async def create_project(input: ProjectCreate, request: Request, current_user: d
         await db.diagramas.update_one({"id": diagrama["id"]}, {"$set": {"project_id": project_obj.id}, "$unset": {"expira_em": ""}})
     if escopo_detalhado:
         await db.deteccoes.update_one({"id": input.deteccao_id}, {"$set": {"usada": True, "project_id": project_obj.id}})
+        await custo_ia.ligar_ao_projeto(input.deteccao_id, project_obj.id)
     detalhes = {"diagrama": bool(diagrama)}
     if escopo_detalhado:
         detalhes["deteccao"] = {s["tipo"]: s["decisao"] for s in escopo_detalhado["sugestoes"]}
@@ -693,10 +695,14 @@ async def detectar_escopo(pedido: PedidoDeteccao, request: Request, current_user
     }
     if not any(v.strip() for v in campos.values()) and not diagrama:
         raise HTTPException(status_code=400, detail="Escreva a descrição do projeto ou envie o diagrama antes de detectar.")
-    resultado = await deteccao.detectar(campos, diagrama)
+    liberada, motivo = await custo_ia.ia_liberada()
+    resultado, chamadas = await deteccao.detectar(campos, diagrama, motivo_sem_ia="" if liberada else motivo)
 
-    agora = datetime.now(timezone.utc)
     det_id = str(uuid.uuid4())
+    resultado["uso"] = await custo_ia.registrar_chamadas(
+        chamadas, operacao="deteccao_escopo", operacao_id=det_id,
+        usuario=current_user["email"], owner_id=current_user["id"])
+    agora = datetime.now(timezone.utc)
     await db.deteccoes.insert_one({
         "id": det_id, "owner_id": current_user["id"], "usada": False, "diagram_id": pedido.diagram_id,
         "resultado": resultado, "criado_em": agora.isoformat(), "expira_em": agora + timedelta(hours=24),
@@ -704,7 +710,9 @@ async def detectar_escopo(pedido: PedidoDeteccao, request: Request, current_user
     await registrar("escopo_detectado", request, ator=current_user["email"], alvo=det_id, detalhes={
         "ia_usada": resultado["ia"]["usada"], "provedor": resultado["ia"]["provedor"],
         "modelo": resultado["ia"]["modelo"], "versao_prompt": resultado["ia"]["versao_prompt"],
-        "diagrama": bool(diagrama),
+        "diagrama": bool(diagrama), "bloqueada_por_teto": not liberada,
+        "tokens_entrada": resultado["uso"]["entrada"] + resultado["uso"]["cache_leitura"] + resultado["uso"]["cache_escrita"],
+        "tokens_saida": resultado["uso"]["saida"], "custo_usd": resultado["uso"]["custo_usd"],
     })
     return {"id": det_id, **resultado}
 
@@ -765,6 +773,7 @@ async def download_pdf(project_id: str, request: Request, current_user: dict = D
 app.include_router(api_router)
 app.include_router(auth_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+app.include_router(custo_ia.custo_router, prefix="/api")
 
 @app.exception_handler(Exception)
 async def erro_inesperado(request: Request, exc: Exception):
@@ -798,6 +807,7 @@ async def criar_indices():
     await db.diagramas.create_index("expira_em", expireAfterSeconds=0)
     await db.deteccoes.create_index("id", unique=True)
     await db.deteccoes.create_index("expira_em", expireAfterSeconds=0)
+    await custo_ia.criar_indices()
     await _emails_em_minusculas()
     try:
         await db.users.create_index("email", unique=True)

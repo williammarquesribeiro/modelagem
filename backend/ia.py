@@ -15,6 +15,7 @@ quem chama segue sem IA, nunca quebra a criação do projeto.
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -35,7 +36,30 @@ MODELO_PADRAO = {
 
 
 class IAIndisponivel(Exception):
-    """A IA não respondeu de forma utilizável. A mensagem vai para os avisos da tela, sem detalhe interno."""
+    """A IA não respondeu de forma utilizável. A mensagem vai para os avisos da tela, sem detalhe interno.
+
+    `uso` vem preenchido quando o modelo chegou a responder (recusa, resposta cortada ou fora do formato):
+    esses tokens foram cobrados e precisam entrar na medição de custo."""
+
+    def __init__(self, mensagem: str, uso: Optional[Dict[str, Any]] = None):
+        super().__init__(mensagem)
+        self.uso = uso
+
+
+def esforco() -> str:
+    return os.environ.get("IA_ESFORCO", "medium").strip() or "medium"
+
+
+def _uso(resposta, inicio: float) -> Dict[str, Any]:
+    """Tokens da resposta. input_tokens não inclui os tokens lidos ou gravados em cache: são cobrados à parte."""
+    u = getattr(resposta, "usage", None)
+    return {
+        "entrada": int(getattr(u, "input_tokens", 0) or 0),
+        "saida": int(getattr(u, "output_tokens", 0) or 0),
+        "cache_leitura": int(getattr(u, "cache_read_input_tokens", 0) or 0),
+        "cache_escrita": int(getattr(u, "cache_creation_input_tokens", 0) or 0),
+        "duracao_ms": int((time.monotonic() - inicio) * 1000),
+    }
 
 
 def provedor() -> str:
@@ -78,30 +102,40 @@ def _cliente_ia():
     return _cliente
 
 
-def _simulado(tarefa: str) -> Dict[str, Any]:
-    """Resposta fixa para os testes: o arquivo é relido a cada chamada, então o teste pode trocá-la entre requisições."""
+USO_SIMULADO_PADRAO = {"entrada": 1000, "saida": 500, "cache_leitura": 0, "cache_escrita": 0}
+
+
+def _simulado(tarefa: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Resposta fixa para os testes: o arquivo é relido a cada chamada, então o teste pode trocá-la entre requisições.
+    O uso de tokens vem da chave "uso" do arquivo (o mesmo para todas as tarefas) ou de USO_SIMULADO_PADRAO."""
     caminho = os.environ.get("IA_SIMULADO_ARQUIVO", "")
     if not caminho or not Path(caminho).exists():
         raise IAIndisponivel("IA simulada sem arquivo de respostas")
     respostas = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    uso = {**USO_SIMULADO_PADRAO, **(respostas.get("uso") or {}), "duracao_ms": 1}
     resposta = respostas.get(tarefa)
     if resposta is None or resposta == "erro":
         raise IAIndisponivel("IA simulada fora do ar")
-    return resposta
+    if resposta == "recusa":
+        raise IAIndisponivel("o modelo recusou analisar este conteúdo", uso=uso)
+    return resposta, uso
 
 
 async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]], esquema: Dict[str, Any],
-                       max_tokens: int = 16000) -> Tuple[Dict[str, Any], Dict[str, str]]:
-    """Uma chamada ao modelo com saída em JSON no formato `esquema`. Devolve (dados, {provedor, modelo})."""
+                       max_tokens: int = 16000) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Uma chamada ao modelo com saída em JSON no formato `esquema`.
+    Devolve (dados, meta) com meta = {provedor, modelo, esforco, uso: {entrada, saida, cache_leitura, cache_escrita, duracao_ms}}."""
     p = provedor()
-    meta = {"provedor": p, "modelo": modelo()}
+    meta: Dict[str, Any] = {"provedor": p, "modelo": modelo(), "esforco": esforco()}
     if p == "desligado":
         raise IAIndisponivel("IA desligada nesta instalação")
     if p == "simulado":
-        return _simulado(tarefa), meta
+        dados, meta["uso"] = _simulado(tarefa)
+        return dados, meta
 
     import anthropic
 
+    inicio = time.monotonic()
     try:
         resposta = await _cliente_ia().messages.create(
             model=meta["modelo"],
@@ -109,7 +143,7 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
             system=sistema,
             messages=[{"role": "user", "content": conteudo}],
             output_config={
-                "effort": os.environ.get("IA_ESFORCO", "medium"),
+                "effort": meta["esforco"],
                 "format": {"type": "json_schema", "schema": esquema},
             },
         )
@@ -123,15 +157,17 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
         logger.warning("IA (%s) não configurada para a tarefa %s: %s", p, tarefa, type(e).__name__)
         raise IAIndisponivel("o serviço de IA não está configurado corretamente") from e
 
+    uso = _uso(resposta, inicio)
     if resposta.stop_reason == "refusal":
-        raise IAIndisponivel("o modelo recusou analisar este conteúdo")
+        raise IAIndisponivel("o modelo recusou analisar este conteúdo", uso=uso)
     if resposta.stop_reason == "max_tokens":
-        raise IAIndisponivel("a resposta do modelo ficou incompleta")
+        raise IAIndisponivel("a resposta do modelo ficou incompleta", uso=uso)
     texto = next((b.text for b in resposta.content if b.type == "text"), "")
     try:
         dados = json.loads(texto)
     except (ValueError, TypeError) as e:
-        raise IAIndisponivel("a resposta do modelo veio fora do formato esperado") from e
+        raise IAIndisponivel("a resposta do modelo veio fora do formato esperado", uso=uso) from e
     if not isinstance(dados, dict):
-        raise IAIndisponivel("a resposta do modelo veio fora do formato esperado")
+        raise IAIndisponivel("a resposta do modelo veio fora do formato esperado", uso=uso)
+    meta["uso"] = uso
     return dados, meta

@@ -322,10 +322,14 @@ def cruzar(regras: Dict[str, List[Dict[str, str]]], interno_regras: List[Dict[st
     return {"sugestoes": sugestoes, "divergencias": divergencias}
 
 
-async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Roda regras, IA no texto e IA no diagrama e devolve o resultado para a tela de confirmação."""
+async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]],
+                   motivo_sem_ia: str = "") -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Roda regras, IA no texto e IA no diagrama. Devolve (resultado para a tela, chamadas à IA para a medição de custo).
+
+    motivo_sem_ia: quando preenchido (por exemplo, teto de gasto atingido), a IA não é chamada e o motivo vira aviso."""
     campos = {k: (v or "") for k, v in campos.items() if k in CAMPOS}
     avisos: List[str] = []
+    chamadas: List[Dict[str, Any]] = []
     regras, interno_regras = regras_no_texto(campos)
 
     async def ler_texto():
@@ -345,19 +349,27 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
         return validar_resposta_diagrama(dados), meta
 
     texto_ia = diagrama_ia = None
-    meta_ia: Dict[str, str] = {"provedor": ia.provedor(), "modelo": ia.modelo()}
+    meta_ia: Dict[str, Any] = {"provedor": ia.provedor(), "modelo": ia.modelo()}
     fontes = {"texto": "regras", "diagrama": "sem_diagrama" if not diagrama else "nao_lido"}
-    if ia.ligada():
+    base_chamada = {"provedor": ia.provedor(), "modelo": ia.modelo(), "esforco": ia.esforco()}
+    if motivo_sem_ia:
+        avisos.append(motivo_sem_ia)
+    elif ia.ligada():
         r_texto, r_diag = await asyncio.gather(ler_texto(), ler_diagrama(), return_exceptions=True)
         for nome, r in (("texto", r_texto), ("diagrama", r_diag)):
             if isinstance(r, ia.IAIndisponivel):
                 avisos.append(f"A IA não leu o {nome}: {r}. Confira os itens com atenção.")
+                if r.uso:  # o modelo respondeu (recusa, resposta cortada): os tokens foram cobrados
+                    chamadas.append({**base_chamada, "tarefa": nome, "uso": r.uso, "sucesso": False, "erro": str(r)})
             elif isinstance(r, diagramas.ArquivoInvalido):
                 avisos.append(f"O diagrama não pôde ser lido: {r}.")
             elif isinstance(r, BaseException):
                 raise r
             elif r is not None:
                 resultado, meta_ia = r
+                chamadas.append({**base_chamada, "provedor": meta_ia["provedor"], "modelo": meta_ia["modelo"],
+                                 "esforco": meta_ia.get("esforco", ""), "tarefa": nome,
+                                 "uso": meta_ia.get("uso") or {}, "sucesso": True, "erro": ""})
                 if nome == "texto":
                     texto_ia = resultado
                     fontes["texto"] = "regras_e_ia"
@@ -382,4 +394,4 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
     resultado["ia"] = {"usada": bool(texto_ia or diagrama_ia), "provedor": meta_ia.get("provedor", ""),
                        "modelo": meta_ia.get("modelo", "") if (texto_ia or diagrama_ia) else "",
                        "versao_prompt": VERSAO_PROMPT, "fontes": fontes}
-    return resultado
+    return resultado, chamadas
