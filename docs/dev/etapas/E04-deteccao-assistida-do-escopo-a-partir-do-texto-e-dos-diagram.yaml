@@ -7,7 +7,7 @@ estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:05'
-atualizada_em: '2026-12-14T10:34:05'
+atualizada_em: '2026-12-14T10:40:16'
 objetivo: Tirar do usuário a tarefa de classificar o projeto sozinho em três caixas
   e deixar de perder risco porque ninguém marcou uma delas. A ferramenta extrai os
   fatos do texto e do desenho, mostra de onde veio cada um e aponta quando os dois
@@ -129,7 +129,16 @@ tarefas:
   feita_por: ''
   verificacoes: []
 ultimo_id_tarefa: 9
-decisoes: []
+decisoes:
+- id: D01
+  texto: 'Provedor de IA: Claude pela nuvem contratada pelo banco (AWS Bedrock, Google
+    Vertex AI ou Azure), escolhido por configuração no .env; API direta da Anthropic
+    só como alternativa configurável'
+  motivo: 'escolha do dono: os dados de arquitetura ficam na região e sob o contrato
+    de nuvem que o banco já tem, o que facilita a aprovação de compliance; deixar
+    configurável evita amarrar o código a uma nuvem'
+  data: '2026-12-14T10:40:16'
+  quem: claude
 testes:
   arquivos: []
   execucoes: []
