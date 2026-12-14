@@ -3,11 +3,11 @@ titulo: Detecção assistida do escopo a partir do texto e dos diagramas
 resumo: Na criação do projeto, a ferramenta lê o escopo escrito e os diagramas anexados
   e sugere cash-in/out, fluxos de autenticação e pontos expostos, com evidência, para
   o usuário confirmar.
-estado: aguardando_aprovacao
+estado: aprovada
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:05'
-atualizada_em: '2026-12-14T11:03:37'
+atualizada_em: '2026-12-14T11:09:22'
 objetivo: Tirar do usuário a tarefa de classificar o projeto sozinho em três caixas
   e deixar de perder risco porque ninguém marcou uma delas. A ferramenta extrai os
   fatos do texto e do desenho, mostra de onde veio cada um e aponta quando os dois
@@ -163,6 +163,13 @@ decisoes:
   motivo: 10 MB cabe num documento; sem serviço novo de armazenamento; upload abandonado
     não acumula
   data: '2026-12-14T10:55:13'
+  quem: claude
+- id: D06
+  texto: 'Nuvem do banco: Amazon Bedrock (IA_PROVEDOR=bedrock, modelo anthropic.claude-opus-5-5,
+    cliente Mantle)'
+  motivo: 'informado pelo dono: o BMG usa Bedrock; falta configurar região e credenciais
+    AWS no backend/.env'
+  data: '2026-12-14T11:09:06'
   quem: claude
 testes:
   arquivos:
@@ -339,7 +346,11 @@ aprovacoes:
     em: '2026-12-14T10:34:05'
     comentario: ''
     retroativa: false
-  entrega: null
+  entrega:
+    por: usuario
+    em: '2026-12-14T11:09:22'
+    comentario: ''
+    retroativa: false
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []

@@ -1,0 +1,121 @@
+id: E06
+titulo: Medição de tokens e custo por análise com IA
+resumo: Medir os tokens e o custo de cada chamada à IA (detecção do escopo e, depois,
+  análise por agente) e mostrar o custo por análise, por projeto e por mês no painel
+  do admin, com teto de gasto mensal.
+estado: proposta
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T11:30:56'
+atualizada_em: '2026-12-14T11:30:56'
+objetivo: Saber com números reais quanto custa cada análise com IA antes de construir
+  a E05, para decidir modelo e esforço com base em dados e não em estimativa, e evitar
+  gasto fora do controle.
+escopo:
+  entra:
+  - registrar em cada chamada à IA os tokens de entrada, saída, leitura e escrita
+    de cache, o modelo, o provedor, o esforço e a duração
+  - gravar esse registro junto com a detecção e na trilha de auditoria; coleção própria
+    de uso da IA para os relatórios
+  - preço por milhão de tokens configurável no backend/.env (entrada, saída e cache),
+    em dólar, conforme o contrato do Bedrock; cotação do dólar opcional para mostrar
+    em reais
+  - custo calculado por chamada, por detecção ou análise, por projeto e por mês
+  - tela no painel do admin com custo por análise (média, mínimo, máximo), por projeto,
+    por usuário e total do mês, separado por modelo
+  - teto de gasto mensal opcional - atingido o teto, a IA é desligada até o mês virar
+    e a detecção segue só com as regras, com aviso na tela
+  - aviso ao admin quando o gasto do mês passar de 80% do teto
+  - testes automatizados com a IA simulada devolvendo uso de tokens
+  nao_entra:
+  - análise por agente (é a E05)
+  - integração com a fatura da AWS ou com o Cost Explorer
+  - limite de gasto por usuário (só o teto geral do mês)
+  - troca automática de modelo por custo
+criterios_aceite:
+- cada detecção com IA grava tokens de entrada e saída, modelo e custo calculado
+- o painel do admin mostra o custo médio por detecção e o total do mês, por modelo
+- mudar o preço no .env muda o custo calculado das próximas chamadas, sem alterar
+  o que já foi registrado
+- com o teto do mês atingido, a detecção roda só com as regras e a tela avisa; o projeto
+  continua podendo ser criado
+- usuário comum não acessa os relatórios de custo
+- suíte backend/tests passa inteira
+riscos:
+- o preço configurado pode divergir da fatura real da AWS (descontos, impostos, câmbio);
+  o relatório é estimativa a partir do preço informado
+- o teto vale para uma instância do backend se for controlado só em memória; por isso
+  o gasto do mês é somado no banco
+- preço errado no .env gera relatório errado; o painel mostra qual preço foi usado
+  em cada registro
+tarefas:
+- id: T1
+  texto: Capturar o uso de tokens e a duração de cada chamada na camada de IA
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Coleção de uso da IA, gravação junto com a detecção e na auditoria
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Preços no .env e cálculo de custo por chamada (com o preço usado gravado
+    no registro)
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Teto de gasto mensal com desligamento da IA e aviso de 80%
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Relatório de custo no backend (por análise, projeto, usuário, mês e modelo)
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Tela de custo no painel do admin
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Testes automatizados
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de:
+- E04
+externos: []
+bloqueio: null
+invariantes: []

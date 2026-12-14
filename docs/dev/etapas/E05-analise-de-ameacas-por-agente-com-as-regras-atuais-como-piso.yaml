@@ -7,7 +7,7 @@ estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:07'
-atualizada_em: '2026-12-14T10:34:29'
+atualizada_em: '2026-12-14T11:30:57'
 objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
   em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
   que as regras garantem e com revisão humana antes de valer.
@@ -122,6 +122,7 @@ reprovacoes: []
 aprovacoes_anteriores: []
 depende_de:
 - E04
+- E06
 externos:
 - X01
 bloqueio: null

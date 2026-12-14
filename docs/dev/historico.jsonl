@@ -139,3 +139,7 @@
 {"ts": "2026-12-14T10:59:24", "etapa": "E04", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T10:59:25", "etapa": "E04", "evento": "commit_registrado", "ator": "claude", "detalhe": "74cee28 docs: detecção do escopo por IA no README e registro da E04 no painel", "revisao": 1}
 {"ts": "2026-12-14T11:03:37", "etapa": "E04", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T11:09:07", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Nuvem do banco: Amazon Bedrock (IA_PROVEDOR=bedrock, modelo anthropic.claude-opus-5-5, cliente Mantle)", "revisao": 1}
+{"ts": "2026-12-14T11:09:22", "etapa": "E04", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T11:30:56", "etapa": "E06", "evento": "etapa_criada", "ator": "claude", "detalhe": "Medição de tokens e custo por análise com IA (proposta)", "revisao": 1}
+{"ts": "2026-12-14T11:30:57", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04', 'E06']; externos: ['X01']", "revisao": 1}
