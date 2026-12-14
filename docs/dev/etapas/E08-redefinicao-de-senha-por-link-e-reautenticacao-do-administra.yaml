@@ -1,0 +1,266 @@
+id: E08
+titulo: Redefinição de senha por link e reautenticação do administrador
+resumo: Redefinição de senha pelo administrador por link enviado ao e-mail do usuário
+  (o admin deixa de definir senha de terceiros) e reautenticação do admin, válida
+  por 5 minutos, antes de ações sensíveis.
+estado: aprovada
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T13:45:18'
+atualizada_em: '2026-12-14T14:30:15'
+objetivo: Tirar do administrador o conhecimento da senha de outras pessoas e limitar
+  o estrago de uma sessão de administrador sequestrada, exigindo a senha dele de novo
+  antes de alterar contas.
+escopo:
+  entra:
+  - o admin pede a redefinição e o sistema envia ao e-mail do usuário um link de uso
+    único, válido por 30 minutos; o admin não vê nem define a senha
+  - token do link aleatório (secrets), guardado só como hash; usar o link troca a
+    senha, invalida as sessões abertas e invalida links anteriores
+  - página pública de redefinição de senha que recebe o link, com a mesma política
+    de senha do sistema
+  - rota antiga de reset com senha definida pelo admin removida
+  - envio de e-mail configurável no .env - SMTP (produção) ou arquivo local (desenvolvimento,
+    sem enviar nada)
+  - reautenticação do admin - confirmar a própria senha libera ações sensíveis por
+    5 minutos naquela sessão
+  - ações sensíveis que exigem reautenticação - enviar link de redefinição, excluir
+    usuário, mudar papel, desativar ou reativar conta, criar usuário
+  - a tela pede a senha só quando a janela de 5 minutos expirou e repete a ação em
+    seguida
+  - auditoria de pedido de redefinição, redefinição concluída, link inválido ou expirado
+    e reautenticação (ok e falha)
+  - limites de tentativa na reautenticação e no uso do link
+  - testes automatizados
+  nao_entra:
+  - configuração do servidor de e-mail do banco em produção (bloqueio externo X02)
+  - recuperação de senha iniciada pelo próprio usuário na tela de login (esqueci minha
+    senha)
+  - reautenticação com 2FA (a confirmação é pela senha)
+criterios_aceite:
+- o admin não consegue mais definir a senha de outro usuário
+- o link redefine a senha uma única vez, expira em 30 minutos e encerra as sessões
+  abertas do usuário
+- link adulterado, usado ou expirado é recusado com mensagem genérica
+- ação sensível sem reautenticação recente responde 403 pedindo a senha; com a senha
+  confirmada há menos de 5 minutos, funciona
+- a reautenticação vale só para a sessão em que foi feita
+- suíte backend/tests passa inteira
+riscos:
+- sem o servidor de e-mail de produção (X02) o link não chega ao usuário; em desenvolvimento
+  ele fica num arquivo local
+- o e-mail cadastrado precisa estar correto; um e-mail errado manda o link a outra
+  pessoa
+- o link em e-mail pode ser interceptado; por isso uso único, validade curta e sessões
+  encerradas ao usar
+tarefas:
+- id: T1
+  texto: Envio de e-mail configurável (SMTP ou arquivo local)
+  feito: true
+  concluida_em: '2026-12-14T13:53:10'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Token de redefinição (geração, hash, validade, uso único) e rotas de pedir
+    e usar o link
+  feito: true
+  concluida_em: '2026-12-14T13:53:10'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Página pública de redefinição de senha
+  feito: true
+  concluida_em: '2026-12-14T13:55:02'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Reautenticação do admin com janela de 5 minutos por sessão
+  feito: true
+  concluida_em: '2026-12-14T13:53:11'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: Exigir reautenticação nas ações sensíveis do admin e ajustar o painel
+  feito: true
+  concluida_em: '2026-12-14T13:55:02'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T6
+  texto: Auditoria e limites de tentativa
+  feito: true
+  concluida_em: '2026-12-14T13:53:12'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T7
+  texto: Testes automatizados
+  feito: true
+  concluida_em: '2026-12-14T13:53:13'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes:
+- id: D01
+  texto: Token do link no fragmento da URL (#token=), guardado só como hash SHA-256,
+    consumido com find_one_and_delete
+  motivo: o fragmento não vai ao servidor nem aos logs de acesso; quem ler o banco
+    não usa o link; a remoção atômica impede uso duplo
+  data: '2026-12-14T13:53:14'
+  quem: claude
+- id: D02
+  texto: Reautenticação responde 428 (Precondition Required) com cabeçalho X-Reautenticacao,
+    guardada por jti da sessão com TTL de 5 minutos
+  motivo: não é acesso negado (não polui a trilha de 403) e vale só para a sessão
+    onde a senha foi confirmada
+  data: '2026-12-14T13:53:14'
+  quem: claude
+- id: D03
+  texto: Falha no envio do e-mail apaga o link criado e devolve 502 ao admin
+  motivo: nenhum link fica válido sem ter chegado ao usuário
+  data: '2026-12-14T13:53:15'
+  quem: claude
+testes:
+  arquivos:
+  - backend/tests/test_redefinicao_e_reautenticacao.py
+  - backend/tests/test_admin_e_auditoria.py
+  execucoes:
+  - quando: '2026-12-14T13:55:49'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_redefinicao_e_reautenticacao.py
+      backend/tests/test_admin_e_auditoria.py
+    resultado: passou
+    total: 20
+    passaram: 20
+    falharam: 0
+    duracao_s: 13.7
+    commit: 02246ac
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_redefinicao_e_reautenticacao.py
+    - backend/tests/test_admin_e_auditoria.py
+    observacao: 20 passed in 11.81s
+documentacao:
+  texto: "## O que mudou\n\nEsta etapa implementa duas decisões do dono a partir da\
+    \ revisão de segurança: a redefinição de senha passa a ser por link enviado ao\
+    \ e-mail (C2), e o admin confirma a própria senha antes de ações sensíveis, com\
+    \ a confirmação valendo por 5 minutos (C3).\n\n## Link de redefinição de senha\n\
+    \n- `POST /api/admin/users/{id}/reset-password` não aceita mais senha. Ele cria\
+    \ o link e o envia ao e-mail do usuário, sem nunca devolver o link ao admin. Conta\
+    \ desativada: 400.\n- `backend/protecao_conta.py` cuida do token:\n  - gerado\
+    \ com `secrets.token_urlsafe(32)` e guardado só como hash SHA-256 na coleção `senha_links`\
+    \ (TTL em `expira_em`);\n  - vale por 30 minutos, e criar um link novo apaga os\
+    \ anteriores;\n  - o link vai no fragmento: `APP_URL_PUBLICA/redefinir-senha#token=...`.\n\
+    - `POST /api/auth/redefinir-senha` é público e recebe `{token, new_password}`.\
+    \ Ele consome o link com `find_one_and_delete`, de forma atômica, então o mesmo\
+    \ link não troca a senha duas vezes.\n  - Troca a senha, incrementa o `token_version`\
+    \ (encerra as sessões abertas) e apaga os outros links do usuário.\n  - Link inválido,\
+    \ usado ou expirado recebe uma mensagem genérica, com limite de 10 falhas por\
+    \ IP em 15 minutos.\n  - Senha fora da política responde 422 e não gasta o link.\n\
+    - `backend/email_envio.py`:\n  - `EMAIL_MODO=arquivo` (padrão) grava o `.eml`\
+    \ em `EMAIL_PASTA`.\n  - `EMAIL_MODO=smtp` usa STARTTLS, SSL ou nenhuma segurança,\
+    \ com usuário e senha opcionais.\n  - Se o envio falhar, o link criado é apagado\
+    \ e o admin recebe 502: nenhum link fica valendo sem ter chegado ao usuário.\n\
+    - A página pública `/redefinir-senha` lê o token do fragmento e o tira da barra\
+    \ de endereço.\n\n## Reautenticação do admin\n\n- `POST /api/auth/reautenticar`\
+    \ recebe `{password}` e grava em `reautenticacoes` o `jti` da sessão, válido por\
+    \ 5 minutos (TTL em `ate`). Senha errada: 400, auditado, com limite de tentativas.\n\
+    - O que exige reautenticação:\n  - pela dependência `get_admin_reautenticado`:\
+    \ criar usuário, excluir e enviar link;\n  - por regra dentro da rota: `PUT /api/admin/users/{id}`\
+    \ quando muda o papel ou ativa/desativa a conta.\n- Sem reautenticação recente,\
+    \ a resposta é 428 com o cabeçalho `X-Reautenticacao: necessaria`, liberado no\
+    \ CORS. Por não ser um 403, não aparece como acesso negado na trilha.\n- Na tela,\
+    \ `useReautenticacao` (`frontend/src/components/ConfirmarSenha.jsx`) abre o diálogo\
+    \ \"Confirme sua senha\" quando recebe 428 e repete a ação depois da confirmação.\n\
+    \n## Auditoria\n\nEventos novos: `admin_link_redefinicao_enviado` (também na falha\
+    \ de envio), `senha_redefinida_por_link`, `link_redefinicao_invalido` e `reautenticacao`\
+    \ (sucesso e falha). Nem a senha nem o token vão para a trilha.\n\n## Produção\n\
+    \nO compose passa as variáveis `EMAIL_*` e `APP_URL_PUBLICA=https://<DOMAIN>`,\
+    \ com `EMAIL_MODO=smtp`. Falta o servidor SMTP do banco: bloqueio externo **X02**.\
+    \ Sem ele, pedir o link devolve erro ao admin.\n\n## Como testar à mão\n\n1. No\
+    \ painel do admin, clique na chave de um usuário e depois em \"Enviar link\".\
+    \ Na primeira vez, aparece \"Confirme sua senha\".\n2. Abra o `.eml` mais novo\
+    \ em `backend/emails_enviados/`, copie o link e abra no navegador. Crie a senha\
+    \ nova.\n3. Entre com a senha nova. Use o mesmo link de novo: ele é recusado.\n\
+    4. Dentro de 5 minutos, outras ações sensíveis não pedem a senha de novo. Depois\
+    \ disso, pedem.\n\n## Fora desta etapa\n\n- Recuperação de senha iniciada pelo\
+    \ próprio usuário na tela de login.\n- Reautenticação com código 2FA.\n- Configuração\
+    \ do SMTP do banco (X02).\n"
+  arquivos:
+  - backend/email_envio.py
+  - backend/protecao_conta.py
+  - backend/auth.py
+  - backend/auth_routes.py
+  - backend/admin_routes.py
+  - backend/rate_limit.py
+  - backend/server.py
+  - backend/.env.example
+  - deploy/docker-compose.yml
+  - deploy/.env.example
+  - .gitignore
+  - backend/tests/conftest.py
+  - backend/tests/test_redefinicao_e_reautenticacao.py
+  - backend/tests/test_admin_e_auditoria.py
+  - backend/tests/test_endurecimento.py
+  - backend/tests/test_limites.py
+  - frontend/src/components/ConfirmarSenha.jsx
+  - frontend/src/pages/RedefinirSenha.jsx
+  - frontend/src/pages/AdminPanel.jsx
+  - frontend/src/App.jsx
+  - README.md
+  readme:
+  - Redefinição de senha e confirmação de senha do admin
+commits:
+- hash: 2eb3b55
+  repo: modelagem
+  mensagem: 'feat(backend): redefinição de senha por link e reautenticação do admin
+    (E08)'
+  data: '2026-12-14T13:53:09'
+- hash: 02246ac
+  repo: modelagem
+  mensagem: 'feat(frontend): página de redefinição de senha e confirmação de senha
+    do admin (E08)'
+  data: '2026-12-14T13:55:01'
+- hash: 110666e
+  repo: modelagem
+  mensagem: 'docs: redefinição de senha e reautenticação no README e registro da E08
+    no painel'
+  data: '2026-12-14T13:55:55'
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-14T13:47:46'
+    comentario: ''
+    retroativa: false
+  entrega:
+    por: usuario
+    em: '2026-12-14T14:30:15'
+    comentario: ''
+    retroativa: false
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de:
+- E07
+externos: []
+bloqueio: null
+invariantes:
+- texto: O admin não vê nem define a senha de outro usuário; o link vai só para o
+    e-mail e só o hash fica no banco
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_link_chega_por_email_e_o_admin_nao_ve_nem_define_a_senha
+- texto: O link funciona uma única vez e encerra as sessões abertas do usuário
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_link_funciona_uma_vez_e_encerra_as_sessoes
+- texto: Link expirado, adulterado ou substituído por um novo é recusado
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_link_expirado_adulterado_ou_substituido_e_recusado
+- texto: Falha no envio do e-mail não deixa link válido
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_falha_no_envio_nao_deixa_link_valido
+- texto: Ação sensível do admin sem reautenticação recente responde 428 e não altera
+    nada
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_acao_sensivel_sem_reautenticacao_pede_a_senha
+- texto: Reautenticação vale 5 minutos e só na sessão em que foi feita
+  teste: backend/tests/test_redefinicao_e_reautenticacao.py::test_reautenticacao_vale_5_minutos_so_na_mesma_sessao

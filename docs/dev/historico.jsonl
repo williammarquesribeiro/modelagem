@@ -175,3 +175,59 @@
 {"ts": "2026-12-14T12:50:35", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "9d1ead9 docs: análise de ameaças com IA no README e registro da E05 no painel", "revisao": 1}
 {"ts": "2026-12-14T12:51:56", "etapa": "E05", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T12:52:57", "etapa": "E05", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:30:05", "etapa": "E07", "evento": "etapa_criada", "ator": "claude", "detalhe": "Endurecimento complementar de autenticação, administração e API (proposta)", "revisao": 1}
+{"ts": "2026-12-14T13:30:35", "etapa": "E07", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:31:36", "etapa": "E07", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:35:45", "etapa": "E07", "evento": "commit_registrado", "ator": "claude", "detalhe": "6069409 feat(backend): endurecimento complementar de autenticação, administração e API (E07)", "revisao": 1}
+{"ts": "2026-12-14T13:35:45", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Contratos separados de cadastro público e de criação pelo admin", "revisao": 1}
+{"ts": "2026-12-14T13:35:46", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Limites de uso na configuração do 2FA e no envio de diagramas", "revisao": 1}
+{"ts": "2026-12-14T13:35:47", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Testes de regressão de acesso sem sessão, objeto de outro usuário e injeção NoSQL", "revisao": 1}
+{"ts": "2026-12-14T13:37:37", "etapa": "E07", "evento": "commit_registrado", "ator": "claude", "detalhe": "a607ab2 feat(frontend): 2FA com código para desativar, paginação e acessos negados na auditoria (E07)", "revisao": 1}
+{"ts": "2026-12-14T13:37:38", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Desativar 2FA com código 2FA", "revisao": 1}
+{"ts": "2026-12-14T13:37:38", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Auditoria de acessos negados e filtro na tela", "revisao": 1}
+{"ts": "2026-12-14T13:37:39", "etapa": "E07", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Paginação das listagens de projetos e de usuários, com a tela", "revisao": 1}
+{"ts": "2026-12-14T13:37:39", "etapa": "E07", "evento": "decisao", "ator": "claude", "detalhe": "Listas paginadas continuam devolvendo array; o total vai no cabeçalho X-Total-Count; contagens do dashboard em /projects/resumo", "revisao": 1}
+{"ts": "2026-12-14T13:37:40", "etapa": "E07", "evento": "decisao", "ator": "claude", "detalhe": "Acessos negados registrados por middleware: todo 403 com quem tentou; 401 em rota protegida no máximo um por IP a cada 15 minutos, com a contagem do que ficou de fora", "revisao": 1}
+{"ts": "2026-12-14T13:37:40", "etapa": "E07", "evento": "decisao", "ator": "claude", "detalhe": "Desativar 2FA: mensagem única 'Senha ou código incorretos' e cada fator errado conta no seu próprio limite", "revisao": 1}
+{"ts": "2026-12-14T13:38:16", "etapa": "E07", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:38:17", "etapa": "E07", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_endurecimento.py, backend/tests/test_enumeracao_e_cadastro.py", "revisao": 1}
+{"ts": "2026-12-14T13:38:32", "etapa": "E07", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 17 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T13:38:32", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Toda rota de projeto, análise e diagrama responde 401 sem sessão", "revisao": 1}
+{"ts": "2026-12-14T13:38:33", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Objeto de outro usuário é negado em todas as rotas de projeto, análise e diagrama", "revisao": 1}
+{"ts": "2026-12-14T13:38:34", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Operador de consulta no corpo (injeção NoSQL) é recusado", "revisao": 1}
+{"ts": "2026-12-14T13:38:34", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Cadastro público não aceita papel nem campo extra", "revisao": 1}
+{"ts": "2026-12-14T13:38:35", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Desativar o 2FA sem código válido é recusado, mesmo com a senha certa", "revisao": 1}
+{"ts": "2026-12-14T13:38:36", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Acesso negado de usuário comum fica na trilha de auditoria", "revisao": 1}
+{"ts": "2026-12-14T13:38:36", "etapa": "E07", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:38:37", "etapa": "E07", "evento": "commit_registrado", "ator": "claude", "detalhe": "c794077 docs: controles de acesso e auditoria no README e registro da E07 no painel", "revisao": 1}
+{"ts": "2026-12-14T13:39:58", "etapa": "E07", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:40:09", "etapa": "E07", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:45:09", "etapa": "X02", "evento": "externo_criado", "ator": "claude", "detalhe": "Servidor de e-mail (SMTP) do banco para o sistema", "revisao": null}
+{"ts": "2026-12-14T13:45:18", "etapa": "E08", "evento": "etapa_criada", "ator": "claude", "detalhe": "Redefinição de senha por link e reautenticação do administrador (proposta)", "revisao": 1}
+{"ts": "2026-12-14T13:47:46", "etapa": "E08", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:48:43", "etapa": "E08", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:53:09", "etapa": "E08", "evento": "commit_registrado", "ator": "claude", "detalhe": "2eb3b55 feat(backend): redefinição de senha por link e reautenticação do admin (E08)", "revisao": 1}
+{"ts": "2026-12-14T13:53:10", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Envio de e-mail configurável (SMTP ou arquivo local)", "revisao": 1}
+{"ts": "2026-12-14T13:53:10", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Token de redefinição (geração, hash, validade, uso único) e rotas de pedir e usar o link", "revisao": 1}
+{"ts": "2026-12-14T13:53:11", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Reautenticação do admin com janela de 5 minutos por sessão", "revisao": 1}
+{"ts": "2026-12-14T13:53:12", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Auditoria e limites de tentativa", "revisao": 1}
+{"ts": "2026-12-14T13:53:13", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Testes automatizados", "revisao": 1}
+{"ts": "2026-12-14T13:53:14", "etapa": "E08", "evento": "decisao", "ator": "claude", "detalhe": "Token do link no fragmento da URL (#token=), guardado só como hash SHA-256, consumido com find_one_and_delete", "revisao": 1}
+{"ts": "2026-12-14T13:53:14", "etapa": "E08", "evento": "decisao", "ator": "claude", "detalhe": "Reautenticação responde 428 (Precondition Required) com cabeçalho X-Reautenticacao, guardada por jti da sessão com TTL de 5 minutos", "revisao": 1}
+{"ts": "2026-12-14T13:53:15", "etapa": "E08", "evento": "decisao", "ator": "claude", "detalhe": "Falha no envio do e-mail apaga o link criado e devolve 502 ao admin", "revisao": 1}
+{"ts": "2026-12-14T13:55:01", "etapa": "E08", "evento": "commit_registrado", "ator": "claude", "detalhe": "02246ac feat(frontend): página de redefinição de senha e confirmação de senha do admin (E08)", "revisao": 1}
+{"ts": "2026-12-14T13:55:02", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Página pública de redefinição de senha", "revisao": 1}
+{"ts": "2026-12-14T13:55:02", "etapa": "E08", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Exigir reautenticação nas ações sensíveis do admin e ajustar o painel", "revisao": 1}
+{"ts": "2026-12-14T13:55:35", "etapa": "E08", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:55:35", "etapa": "E08", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_redefinicao_e_reautenticacao.py, backend/tests/test_admin_e_auditoria.py", "revisao": 1}
+{"ts": "2026-12-14T13:55:49", "etapa": "E08", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 20 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T13:55:50", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "O admin não vê nem define a senha de outro usuário; o link vai só para o e-mail e só o hash fica no banco", "revisao": 1}
+{"ts": "2026-12-14T13:55:50", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "O link funciona uma única vez e encerra as sessões abertas do usuário", "revisao": 1}
+{"ts": "2026-12-14T13:55:51", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "Link expirado, adulterado ou substituído por um novo é recusado", "revisao": 1}
+{"ts": "2026-12-14T13:55:52", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "Falha no envio do e-mail não deixa link válido", "revisao": 1}
+{"ts": "2026-12-14T13:55:52", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "Ação sensível do admin sem reautenticação recente responde 428 e não altera nada", "revisao": 1}
+{"ts": "2026-12-14T13:55:53", "etapa": "E08", "evento": "invariante", "ator": "claude", "detalhe": "Reautenticação vale 5 minutos e só na sessão em que foi feita", "revisao": 1}
+{"ts": "2026-12-14T13:55:53", "etapa": "E08", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:55:55", "etapa": "E08", "evento": "commit_registrado", "ator": "claude", "detalhe": "110666e docs: redefinição de senha e reautenticação no README e registro da E08 no painel", "revisao": 1}
+{"ts": "2026-12-14T13:57:07", "etapa": "E08", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T14:30:15", "etapa": "E08", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}

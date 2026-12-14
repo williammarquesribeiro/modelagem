@@ -96,7 +96,32 @@ cd backend
 .venv/bin/python promover_admin.py email@exemplo.com     # Windows: .venv\Scripts\python promover_admin.py ...
 ```
 
-Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, resetar senha e excluir usuários.
+Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, enviar link de redefinição de senha e excluir usuários.
+
+## Redefinição de senha e confirmação de senha do admin
+
+- **Link por e-mail:** o admin não define a senha de ninguém. O botão da chave, na lista de usuários, envia ao e-mail do usuário um link para ele mesmo criar a senha nova (página `/redefinir-senha`).
+  - O link vale por 30 minutos e funciona uma única vez.
+  - Pedir um link novo invalida o anterior.
+  - Usar o link encerra as sessões abertas do usuário.
+  - O token vai no fragmento da URL (`#token=`) e, no banco, só o hash dele fica guardado.
+- **Envio do e-mail** (`backend/.env`):
+  - `EMAIL_MODO=arquivo` (padrão no desenvolvimento) não envia nada. Cada mensagem fica em `backend/emails_enviados/`, que está fora do git; abra o `.eml` para copiar o link.
+  - `EMAIL_MODO=smtp` envia pelo servidor configurado em `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORTA`, `EMAIL_SMTP_SEGURANCA` (`starttls`, `ssl` ou `nenhuma`), `EMAIL_SMTP_USUARIO`, `EMAIL_SMTP_SENHA` e `EMAIL_REMETENTE`.
+  - `APP_URL_PUBLICA` é o endereço usado para montar o link.
+  - Em produção, o compose usa SMTP. Falta o servidor de e-mail do banco (bloqueio externo X02 no painel de desenvolvimento).
+- **Confirmação de senha do admin:** criar usuário, excluir, mudar papel, desativar ou reativar conta e enviar o link pedem que o admin confirme a própria senha.
+  - A confirmação vale por 5 minutos, só na sessão em que foi feita.
+  - Sem ela, a API responde 428 com o cabeçalho `X-Reautenticacao: necessaria`, e a tela abre o pedido de senha e repete a ação.
+  - Trocar só o nome de um usuário não pede a senha.
+
+## Controles de acesso e auditoria
+
+- **Cadastro público:** quando ligado (`CADASTRO_PUBLICO=true`), aceita só nome, email e senha. Mandar papel (`role`) ou qualquer outro campo é recusado com 422. O papel só é escolhido pelo admin, em `POST /api/admin/users`.
+- **2FA:** desativar exige a senha **e** um código válido do autenticador. Configurar o 2FA tem limite de 10 vezes por conta por hora.
+- **Acessos negados:** toda resposta 403 da API vai para a trilha de auditoria como `acesso_negado`, com quem tentou e a rota. Respostas 401 em rotas protegidas viram `acesso_nao_autenticado`, no máximo um registro por IP a cada 15 minutos. A tela de auditoria tem o filtro **Só acessos negados**.
+- **Listagens paginadas:** `GET /api/projects` e `GET /api/admin/users` aceitam `limite` (padrão 50, máximo 100) e `pagina`. O total vem no cabeçalho `X-Total-Count`. As contagens do dashboard vêm de `GET /api/projects/resumo`.
+- **Limites de uso:** envio de diagramas, até 30 por usuário por hora. Detecção do escopo e análise têm limites próprios (ver as seções abaixo).
 
 ## Detecção do escopo por IA
 

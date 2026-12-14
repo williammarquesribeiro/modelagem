@@ -1,0 +1,233 @@
+id: E07
+titulo: Endurecimento complementar de autenticação, administração e API
+resumo: Endurecimento complementar de autenticação, administração e API, a partir
+  de uma revisão de segurança externa, mais testes de regressão que provam as proteções
+  de acesso.
+estado: aprovada
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T13:30:05'
+atualizada_em: '2026-12-14T13:40:09'
+objetivo: Fechar os pontos ainda abertos no código atual e deixar provado por teste
+  automatizado o que hoje só está garantido no código, preparando o reteste de segurança
+  no ambiente de produção.
+escopo:
+  entra:
+  - cadastro público com contrato próprio, sem campo de papel e recusando campos extras;
+    criação de usuário pelo admin com contrato separado
+  - desativar o 2FA exige código 2FA válido, além da senha
+  - trilha de auditoria registra acessos negados (403 em rotas de admin e em objetos
+    de outro usuário); 401 em rotas protegidas agregados por IP
+  - filtro dos acessos negados na tela de auditoria
+  - paginação (limite padrão 50, máximo 100) na listagem de projetos e na de usuários
+    do admin, com a tela ajustada
+  - limite de uso na configuração do 2FA e no envio de diagramas por usuário
+  - testes de regressão - todas as rotas de projeto, análise e diagrama sem sessão
+    (401) e com objeto de outro usuário (403/404); operadores de consulta no corpo
+    (injeção NoSQL) recusados
+  nao_entra:
+  - reset de senha pelo admin com senha temporária ou link por e-mail (aguarda decisão
+    do dono)
+  - reautenticação do admin em ações sensíveis (aguarda decisão do dono)
+  - reteste de segurança em produção (depende do servidor de produção no ar)
+criterios_aceite:
+- cadastro com campo de papel ou campo desconhecido responde 422
+- desativar o 2FA sem código válido é recusado, mesmo com a senha certa
+- acesso de usuário comum a rota de admin aparece na trilha de auditoria
+- listagens devolvem no máximo 100 itens por página e informam o total
+- o teste de rotas sem sessão cobre todas as rotas de projeto, análise e diagrama
+- suíte backend/tests passa inteira
+riscos:
+- a tela de projetos passa a paginar; usuários com muitos projetos navegam por páginas
+- registrar todo 401 pode inundar a trilha; por isso os 401 são agregados por IP e
+  janela de tempo
+tarefas:
+- id: T1
+  texto: Contratos separados de cadastro público e de criação pelo admin
+  feito: true
+  concluida_em: '2026-12-14T13:35:45'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Desativar 2FA com código 2FA
+  feito: true
+  concluida_em: '2026-12-14T13:37:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Auditoria de acessos negados e filtro na tela
+  feito: true
+  concluida_em: '2026-12-14T13:37:38'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Paginação das listagens de projetos e de usuários, com a tela
+  feito: true
+  concluida_em: '2026-12-14T13:37:39'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: Limites de uso na configuração do 2FA e no envio de diagramas
+  feito: true
+  concluida_em: '2026-12-14T13:35:46'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T6
+  texto: Testes de regressão de acesso sem sessão, objeto de outro usuário e injeção
+    NoSQL
+  feito: true
+  concluida_em: '2026-12-14T13:35:47'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 6
+decisoes:
+- id: D01
+  texto: Listas paginadas continuam devolvendo array; o total vai no cabeçalho X-Total-Count;
+    contagens do dashboard em /projects/resumo
+  motivo: não quebra quem já consome a API e mantém os números do dashboard certos
+    com a paginação
+  data: '2026-12-14T13:37:39'
+  quem: claude
+- id: D02
+  texto: 'Acessos negados registrados por middleware: todo 403 com quem tentou; 401
+    em rota protegida no máximo um por IP a cada 15 minutos, com a contagem do que
+    ficou de fora'
+  motivo: cobre todas as rotas sem tocar em cada uma e não inunda a trilha com 401
+    automatizados
+  data: '2026-12-14T13:37:40'
+  quem: claude
+- id: D03
+  texto: 'Desativar 2FA: mensagem única ''Senha ou código incorretos'' e cada fator
+    errado conta no seu próprio limite'
+  motivo: não revela qual fator falhou e mantém os limites de tentativa de senha e
+    de código
+  data: '2026-12-14T13:37:40'
+  quem: claude
+testes:
+  arquivos:
+  - backend/tests/test_endurecimento.py
+  - backend/tests/test_enumeracao_e_cadastro.py
+  execucoes:
+  - quando: '2026-12-14T13:38:32'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_endurecimento.py backend/tests/test_enumeracao_e_cadastro.py
+    resultado: passou
+    total: 17
+    passaram: 17
+    falharam: 0
+    duracao_s: 14.11
+    commit: a607ab2
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_endurecimento.py
+    - backend/tests/test_enumeracao_e_cadastro.py
+    observacao: 17 passed in 11.92s
+documentacao:
+  texto: "## O que mudou\n\nEndurecimento complementar a partir de uma revisão de\
+    \ segurança externa. Esta etapa traz as correções que não dependiam de decisão\
+    \ do dono, mais os testes que provam as proteções de acesso.\n\n1. **Cadastro\
+    \ público com contrato próprio.** `UserRegister` tem só email, senha e nome, com\
+    \ `extra=\"forbid\"`: papel ou campo desconhecido responde 422. O admin cria usuários\
+    \ com `AdminUserCreate`, o único contrato que aceita `role`.\n2. **Desativar o\
+    \ 2FA** exige a senha e um código TOTP válido (`DisableTwoFactor`).\n   - A mensagem\
+    \ de erro é sempre \"Senha ou código incorretos\", sem dizer qual fator falhou.\n\
+    \   - Cada fator errado conta no seu próprio limite de tentativas.\n   - A recusa\
+    \ vai para a auditoria (`2fa_desativacao_recusada`).\n3. **Acessos negados na\
+    \ trilha.** Um middleware (`trilha_de_acessos_negados`) chama `auditoria.registrar_acesso_negado`\
+    \ para toda resposta 401 ou 403 da API.\n   - **403:** grava `acesso_negado`,\
+    \ com quem tentou (`request.state.usuario`, preenchido na validação da sessão)\
+    \ e a rota.\n   - **401 em rota protegida:** grava `acesso_nao_autenticado`, no\
+    \ máximo um por IP a cada 15 minutos, com a contagem do que ficou de fora.\n \
+    \  - **401 esperados não são registrados:** login, verificação do 2FA, `/me`,\
+    \ logout e configuração.\n   - A tela de auditoria ganhou o filtro \"Só acessos\
+    \ negados\" (`so_acessos_negados=true`).\n4. **Paginação.** `GET /api/projects`\
+    \ (do mais novo para o mais antigo) e `GET /api/admin/users` (por email) aceitam\
+    \ `limite` (1 a 100, padrão 50) e `pagina`.\n   - O total vem no cabeçalho `X-Total-Count`,\
+    \ liberado no CORS.\n   - As contagens do dashboard vêm de `GET /api/projects/resumo`,\
+    \ calculadas no servidor.\n   - O dashboard mostra 20 projetos por página e o\
+    \ admin, 50 usuários.\n5. **Limites de uso:** `setup-2fa`, 10 por conta por hora;\
+    \ envio de diagramas, 30 por usuário por hora.\n6. **Testes de regressão** (`backend/tests/test_endurecimento.py`):\n\
+    \   - todas as rotas de projeto, análise e diagrama respondem 401 sem sessão;\n\
+    \   - todas as rotas de objeto respondem 403 para outro usuário;\n   - operadores\
+    \ de consulta no corpo da requisição (injeção NoSQL) são recusados com 422.\n\n\
+    Também entraram na tela de auditoria os nomes legíveis dos eventos da detecção\
+    \ do escopo e da análise (E04 e E05).\n\n## Fora desta etapa\n\n- Reset de senha\
+    \ pelo admin com senha temporária ou link por e-mail: aguarda decisão do dono.\n\
+    - Reautenticação do admin em ações sensíveis: aguarda decisão do dono.\n- Reteste\
+    \ de segurança no ambiente de produção.\n\n## Como testar à mão\n\n1. Perfil,\
+    \ com o 2FA ativo: \"Desabilitar 2FA\" pede a senha e o código. Teste com um código\
+    \ errado e veja a recusa.\n2. Como usuário comum, abra `http://localhost:8001/api/admin/stats`\
+    \ no navegador logado. Depois, como admin, marque \"Só acessos negados\" na auditoria\
+    \ e veja o registro.\n3. Com mais de 20 projetos, o dashboard mostra a paginação,\
+    \ e os números do topo continuam somando todos os projetos.\n"
+  arquivos:
+  - backend/auth.py
+  - backend/auth_routes.py
+  - backend/admin_routes.py
+  - backend/auditoria.py
+  - backend/rate_limit.py
+  - backend/server.py
+  - backend/tests/test_endurecimento.py
+  - backend/tests/test_enumeracao_e_cadastro.py
+  - frontend/src/components/Paginacao.jsx
+  - frontend/src/pages/Dashboard.jsx
+  - frontend/src/pages/AdminPanel.jsx
+  - frontend/src/pages/Profile.jsx
+  - frontend/src/contexts/AuthContext.jsx
+  - frontend/src/components/AuditTrail.jsx
+  - README.md
+  readme:
+  - Controles de acesso e auditoria
+commits:
+- hash: '6069409'
+  repo: modelagem
+  mensagem: 'feat(backend): endurecimento complementar de autenticação, administração
+    e API (E07)'
+  data: '2026-12-14T13:35:45'
+- hash: a607ab2
+  repo: modelagem
+  mensagem: 'feat(frontend): 2FA com código para desativar, paginação e acessos negados
+    na auditoria (E07)'
+  data: '2026-12-14T13:37:37'
+- hash: c794077
+  repo: modelagem
+  mensagem: 'docs: controles de acesso e auditoria no README e registro da E07 no
+    painel'
+  data: '2026-12-14T13:38:37'
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-14T13:30:35'
+    comentario: ''
+    retroativa: false
+  entrega:
+    por: usuario
+    em: '2026-12-14T13:40:09'
+    comentario: ''
+    retroativa: false
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes:
+- texto: Toda rota de projeto, análise e diagrama responde 401 sem sessão
+  teste: backend/tests/test_endurecimento.py::test_todas_as_rotas_protegidas_exigem_sessao
+- texto: Objeto de outro usuário é negado em todas as rotas de projeto, análise e
+    diagrama
+  teste: backend/tests/test_endurecimento.py::test_objeto_de_outro_usuario_e_negado_em_todas_as_rotas
+- texto: Operador de consulta no corpo (injeção NoSQL) é recusado
+  teste: backend/tests/test_endurecimento.py::test_operadores_de_consulta_no_corpo_sao_recusados
+- texto: Cadastro público não aceita papel nem campo extra
+  teste: backend/tests/test_enumeracao_e_cadastro.py::test_cadastro_publico_ligado_cria_conta_comum_com_email_minusculo
+- texto: Desativar o 2FA sem código válido é recusado, mesmo com a senha certa
+  teste: backend/tests/test_endurecimento.py::test_desativar_2fa_sem_codigo_valido_e_recusado_e_auditado
+- texto: Acesso negado de usuário comum fica na trilha de auditoria
+  teste: backend/tests/test_endurecimento.py::test_acesso_negado_de_usuario_comum_vai_para_a_trilha

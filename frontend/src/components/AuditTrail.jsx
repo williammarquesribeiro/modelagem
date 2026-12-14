@@ -29,6 +29,15 @@ const EVENTOS = {
   projeto_criado: 'Projeto criado',
   projeto_excluido: 'Projeto excluído',
   laudo_baixado: 'Laudo baixado',
+  diagrama_enviado: 'Diagrama enviado',
+  escopo_detectado: 'Escopo detectado (regras/IA)',
+  analise_gerada: 'Análise gerada (rascunho)',
+  analise_item_removido: 'Item removido da análise',
+  analise_editada: 'Análise editada',
+  analise_aprovada: 'Análise aprovada',
+  '2fa_desativacao_recusada': 'Desativação do 2FA recusada',
+  acesso_negado: 'Acesso negado (403)',
+  acesso_nao_autenticado: 'Acesso sem sessão (401)',
 };
 
 const MOTIVOS = {
@@ -52,6 +61,10 @@ const resumoDetalhes = (detalhes) => {
   if (detalhes.name) partes.push(`nome: ${detalhes.name}`);
   if (detalhes.is_active === false) partes.push('desativado');
   if (detalhes.is_active === true) partes.push('reativado');
+  if (detalhes.modo) partes.push(detalhes.modo === 'regras_e_agente' ? `regras e IA (${detalhes.modelo})` : 'só regras');
+  if (detalhes.tentativas_nao_registradas_na_janela_anterior) {
+    partes.push(`+${detalhes.tentativas_nao_registradas_na_janela_anterior} tentativa(s) do mesmo IP nos ${detalhes.janela_minutos} min anteriores`);
+  }
   return partes.join(' · ');
 };
 
@@ -60,6 +73,7 @@ const AuditTrail = () => {
   const [carregando, setCarregando] = useState(false);
   const [ator, setAtor] = useState('');
   const [soFalhas, setSoFalhas] = useState(false);
+  const [soNegados, setSoNegados] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -67,6 +81,7 @@ const AuditTrail = () => {
       const params = { limit: 200 };
       if (ator.trim()) params.ator = ator.trim();
       if (soFalhas) params.so_falhas = true;
+      if (soNegados) params.so_acessos_negados = true;
       const response = await axios.get(`${API}/admin/audit`, { params });
       setRegistros(response.data);
     } catch (error) {
@@ -74,12 +89,12 @@ const AuditTrail = () => {
     } finally {
       setCarregando(false);
     }
-  }, [ator, soFalhas]);
+  }, [ator, soFalhas, soNegados]);
 
   useEffect(() => {
     carregar();
-    // Recarrega só ao trocar o filtro de falhas; o filtro por email é aplicado no botão.
-  }, [soFalhas]);
+    // Recarrega só ao trocar os filtros de caixa; o filtro por email é aplicado no botão.
+  }, [soFalhas, soNegados]);
 
   return (
     <Card style={{ marginTop: '2rem' }} data-testid="audit-card">
@@ -88,7 +103,7 @@ const AuditTrail = () => {
           <ScrollText className="w-5 h-5" style={{ color: 'var(--bmg-primary)' }} />
           Auditoria
         </CardTitle>
-        <CardDescription>Logins, falhas, ações de administradores e laudos baixados (mais recentes primeiro).</CardDescription>
+        <CardDescription>Logins, falhas, acessos negados, ações de administradores, análises e laudos (mais recentes primeiro).</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -105,6 +120,10 @@ const AuditTrail = () => {
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
             <input type="checkbox" checked={soFalhas} onChange={(e) => setSoFalhas(e.target.checked)} data-testid="audit-only-failures" />
             Só falhas
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
+            <input type="checkbox" checked={soNegados} onChange={(e) => setSoNegados(e.target.checked)} data-testid="audit-only-denied" />
+            Só acessos negados
           </label>
           <Button type="submit" variant="outline" disabled={carregando} data-testid="audit-refresh-btn">
             <RefreshCw className={`w-4 h-4 mr-2 ${carregando ? 'animate-spin' : ''}`} />

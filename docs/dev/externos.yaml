@@ -8,3 +8,11 @@ externos:
   resolvido_em: '2026-12-14T10:46:13'
   resolvido_por: usuario
   comentario: ''
+- id: X02
+  titulo: Servidor de e-mail (SMTP) do banco para o sistema
+  descricao: Definir o servidor SMTP corporativo (host, porta, TLS, remetente e credencial
+    de serviço) para o envio dos links de redefinição de senha em produção.
+  resolvido: false
+  resolvido_em: null
+  resolvido_por: null
+  comentario: ''

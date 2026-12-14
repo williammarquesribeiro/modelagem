@@ -89,3 +89,6 @@ storage/verificacao/
 backend/.env
 frontend/.env
 .coverage
+
+# E-mails do modo arquivo (E08): contêm links de redefinição de senha
+backend/emails_enviados/

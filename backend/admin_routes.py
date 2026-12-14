@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Query, Request, status
+from fastapi import APIRouter, HTTPException, Depends, Query, Request, Response, status
 from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
@@ -11,10 +11,12 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserCreate, AdminUserUpdate, AdminPasswordReset, get_password_hash
+    AdminUserCreate, AdminUserUpdate, get_password_hash
 )
 from auth_routes import get_current_active_user
 from auditoria import registrar
+import email_envio
+import protecao_conta
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -32,14 +34,23 @@ async def get_current_admin(current_user: dict = Depends(get_current_active_user
         )
     return current_user["email"]
 
+async def get_admin_reautenticado(request: Request, admin_email: str = Depends(get_current_admin)):
+    """Admin que confirmou a senha nos últimos 5 minutos nesta sessão (E08). Sem isso: 428."""
+    await protecao_conta.exigir_reautenticacao(request)
+    return admin_email
+
 @admin_router.get("/users")
-async def list_users(admin_email: str = Depends(get_current_admin)):
-    """List all users (admin only)"""
-    users = await db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0}).to_list(1000)
+async def list_users(response: Response, admin_email: str = Depends(get_current_admin),
+                     limite: int = Query(50, ge=1, le=100), pagina: int = Query(1, ge=1, le=100_000)):
+    """Usuários, paginados por email (admin only). O total vem no cabeçalho X-Total-Count."""
+    response.headers["X-Total-Count"] = str(await db.users.count_documents({}))
+    response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
+    users = await (db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0})
+                   .sort("email", 1).skip((pagina - 1) * limite).limit(limite).to_list(limite))
     return users
 
 @admin_router.post("/users")
-async def create_user_admin(user_data: UserCreate, request: Request, admin_email: str = Depends(get_current_admin)):
+async def create_user_admin(user_data: AdminUserCreate, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
     """Create new user (admin only)"""
     # Check if user already exists
     existing_user = await db.users.find_one({"email": user_data.email})
@@ -91,6 +102,10 @@ async def update_user(user_id: str, body: AdminUserUpdate, request: Request, adm
         if body.is_active is False:
             raise HTTPException(status_code=400, detail="Você não pode desativar sua própria conta")
 
+    # Mudar papel, desativar ou reativar exige reautenticação recente (E08); trocar só o nome, não.
+    if body.role is not None or body.is_active is not None:
+        await protecao_conta.exigir_reautenticacao(request)
+
     # Prepare update
     update_data = {}
     if body.name is not None:
@@ -113,25 +128,29 @@ async def update_user(user_id: str, body: AdminUserUpdate, request: Request, adm
     return {"message": "Usuário atualizado com sucesso"}
 
 @admin_router.post("/users/{user_id}/reset-password")
-async def reset_user_password(user_id: str, body: AdminPasswordReset, request: Request, admin_email: str = Depends(get_current_admin)):
-    """Reset user password (admin only)"""
+async def reset_user_password(user_id: str, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
+    """Envia ao usuário um link de redefinição de senha (E08). O admin não vê nem define a senha de ninguém."""
     user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
-    # Update password
-    new_hash = get_password_hash(body.new_password)
-    await db.users.update_one(
-        {"id": user_id},
-        # Senha nova encerra as sessões abertas com a senha antiga.
-        {"$set": {"password_hash": new_hash}, "$inc": {"token_version": 1}}
-    )
-    
-    await registrar("admin_senha_resetada", request, ator=admin_email, alvo=user_doc["email"])
-    return {"message": "Senha resetada com sucesso"}
+    if not user_doc.get("is_active", True):
+        raise HTTPException(status_code=400, detail="Reative a conta antes de enviar o link de redefinição")
+
+    link = await protecao_conta.criar_link(user_id, admin_email)
+    try:
+        await email_envio.enviar(user_doc["email"], "Redefinição de senha - Sistema de Modelagem de Ameaças",
+                                 protecao_conta.texto_do_email(user_doc.get("name", ""), link))
+    except email_envio.EmailFalhou as e:
+        await protecao_conta.db.senha_links.delete_many({"user_id": user_id})
+        await registrar("admin_link_redefinicao_enviado", request, ator=admin_email, alvo=user_doc["email"],
+                        sucesso=False, detalhes={"erro": str(e)})
+        raise HTTPException(status_code=502, detail=f"O link não foi enviado: {e}. Tente de novo mais tarde.")
+
+    await registrar("admin_link_redefinicao_enviado", request, ator=admin_email, alvo=user_doc["email"])
+    return {"message": f"Link de redefinição enviado para {user_doc['email']}. Ele vale por 30 minutos."}
 
 @admin_router.delete("/users/{user_id}")
-async def delete_user(user_id: str, request: Request, admin_email: str = Depends(get_current_admin)):
+async def delete_user(user_id: str, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
     """Delete user (admin only)"""
     # Prevent admin from deleting themselves
     admin_doc = await db.users.find_one({"email": admin_email}, {"_id": 0})
@@ -157,6 +176,7 @@ async def list_audit(
     ator: Optional[str] = Query(None, max_length=254),
     evento: Optional[str] = Query(None, max_length=60),
     so_falhas: bool = False,
+    so_acessos_negados: bool = False,
 ):
     """Trilha de auditoria, do mais recente para o mais antigo (admin only)."""
     filtro = {}
@@ -164,6 +184,8 @@ async def list_audit(
         filtro["ator"] = ator.strip().lower()
     if evento:
         filtro["evento"] = evento
+    if so_acessos_negados:
+        filtro["evento"] = {"$in": ["acesso_negado", "acesso_nao_autenticado"]}
     if so_falhas:
         filtro["sucesso"] = False
     registros = await db.audit_log.find(filtro, {"_id": 0}).sort("quando", -1).to_list(limit)

@@ -37,6 +37,15 @@ services:
       COOKIE_SECURE: "true"
       CADASTRO_PUBLICO: ${CADASTRO_PUBLICO:-false}
       AUDITORIA_RETENCAO_DIAS: ${AUDITORIA_RETENCAO_DIAS:-365}
+      # Link de redefinição de senha (E08): enviado pelo SMTP do banco (bloqueio externo X02).
+      APP_URL_PUBLICA: https://${DOMAIN}
+      EMAIL_MODO: smtp
+      EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-}
+      EMAIL_SMTP_PORTA: ${EMAIL_SMTP_PORTA:-587}
+      EMAIL_SMTP_SEGURANCA: ${EMAIL_SMTP_SEGURANCA:-starttls}
+      EMAIL_SMTP_USUARIO: ${EMAIL_SMTP_USUARIO:-}
+      EMAIL_SMTP_SENHA: ${EMAIL_SMTP_SENHA:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
     depends_on: [mongo]
     networks: [interna]
 

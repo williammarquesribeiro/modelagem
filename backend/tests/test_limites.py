@@ -31,6 +31,7 @@ def test_limites_de_tamanho(servidor_isolado):
     admin = servidor_isolado.criar_usuario(role="admin")
     cli = Cliente(servidor_isolado)
     assert cli.login(admin["email"]).status == 200
+    assert cli.reautenticar().status == 200  # E08: criar usuário pede a senha do admin
 
     def criar_usuario(**campos):
         corpo = {"email": "limite@example.com", "password": SENHA_PADRAO, "name": "Nome", **campos}
