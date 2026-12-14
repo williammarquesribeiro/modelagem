@@ -29,6 +29,10 @@ const EVENTOS = {
   projeto_criado: 'Projeto criado',
   projeto_excluido: 'Projeto excluído',
   laudo_baixado: 'Laudo baixado',
+  diagrama_enviado: 'Diagrama enviado',
+  escopo_detectado: 'Escopo detectado (IA/regras)',
+  ia_teto_80: 'Gasto com IA passou de 80% do teto',
+  ia_teto_atingido: 'Teto de gasto com IA atingido',
 };
 
 const MOTIVOS = {

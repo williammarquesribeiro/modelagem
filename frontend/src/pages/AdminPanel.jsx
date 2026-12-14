@@ -12,6 +12,7 @@ import { ArrowLeft, Users, Shield, Plus, Edit, Trash2, Key, CheckCircle, XCircle
 import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
 import AuditTrail from '../components/AuditTrail';
+import CustoIA from '../components/CustoIA';
 
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
@@ -308,6 +309,9 @@ const AdminPanel = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Custo da IA (E06) */}
+        <CustoIA />
 
         {/* Trilha de auditoria */}
         <AuditTrail />

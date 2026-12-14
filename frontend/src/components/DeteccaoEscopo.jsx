@@ -138,6 +138,11 @@ const DeteccaoEscopo = ({ resultado, decisoes, onDecidir, desatualizada }) => {
 
       <div style={{ fontSize: '0.75rem', color: 'var(--bmg-text-secondary)' }}>
         Lido por: {ia.usada ? `regras locais e IA (${ia.modelo}, ${ia.versao_prompt})` : 'regras locais'}
+        {resultado.uso?.chamadas > 0 && (
+          ` · ${(resultado.uso.entrada + resultado.uso.cache_leitura + resultado.uso.cache_escrita).toLocaleString('pt-BR')} tokens de entrada, `
+          + `${resultado.uso.saida.toLocaleString('pt-BR')} de saída`
+          + (resultado.uso.custo_usd !== null ? ` (US$ ${resultado.uso.custo_usd.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })})` : '')
+        )}
         {pendentes.length > 0
           ? <span style={{ color: '#b45309', fontWeight: 600 }}> · Falta decidir {pendentes.length} item(ns)</span>
           : <span style={{ color: '#15803d', fontWeight: 600 }}> · Todos os itens decididos</span>}
