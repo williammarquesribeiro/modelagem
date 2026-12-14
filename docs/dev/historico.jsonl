@@ -230,3 +230,4 @@
 {"ts": "2026-12-14T13:55:53", "etapa": "E08", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T13:55:55", "etapa": "E08", "evento": "commit_registrado", "ator": "claude", "detalhe": "110666e docs: redefinição de senha e reautenticação no README e registro da E08 no painel", "revisao": 1}
 {"ts": "2026-12-14T13:57:07", "etapa": "E08", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T14:30:15", "etapa": "E08", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
