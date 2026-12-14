@@ -202,3 +202,5 @@
 {"ts": "2026-12-14T13:38:37", "etapa": "E07", "evento": "commit_registrado", "ator": "claude", "detalhe": "c794077 docs: controles de acesso e auditoria no README e registro da E07 no painel", "revisao": 1}
 {"ts": "2026-12-14T13:39:58", "etapa": "E07", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T13:40:09", "etapa": "E07", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:45:09", "etapa": "X02", "evento": "externo_criado", "ator": "claude", "detalhe": "Servidor de e-mail (SMTP) do banco para o sistema", "revisao": null}
+{"ts": "2026-12-14T13:45:18", "etapa": "E08", "evento": "etapa_criada", "ator": "claude", "detalhe": "Redefinição de senha por link e reautenticação do administrador (proposta)", "revisao": 1}

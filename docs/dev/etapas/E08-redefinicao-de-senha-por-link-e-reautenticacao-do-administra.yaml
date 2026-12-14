@@ -1,0 +1,126 @@
+id: E08
+titulo: Redefinição de senha por link e reautenticação do administrador
+resumo: Redefinição de senha pelo administrador por link enviado ao e-mail do usuário
+  (o admin deixa de definir senha de terceiros) e reautenticação do admin, válida
+  por 5 minutos, antes de ações sensíveis.
+estado: proposta
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T13:45:18'
+atualizada_em: '2026-12-14T13:45:18'
+objetivo: Tirar do administrador o conhecimento da senha de outras pessoas e limitar
+  o estrago de uma sessão de administrador sequestrada, exigindo a senha dele de novo
+  antes de alterar contas.
+escopo:
+  entra:
+  - o admin pede a redefinição e o sistema envia ao e-mail do usuário um link de uso
+    único, válido por 30 minutos; o admin não vê nem define a senha
+  - token do link aleatório (secrets), guardado só como hash; usar o link troca a
+    senha, invalida as sessões abertas e invalida links anteriores
+  - página pública de redefinição de senha que recebe o link, com a mesma política
+    de senha do sistema
+  - rota antiga de reset com senha definida pelo admin removida
+  - envio de e-mail configurável no .env - SMTP (produção) ou arquivo local (desenvolvimento,
+    sem enviar nada)
+  - reautenticação do admin - confirmar a própria senha libera ações sensíveis por
+    5 minutos naquela sessão
+  - ações sensíveis que exigem reautenticação - enviar link de redefinição, excluir
+    usuário, mudar papel, desativar ou reativar conta, criar usuário
+  - a tela pede a senha só quando a janela de 5 minutos expirou e repete a ação em
+    seguida
+  - auditoria de pedido de redefinição, redefinição concluída, link inválido ou expirado
+    e reautenticação (ok e falha)
+  - limites de tentativa na reautenticação e no uso do link
+  - testes automatizados
+  nao_entra:
+  - configuração do servidor de e-mail do banco em produção (bloqueio externo X02)
+  - recuperação de senha iniciada pelo próprio usuário na tela de login (esqueci minha
+    senha)
+  - reautenticação com 2FA (a confirmação é pela senha)
+criterios_aceite:
+- o admin não consegue mais definir a senha de outro usuário
+- o link redefine a senha uma única vez, expira em 30 minutos e encerra as sessões
+  abertas do usuário
+- link adulterado, usado ou expirado é recusado com mensagem genérica
+- ação sensível sem reautenticação recente responde 403 pedindo a senha; com a senha
+  confirmada há menos de 5 minutos, funciona
+- a reautenticação vale só para a sessão em que foi feita
+- suíte backend/tests passa inteira
+riscos:
+- sem o servidor de e-mail de produção (X02) o link não chega ao usuário; em desenvolvimento
+  ele fica num arquivo local
+- o e-mail cadastrado precisa estar correto; um e-mail errado manda o link a outra
+  pessoa
+- o link em e-mail pode ser interceptado; por isso uso único, validade curta e sessões
+  encerradas ao usar
+tarefas:
+- id: T1
+  texto: Envio de e-mail configurável (SMTP ou arquivo local)
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Token de redefinição (geração, hash, validade, uso único) e rotas de pedir
+    e usar o link
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Página pública de redefinição de senha
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Reautenticação do admin com janela de 5 minutos por sessão
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Exigir reautenticação nas ações sensíveis do admin e ajustar o painel
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Auditoria e limites de tentativa
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Testes automatizados
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de:
+- E07
+externos: []
+bloqueio: null
+invariantes: []
