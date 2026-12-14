@@ -147,3 +147,4 @@
 {"ts": "2026-12-14T12:19:55", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04']; externos: ['X01']", "revisao": 1}
 {"ts": "2026-12-14T12:19:56", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Medição de custo (E06) retirada do caminho da E05; no laboratório local o custo não é medido", "revisao": 1}
 {"ts": "2026-12-14T12:25:27", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Laboratório local usa o Claude pela API direta da Anthropic (IA_PROVEDOR=anthropic, claude-opus-5-5); provedor e modelo de produção no BMG serão definidos na ida para produção", "revisao": 1}
+{"ts": "2026-12-14T12:29:43", "etapa": "E06", "evento": "estado_cancelada", "ator": "usuario", "detalhe": "reavalicao", "revisao": 1}
