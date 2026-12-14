@@ -9,3 +9,7 @@ pyotp>=2.9.0
 qrcode[pil]>=8.0
 reportlab>=4.2.5
 python-multipart>=0.0.20
+anthropic>=2.20.0
+defusedxml>=0.7.1
+# Pillow vem com qrcode[pil]; é usado para reduzir imagens grandes de diagrama antes da IA.
+# Para IA_PROVEDOR=vertex instale também: anthropic[vertex]. Para bedrock: anthropic[bedrock].

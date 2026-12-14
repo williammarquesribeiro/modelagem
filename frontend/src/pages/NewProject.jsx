@@ -8,18 +8,31 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeft, Upload, FileText, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileText, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
+import DeteccaoEscopo, { refsObrigatorias } from '../components/DeteccaoEscopo';
 
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
+
+const linhas = (texto) => texto.split('\n').map((s) => s.trim()).filter((s) => s.length > 0);
+
+// Qual caixa do escopo cada tipo detectado marca quando o usuário confirma.
+const CAIXA_DO_TIPO = { cash_in: 'has_cash_flow', cash_out: 'has_cash_flow', autenticacao: 'has_auth_flow', exposicao: 'has_external_access' };
 
 const NewProject = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
-  
+  const [diagrama, setDiagrama] = useState(null);
+  const [enviandoDiagrama, setEnviandoDiagrama] = useState(false);
+  const [detectando, setDetectando] = useState(false);
+  const [deteccao, setDeteccao] = useState(null);
+  const [textoDetectado, setTextoDetectado] = useState('');
+  const [decisoes, setDecisoes] = useState({});
+  const [marcadasPelaDeteccao, setMarcadasPelaDeteccao] = useState({});
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -35,23 +48,35 @@ const NewProject = () => {
     data_types: ''
   });
 
+  const limparDeteccao = () => {
+    setDeteccao(null);
+    setDecisoes({});
+    setMarcadasPelaDeteccao({});
+  };
+
   const onDrop = async (acceptedFiles) => {
     if (acceptedFiles.length > 0) {
       const file = acceptedFiles[0];
-      setUploadedFile(file);
-      
-      // Upload to backend
-      const formData = new FormData();
-      formData.append('file', file);
-      
+      const envio = new FormData();
+      envio.append('file', file);
+      setEnviandoDiagrama(true);
       try {
-        await axios.post(`${API}/upload-diagram`, formData, {
+        const { data } = await axios.post(`${API}/diagrams`, envio, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
-        toast.success('Diagrama carregado com sucesso');
+        setUploadedFile(file);
+        setDiagrama(data);
+        if (deteccao) {
+          limparDeteccao();
+          toast.info('Diagrama trocado: rode a detecção de novo para incluí-lo.');
+        } else {
+          toast.success('Diagrama carregado com sucesso');
+        }
       } catch (error) {
         console.error('Error uploading file:', error);
-        toast.error('Erro ao carregar diagrama');
+        toast.error(mensagemDeErro(error, 'Erro ao carregar diagrama'));
+      } finally {
+        setEnviandoDiagrama(false);
       }
     }
   };
@@ -59,48 +84,101 @@ const NewProject = () => {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
-      'image/*': ['.png', '.jpg', '.jpeg', '.svg'],
-      'application/pdf': ['.pdf'],
-      'application/vnd.ms-powerpoint': ['.ppt'],
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx']
+      'image/png': ['.png'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/webp': ['.webp'],
+      'image/svg+xml': ['.svg'],
+      'application/pdf': ['.pdf']
     },
     maxFiles: 1
   });
 
+  const camposDeTexto = () => ({
+    description: formData.description,
+    scope_description: formData.scope.description,
+    data_flow_description: formData.data_flow_description,
+    architecture_components: linhas(formData.architecture_components),
+    integrations: linhas(formData.integrations),
+    data_types: linhas(formData.data_types),
+  });
+
+  const detectar = async () => {
+    setDetectando(true);
+    try {
+      const campos = camposDeTexto();
+      const { data } = await axios.post(`${API}/deteccao-escopo`, { ...campos, diagram_id: diagrama?.id || null });
+      // Caixas marcadas por uma detecção anterior voltam ao estado manual antes das novas decisões.
+      const escopo = { ...formData.scope };
+      Object.keys(marcadasPelaDeteccao).forEach((caixa) => { escopo[caixa] = false; });
+      setFormData({ ...formData, scope: escopo });
+      setDeteccao(data);
+      setTextoDetectado(JSON.stringify(campos));
+      setDecisoes({});
+      setMarcadasPelaDeteccao({});
+      toast.success('Detecção concluída: confirme ou descarte cada item.');
+    } catch (error) {
+      console.error('Error detecting scope:', error);
+      toast.error(mensagemDeErro(error, 'Erro ao detectar o escopo'));
+    } finally {
+      setDetectando(false);
+    }
+  };
+
+  const decidir = (ref, valor) => {
+    const novas = { ...decisoes, [ref]: valor };
+    setDecisoes(novas);
+    const caixa = CAIXA_DO_TIPO[ref];
+    if (!caixa) return;
+    const confirmadaPorOutro = Object.entries(novas).some(([r, v]) => CAIXA_DO_TIPO[r] === caixa && v === 'confirmado');
+    if (valor === 'confirmado' && !formData.scope[caixa]) {
+      setFormData({ ...formData, scope: { ...formData.scope, [caixa]: true } });
+      setMarcadasPelaDeteccao({ ...marcadasPelaDeteccao, [caixa]: true });
+    } else if (valor === 'descartado' && marcadasPelaDeteccao[caixa] && !confirmadaPorOutro) {
+      // Só desmarca o que a própria confirmação marcou; caixa marcada à mão fica como está.
+      setFormData({ ...formData, scope: { ...formData.scope, [caixa]: false } });
+      const resto = { ...marcadasPelaDeteccao };
+      delete resto[caixa];
+      setMarcadasPelaDeteccao(resto);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.name || !formData.description) {
       toast.error('Preencha nome e descrição do projeto');
       return;
     }
-    
+
+    if (deteccao) {
+      const faltando = refsObrigatorias(deteccao).filter((r) => !decisoes[r]);
+      if (faltando.length) {
+        toast.error(`Confirme ou descarte cada item detectado (faltam ${faltando.length}).`);
+        document.querySelector('[data-testid="deteccao-resultado"]')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+
     if (!formData.scope.has_cash_flow && !formData.scope.has_external_access && !formData.scope.has_auth_flow) {
       toast.error('Selecione pelo menos um critério de escopo');
       return;
     }
-    
+
     setLoading(true);
-    
+
     try {
-      // Prepare data
+      const campos = camposDeTexto();
       const projectData = {
         name: formData.name,
         description: formData.description,
         scope: formData.scope,
         data_flow_description: formData.data_flow_description,
-        architecture_components: formData.architecture_components
-          .split('\n')
-          .map(s => s.trim())
-          .filter(s => s.length > 0),
-        integrations: formData.integrations
-          .split('\n')
-          .map(s => s.trim())
-          .filter(s => s.length > 0),
-        data_types: formData.data_types
-          .split('\n')
-          .map(s => s.trim())
-          .filter(s => s.length > 0)
+        architecture_components: campos.architecture_components,
+        integrations: campos.integrations,
+        data_types: campos.data_types,
+        diagram_id: diagrama?.id || null,
+        deteccao_id: deteccao?.id || null,
+        decisoes: deteccao ? Object.entries(decisoes).map(([ref, decisao]) => ({ ref, decisao })) : [],
       };
       
       // Create project
@@ -182,9 +260,39 @@ const NewProject = () => {
             <Card data-testid="scope-card">
               <CardHeader>
                 <CardTitle>Escopo do Projeto *</CardTitle>
-                <CardDescription>Selecione os critérios aplicáveis</CardDescription>
+                <CardDescription>
+                  Selecione os critérios aplicáveis, ou deixe a ferramenta sugerir a partir do texto e do diagrama.
+                  Dica: preencha os detalhes técnicos e envie o diagrama (abaixo) antes de detectar.
+                </CardDescription>
               </CardHeader>
               <CardContent style={{ display: 'grid', gap: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={detectar}
+                    disabled={detectando || enviandoDiagrama || (!formData.description.trim() && !diagrama)}
+                    data-testid="detectar-escopo-btn"
+                  >
+                    {detectando
+                      ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analisando texto e diagrama...</>
+                      : <><Sparkles className="w-4 h-4 mr-2" />{deteccao ? 'Detectar de novo' : 'Detectar escopo automaticamente'}</>}
+                  </Button>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--bmg-text-secondary)' }}>
+                    Lê {diagrama ? `o texto e o diagrama "${diagrama.filename}"` : 'o texto (nenhum diagrama enviado)'}.
+                    Cada sugestão precisa da sua confirmação.
+                  </span>
+                </div>
+
+                {deteccao && (
+                  <DeteccaoEscopo
+                    resultado={deteccao}
+                    decisoes={decisoes}
+                    onDecidir={decidir}
+                    desatualizada={textoDetectado !== JSON.stringify(camposDeTexto())}
+                  />
+                )}
+
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem', border: '1px solid var(--bmg-border)', borderRadius: '8px' }}>
                   <Checkbox
                     id="cash_flow"
@@ -334,7 +442,9 @@ const NewProject = () => {
                 >
                   <input {...getInputProps()} />
                   <Upload className="w-12 h-12" style={{ margin: '0 auto 1rem', color: 'var(--bmg-primary)' }} />
-                  {uploadedFile ? (
+                  {enviandoDiagrama ? (
+                    <p style={{ fontWeight: '600' }}><Loader2 className="w-4 h-4 mr-2 animate-spin" style={{ display: 'inline' }} />Enviando...</p>
+                  ) : uploadedFile ? (
                     <div>
                       <FileText className="w-8 h-8" style={{ margin: '0 auto 0.5rem', color: 'var(--bmg-success)' }} />
                       <p style={{ fontWeight: '600', color: 'var(--bmg-text)' }}>{uploadedFile.name}</p>
@@ -343,7 +453,7 @@ const NewProject = () => {
                   ) : (
                     <div>
                       <p style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Arraste e solte ou clique para selecionar</p>
-                      <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>PNG, JPG, SVG, PDF, PPT ou PPTX</p>
+                      <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>PNG, JPG, WEBP, SVG ou PDF (até 10 MB)</p>
                     </div>
                   )}
                 </div>

@@ -102,3 +102,76 @@
 {"ts": "2026-12-14T01:34:43", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "c0a0677 docs(devpanel): resultado dos testes da E03 (34 automáticos e teste no navegador)", "revisao": 1}
 {"ts": "2026-12-14T01:34:44", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "e2f5112 fix(devpanel): verificação completa acha o yarn/corepack no Windows", "revisao": 1}
 {"ts": "2026-12-14T01:34:45", "etapa": "E03", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "34 testes automáticos e teste no navegador passaram; verificação completa do commit e2f5112 passou", "revisao": 1}
+{"ts": "2026-12-14T02:06:34", "etapa": "E03", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:30:33", "etapa": "X01", "evento": "externo_criado", "ator": "claude", "detalhe": "Provedor de IA autorizado para dados de arquitetura", "revisao": null}
+{"ts": "2026-12-14T10:31:06", "etapa": "E04", "evento": "etapa_criada", "ator": "claude", "detalhe": "Detecção assistida do escopo a partir do texto e dos diagramas (proposta)", "revisao": 1}
+{"ts": "2026-12-14T10:31:07", "etapa": "E05", "evento": "etapa_criada", "ator": "claude", "detalhe": "Análise de ameaças por agente com as regras atuais como piso (proposta)", "revisao": 1}
+{"ts": "2026-12-14T10:34:05", "etapa": "E04", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:34:29", "etapa": "E05", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:40:16", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Provedor de IA: Claude pela nuvem contratada pelo banco (AWS Bedrock, Google Vertex AI ou Azure), escolhido por configuração no .env; API direta da Anthropic só como alternativa configurável", "revisao": 1}
+{"ts": "2026-12-14T10:46:13", "etapa": "X01", "evento": "externo_resolvido", "ator": "usuario", "detalhe": "", "revisao": null}
+{"ts": "2026-12-14T10:46:34", "etapa": "E04", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:55:06", "etapa": "E04", "evento": "commit_registrado", "ator": "claude", "detalhe": "0138df3 feat(backend): detecção assistida do escopo a partir do texto e do diagrama (E04)", "revisao": 1}
+{"ts": "2026-12-14T10:55:07", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Guardar o diagrama ligado ao projeto, com controle de acesso por dono", "revisao": 1}
+{"ts": "2026-12-14T10:55:07", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Camada de acesso ao provedor de IA (cliente, chave em .env, tempo limite e modo sem IA)", "revisao": 1}
+{"ts": "2026-12-14T10:55:08", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Extração a partir do escopo escrito, com saída validada", "revisao": 1}
+{"ts": "2026-12-14T10:55:09", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Extração a partir do diagrama (imagem, PDF por página e SVG como texto)", "revisao": 1}
+{"ts": "2026-12-14T10:55:09", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Cruzamento das fontes, nível de confiança e divergências", "revisao": 1}
+{"ts": "2026-12-14T10:55:10", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Modelo de escopo detalhado (fluxos) e preenchimento das três caixas a partir dele", "revisao": 1}
+{"ts": "2026-12-14T10:55:11", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T8: Auditoria, registro de modelo e prompt, e proteção contra prompt injection", "revisao": 1}
+{"ts": "2026-12-14T10:55:12", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Regras locais por palavra-chave como piso da detecção; a IA só acrescenta", "revisao": 1}
+{"ts": "2026-12-14T10:55:12", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Item da IA vindo do texto só vale se citar um trecho literal do campo indicado", "revisao": 1}
+{"ts": "2026-12-14T10:55:13", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "PDF enviado direto ao modelo (bloco document); SVG lido como texto com defusedxml; imagem reduzida só se passar de 3,5 MB ou 2576 px", "revisao": 1}
+{"ts": "2026-12-14T10:55:13", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Diagrama guardado no MongoDB (coleção diagramas), com TTL de 24h enquanto não ligado a projeto", "revisao": 1}
+{"ts": "2026-12-14T10:57:13", "etapa": "E04", "evento": "commit_registrado", "ator": "claude", "detalhe": "a4e841c feat(frontend): tela de confirmação do escopo detectado e diagrama guardado (E04)", "revisao": 1}
+{"ts": "2026-12-14T10:57:13", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Tela de confirmação na criação do projeto", "revisao": 1}
+{"ts": "2026-12-14T10:57:14", "etapa": "E04", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T9: Testes automatizados", "revisao": 1}
+{"ts": "2026-12-14T10:57:19", "etapa": "E04", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:57:20", "etapa": "E04", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_deteccao_escopo.py, backend/tests/test_deteccao_unidade.py", "revisao": 1}
+{"ts": "2026-12-14T10:57:23", "etapa": "E04", "evento": "testes_rodados", "ator": "sistema", "detalhe": "falhou: 0 ok, 1 falhas", "revisao": 1}
+{"ts": "2026-12-14T10:58:19", "etapa": "E04", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 18 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T10:58:28", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Nenhum item detectado (sugestão ou divergência) é salvo no projeto sem a decisão do usuário", "revisao": 1}
+{"ts": "2026-12-14T10:58:29", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Instrução escondida no texto não apaga o que as regras locais encontraram", "revisao": 1}
+{"ts": "2026-12-14T10:58:30", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Item da IA com trecho que não existe no texto é descartado", "revisao": 1}
+{"ts": "2026-12-14T10:58:31", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Diagrama só é baixado ou ligado a projeto pelo dono (ou admin)", "revisao": 1}
+{"ts": "2026-12-14T10:58:32", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "Com a IA fora do ar, a detecção usa as regras e o projeto é criado com as caixas manuais", "revisao": 1}
+{"ts": "2026-12-14T10:58:32", "etapa": "E04", "evento": "invariante", "ator": "claude", "detalhe": "SVG com entidade externa (XXE) e arquivo com conteúdo diferente da extensão são recusados", "revisao": 1}
+{"ts": "2026-12-14T10:59:24", "etapa": "E04", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T10:59:25", "etapa": "E04", "evento": "commit_registrado", "ator": "claude", "detalhe": "74cee28 docs: detecção do escopo por IA no README e registro da E04 no painel", "revisao": 1}
+{"ts": "2026-12-14T11:03:37", "etapa": "E04", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T11:09:07", "etapa": "E04", "evento": "decisao", "ator": "claude", "detalhe": "Nuvem do banco: Amazon Bedrock (IA_PROVEDOR=bedrock, modelo anthropic.claude-opus-5-5, cliente Mantle)", "revisao": 1}
+{"ts": "2026-12-14T11:09:22", "etapa": "E04", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T11:30:56", "etapa": "E06", "evento": "etapa_criada", "ator": "claude", "detalhe": "Medição de tokens e custo por análise com IA (proposta)", "revisao": 1}
+{"ts": "2026-12-14T11:30:57", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04', 'E06']; externos: ['X01']", "revisao": 1}
+{"ts": "2026-12-14T11:53:58", "etapa": "E06", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:19:55", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04']; externos: ['X01']", "revisao": 1}
+{"ts": "2026-12-14T12:19:56", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Medição de custo (E06) retirada do caminho da E05; no laboratório local o custo não é medido", "revisao": 1}
+{"ts": "2026-12-14T12:25:27", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Laboratório local usa o Claude pela API direta da Anthropic (IA_PROVEDOR=anthropic, claude-opus-5-5); provedor e modelo de produção no BMG serão definidos na ida para produção", "revisao": 1}
+{"ts": "2026-12-14T12:29:43", "etapa": "E06", "evento": "estado_cancelada", "ator": "usuario", "detalhe": "reavalicao", "revisao": 1}
+{"ts": "2026-12-14T12:42:03", "etapa": "E05", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:48:03", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "f9bf6ec feat(backend): análise de ameaças por agente com as regras como piso (E05)", "revisao": 1}
+{"ts": "2026-12-14T12:48:04", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Catálogo local de IDs MITRE ATT&CK e OWASP para validação", "revisao": 1}
+{"ts": "2026-12-14T12:48:05", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Prompt e roteiro do agente (STRIDE por componente e fluxo, OWASP, MITRE, PASTA)", "revisao": 1}
+{"ts": "2026-12-14T12:48:05", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Junção com o motor de regras como piso e validação da saída", "revisao": 1}
+{"ts": "2026-12-14T12:48:06", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Registro de modelo, prompt e entradas; auditoria", "revisao": 1}
+{"ts": "2026-12-14T12:48:06", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: PDF com origem de cada item e aprovador", "revisao": 1}
+{"ts": "2026-12-14T12:48:07", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Agente implementado como fluxo guiado: uma chamada com resposta em esquema fechado, sem laço aberto de ferramentas", "revisao": 1}
+{"ts": "2026-12-14T12:48:07", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "IDs de OWASP e MITRE como lista fechada no esquema da resposta e conferidos de novo no backend contra catalogo.py (seleção de técnicas, extensível)", "revisao": 1}
+{"ts": "2026-12-14T12:48:08", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Piso por cobertura: categoria STRIDE, ID OWASP, tática MITRE, tipo de controle e framework do plano que o agente não cobriu entram das regras; risco geral = o maior entre agente e regras", "revisao": 1}
+{"ts": "2026-12-14T12:48:09", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Rascunho: o analista remove só itens do agente (os das regras são o piso) e edita resumo e recomendações; aprovada, a análise não muda; nova análise arquiva a anterior", "revisao": 1}
+{"ts": "2026-12-14T12:48:09", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Esforço da análise configurável (IA_ESFORCO_ANALISE, padrão high) e max_tokens 20000", "revisao": 1}
+{"ts": "2026-12-14T12:49:43", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "90aee4b feat(frontend): revisão e aprovação da análise com origem de cada item (E05)", "revisao": 1}
+{"ts": "2026-12-14T12:49:43", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Rascunho, revisão e aprovação da análise pelo analista", "revisao": 1}
+{"ts": "2026-12-14T12:49:44", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Testes automatizados", "revisao": 1}
+{"ts": "2026-12-14T12:50:21", "etapa": "E05", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:50:21", "etapa": "E05", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_analise_agente.py, backend/tests/test_analise_unidade.py", "revisao": 1}
+{"ts": "2026-12-14T12:50:30", "etapa": "E05", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 12 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T12:50:31", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Toda categoria STRIDE, risco OWASP e tática MITRE exigidos pelas regras aparecem na análise final", "revisao": 1}
+{"ts": "2026-12-14T12:50:32", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "ID de MITRE ou OWASP fora do catálogo não chega à análise nem ao PDF", "revisao": 1}
+{"ts": "2026-12-14T12:50:32", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Análise em rascunho não gera PDF; itens das regras não podem ser removidos; aprovada não muda", "revisao": 1}
+{"ts": "2026-12-14T12:50:33", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Instrução escondida não reduz o piso nem o risco calculado pelas regras", "revisao": 1}
+{"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Com a IA fora do ar, a análise sai só das regras e a tela avisa", "revisao": 1}
+{"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:50:35", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "9d1ead9 docs: análise de ameaças com IA no README e registro da E05 no painel", "revisao": 1}
+{"ts": "2026-12-14T12:51:56", "etapa": "E05", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:52:57", "etapa": "E05", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}

@@ -14,6 +14,23 @@ def e(value) -> str:
     """Escapa texto para o mini-HTML do ReportLab: o conteúdo vira texto, nunca marcação (tags, imagens, links)."""
     return escape("" if value is None else str(value))
 
+def _origem(item: dict) -> str:
+    """Marca de origem do item (E05). Análises anteriores à E05 não têm origem: sem marca."""
+    origem = item.get('origem')
+    if origem == 'agente':
+        return " <font color='#1D4ED8'>[Agente]</font>"
+    if origem == 'regras':
+        return " <font color='#4B5563'>[Regras]</font>"
+    return ""
+
+
+def _data(iso) -> str:
+    try:
+        return datetime.fromisoformat(iso).strftime('%d/%m/%Y %H:%M') + " (UTC)"
+    except (TypeError, ValueError):
+        return ""
+
+
 def generate_threat_report_pdf(project: dict) -> BytesIO:
     """Generate PDF report for threat analysis"""
     buffer = BytesIO()
@@ -78,6 +95,19 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
     story.append(Paragraph("Banco BMG", title_style))
     story.append(Paragraph("Relatório de Modelagem de Ameaças", heading1_style))
     story.append(Paragraph(f"Data: {datetime.now().strftime('%d/%m/%Y %H:%M')}", normal_style))
+    meta = project.get('analise_meta') or {}
+    if meta:
+        modo = ("regras e agente de IA" if meta.get('modo') == 'regras_e_agente' else "regras")
+        if meta.get('modelo'):
+            modo += f" (modelo {meta['modelo']}, prompt {meta.get('versao_prompt', '')})"
+        story.append(Paragraph(f"<b>Análise gerada por:</b> {e(modo)}, em {e(_data(meta.get('gerada_em')))}, "
+                               f"a pedido de {e(meta.get('gerada_por', ''))}", normal_style))
+        story.append(Paragraph(f"<b>Revisada e aprovada por:</b> {e(meta.get('aprovada_por', ''))}, "
+                               f"em {e(_data(meta.get('aprovada_em')))}"
+                               + (f". Itens da IA removidos na revisão: {meta.get('itens_removidos', 0)}"
+                                  if meta.get('itens_removidos') else ""), normal_style))
+        story.append(Paragraph("Cada item indica a origem: [Regras] vem do motor de regras (piso obrigatório); "
+                               "[Agente] foi proposto pela IA e mantido na revisão.", normal_style))
     story.append(Spacer(1, 0.5*cm))
     
     # Project Information
@@ -150,12 +180,17 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('threat_vectors'):
             story.append(Paragraph("4. VETORES DE AMEAÇA (STRIDE)", heading1_style))
             for threat in analysis['threat_vectors']:
-                story.append(Paragraph(f"<b>{e(threat['category'])}</b>", heading2_style))
+                story.append(Paragraph(f"<b>{e(threat['category'])}</b>{_origem(threat)}", heading2_style))
                 story.append(Paragraph(e(threat['description']), normal_style))
                 story.append(Paragraph(
                     f"<b>Probabilidade:</b> {e(threat['likelihood'])} | <b>Impacto:</b> {e(threat['impact'])}",
                     normal_style
                 ))
+                if threat.get('evidencia'):
+                    story.append(Paragraph(f"<b>Evidência:</b> {e(threat['evidencia'])}", normal_style))
+                if threat.get('owasp') or threat.get('mitre'):
+                    story.append(Paragraph("<b>Mapeamento:</b> " + e(", ".join(threat.get('owasp', []) + threat.get('mitre', []))),
+                                           normal_style))
                 story.append(Paragraph("<b>Componentes Afetados:</b>", normal_style))
                 for comp in threat.get('affected_components', []):
                     story.append(Paragraph(f"  • {e(comp)}", normal_style))
@@ -166,7 +201,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('owasp_risks'):
             story.append(Paragraph("5. RISCOS OWASP TOP 10", heading1_style))
             for risk in analysis['owasp_risks']:
-                story.append(Paragraph(f"<b>{e(risk['risk_name'])}</b> - {e(risk['severity'])}", heading2_style))
+                story.append(Paragraph(f"<b>{e(risk['risk_name'])}</b> - {e(risk['severity'])}{_origem(risk)}", heading2_style))
                 story.append(Paragraph(e(risk['description']), normal_style))
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
@@ -175,7 +210,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('mitre_tactics'):
             story.append(Paragraph("6. TÁTICAS MITRE ATT&amp;CK", heading1_style))
             for tactic in analysis['mitre_tactics']:
-                story.append(Paragraph(f"<b>{e(tactic['tactic'])}</b>", heading2_style))
+                story.append(Paragraph(f"<b>{e(tactic['tactic'])}</b>{_origem(tactic)}", heading2_style))
                 story.append(Paragraph(e(tactic['description']), normal_style))
                 story.append(Paragraph("<b>Técnicas:</b> " + e(", ".join(tactic.get('techniques', []))), normal_style))
                 story.append(Spacer(1, 0.3*cm))
@@ -197,7 +232,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('mitigation_controls'):
             story.append(Paragraph("8. CONTROLES MITIGADORES", heading1_style))
             for control in analysis['mitigation_controls']:
-                story.append(Paragraph(f"<b>{e(control['control_type'])}</b> - Prioridade: {e(control['priority'])}", heading2_style))
+                story.append(Paragraph(f"<b>{e(control['control_type'])}</b> - Prioridade: {e(control['priority'])}{_origem(control)}", heading2_style))
                 story.append(Paragraph(e(control['description']), normal_style))
                 story.append(Paragraph(f"<i>Implementação:</i> {e(control['implementation_notes'])}", normal_style))
                 story.append(Spacer(1, 0.3*cm))
@@ -214,7 +249,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
             if priority_actions:
                 story.append(Paragraph(f"<b>Prioridade {e(priority)}:</b>", heading2_style))
                 for action in priority_actions:
-                    story.append(Paragraph(f"<b>Ação:</b> {e(action['action'])}", normal_style))
+                    story.append(Paragraph(f"<b>Ação:</b> {e(action['action'])}{_origem(action)}", normal_style))
                     story.append(Paragraph(f"<b>Framework:</b> {e(action['framework'])} | <b>Timeline:</b> {e(action['timeline'])}", normal_style))
                     story.append(Paragraph(f"<b>Responsável:</b> {e(action['responsible'])}", normal_style))
                     story.append(Paragraph(f"<b>Critérios de Sucesso:</b> {e(action['success_criteria'])}", normal_style))

@@ -1,0 +1,10 @@
+externos:
+- id: X01
+  titulo: Provedor de IA autorizado para dados de arquitetura
+  descricao: Definir com a área de segurança/compliance do banco qual provedor e contrato
+    de IA podem receber descrições e diagramas de arquitetura (retenção, uso para
+    treino, região dos dados). Sem isso, nada de arquitetura sai da empresa.
+  resolvido: true
+  resolvido_em: '2026-12-14T10:46:13'
+  resolvido_por: usuario
+  comentario: ''

@@ -8,6 +8,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { ArrowLeft, Shield, AlertTriangle, PlayCircle, Loader2, ShieldAlert, Lock, Eye, Database, CheckCircle, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import PrintReport from '@/components/PrintReport';
+import RevisaoAnalise, { OrigemItem, criarRemoverItem } from '@/components/RevisaoAnalise';
+import { mensagemDeErro } from '../lib/erro';
 
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
@@ -43,18 +45,26 @@ const ProjectDetails = () => {
   };
 
   const handleAnalyze = async () => {
+    if (project?.analysis && !window.confirm(
+      project.analise_status === 'aprovada'
+        ? 'Gerar uma nova análise? A aprovada vai para o histórico e a nova nasce como rascunho.'
+        : 'Gerar uma nova análise? O rascunho atual será substituído.')) return;
     try {
       setAnalyzing(true);
       await axios.post(`${API}/projects/${id}/analyze`);
-      toast.success('Análise iniciada com sucesso');
+      toast.success('Análise gerada como rascunho: revise e aprove');
       await fetchProject();
     } catch (error) {
       console.error('Error starting analysis:', error);
-      toast.error('Erro ao iniciar análise');
+      toast.error(mensagemDeErro(error, 'Erro ao iniciar análise'));
+      await fetchProject();
     } finally {
       setAnalyzing(false);
     }
   };
+
+  const emRascunho = project?.analise_status === 'rascunho';
+  const removerItem = criarRemoverItem(id, () => fetchProject());
 
   const handlePrint = () => {
     window.print();
@@ -178,7 +188,7 @@ const ProjectDetails = () => {
               </div>
             </div>
             <div style={{ display: 'flex', gap: '1rem' }}>
-              {project.analysis && (
+              {project.analysis && !emRascunho && (
                 <>
                   <Button
                     onClick={handleDownloadPDF}
@@ -224,11 +234,13 @@ const ProjectDetails = () => {
                   </Button>
                 </>
               )}
-              {(project.status === 'pending' || project.status === 'failed') && (
+              {project.status !== 'analyzing' && (
                 <Button
                   onClick={handleAnalyze}
                   disabled={analyzing}
-                  style={{ background: 'var(--bmg-primary)' }}
+                  style={project.analysis ? { borderColor: 'white', color: 'white', background: 'transparent' } : { background: 'var(--bmg-primary)' }}
+                  variant={project.analysis ? 'outline' : 'default'}
+                  className="no-print"
                   data-testid="analyze-btn"
                 >
                   {analyzing ? (
@@ -239,7 +251,7 @@ const ProjectDetails = () => {
                   ) : (
                     <>
                       <PlayCircle className="w-5 h-5 mr-2" />
-                      Iniciar Análise
+                      {project.analysis ? 'Gerar nova análise' : 'Iniciar Análise'}
                     </>
                   )}
                 </Button>
@@ -265,6 +277,8 @@ const ProjectDetails = () => {
             )}
           </div>
         </div>
+
+        <RevisaoAnalise project={project} onAtualizar={fetchProject} />
 
         <Tabs defaultValue="overview" data-testid="project-tabs">
           <TabsList className="no-print" style={{ marginBottom: '1.5rem' }}>
@@ -403,7 +417,11 @@ const ProjectDetails = () => {
                               {getStrideIcon(threat.category)}
                             </div>
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>{threat.category}</div>
+                              <div style={{ fontWeight: '600', marginBottom: '0.25rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                {threat.category}
+                                {threat.elemento && <span style={{ fontWeight: 400, fontSize: '0.8rem', color: 'var(--bmg-text-secondary)' }}>em {threat.elemento}</span>}
+                                <OrigemItem item={threat} />
+                              </div>
                               <div style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>{threat.description}</div>
                             </div>
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -417,6 +435,21 @@ const ProjectDetails = () => {
                           </div>
                         </AccordionTrigger>
                         <AccordionContent style={{ padding: '1rem', background: '#F9FAFB' }}>
+                          {threat.evidencia && (
+                            <p style={{ marginBottom: '0.75rem' }}><strong>Evidência:</strong> <em>{threat.evidencia}</em></p>
+                          )}
+                          {(threat.owasp?.length > 0 || threat.mitre?.length > 0) && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.75rem' }}>
+                              {[...(threat.owasp || []), ...(threat.mitre || [])].map((m) => (
+                                <span key={m} style={{ padding: '0.2rem 0.6rem', background: '#F3F4F6', borderRadius: 12, fontSize: '0.8rem' }}>{m}</span>
+                              ))}
+                            </div>
+                          )}
+                          {threat.origem === 'agente' && emRascunho && (
+                            <div style={{ marginBottom: '0.75rem' }}>
+                              <OrigemItem item={threat} emRascunho onRemover={removerItem} /> <span style={{ fontSize: '0.8rem' }}>remover esta ameaça se não procede</span>
+                            </div>
+                          )}
                           <h5 style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Componentes Afetados:</h5>
                           <ul style={{ listStyle: 'disc', paddingLeft: '1.5rem' }}>
                             {threat.affected_components.map((comp, i) => (
@@ -450,7 +483,10 @@ const ProjectDetails = () => {
                         <div key={idx} style={{ padding: '1rem', border: `2px solid ${getRiskColor(risk.severity)}`, borderRadius: '8px', background: 'white' }} data-testid={`owasp-risk-${idx}`}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '0.5rem' }}>
                             <h4 style={{ fontWeight: '600' }}>{risk.risk_name}</h4>
-                            <span className={`risk-badge risk-${risk.severity.toLowerCase()}`}>{risk.severity}</span>
+                            <span style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                              <OrigemItem item={risk} emRascunho={emRascunho} onRemover={removerItem} />
+                              <span className={`risk-badge risk-${risk.severity.toLowerCase()}`}>{risk.severity}</span>
+                            </span>
                           </div>
                           <p style={{ color: 'var(--bmg-text-secondary)' }}>{risk.description}</p>
                         </div>
@@ -473,7 +509,10 @@ const ProjectDetails = () => {
                     <div style={{ display: 'grid', gap: '1rem' }}>
                       {project.analysis.mitre_tactics.map((tactic, idx) => (
                         <div key={idx} style={{ padding: '1rem', border: '1px solid var(--bmg-border)', borderRadius: '8px', background: 'white' }} data-testid={`mitre-tactic-${idx}`}>
-                          <h4 style={{ fontWeight: '600', marginBottom: '0.5rem', color: 'var(--bmg-primary)' }}>{tactic.tactic}</h4>
+                          <h4 style={{ fontWeight: '600', marginBottom: '0.5rem', color: 'var(--bmg-primary)', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            {tactic.tactic}
+                            <OrigemItem item={tactic} emRascunho={emRascunho} onRemover={removerItem} />
+                          </h4>
                           <p style={{ color: 'var(--bmg-text-secondary)', marginBottom: '0.75rem' }}>{tactic.description}</p>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                             {tactic.techniques.map((tech, i) => (
@@ -655,7 +694,8 @@ const ProjectDetails = () => {
                                     <h4 style={{ fontSize: '1rem', fontWeight: '600', color: 'var(--bmg-text)', flex: 1 }}>
                                       {action.action}
                                     </h4>
-                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                      <OrigemItem item={action} emRascunho={emRascunho} onRemover={removerItem} />
                                       <span style={{ padding: '0.25rem 0.75rem', background: '#DBEAFE', color: '#1E40AF', borderRadius: '12px', fontSize: '0.75rem', fontWeight: '600' }}>
                                         {action.framework}
                                       </span>
@@ -712,8 +752,11 @@ const ProjectDetails = () => {
                               <p style={{ fontSize: '0.875rem', color: 'var(--bmg-text-secondary)' }}>{control.description}</p>
                             </div>
                           </div>
-                          <span className={`risk-badge risk-${control.priority.toLowerCase()}`}>
-                            Prioridade: {control.priority}
+                          <span style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <OrigemItem item={control} emRascunho={emRascunho} onRemover={removerItem} />
+                            <span className={`risk-badge risk-${control.priority.toLowerCase()}`}>
+                              Prioridade: {control.priority}
+                            </span>
                           </span>
                         </div>
                         <div style={{ padding: '1rem', background: '#F9FAFB', borderRadius: '6px', borderLeft: '3px solid var(--bmg-primary)' }}>

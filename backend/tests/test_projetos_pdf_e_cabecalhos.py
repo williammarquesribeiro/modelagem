@@ -22,6 +22,7 @@ def test_pdf_com_marcacao_no_texto_gera_e_nome_de_arquivo_e_seguro(servidor):
     assert r.status == 200, r
     pid = r.json["id"]
     assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.call("POST", f"/projects/{pid}/analise/aprovar").status == 200  # E05: PDF só de análise aprovada
     pdf = cli.call("GET", f"/projects/{pid}/download-pdf")
     assert pdf.status == 200 and pdf.corpo[:4] == b"%PDF"
     assert pdf.headers.get("X-Injetado") is None
