@@ -1,0 +1,3 @@
+# Dependências para rodar os testes do backend (backend/tests). Precisa do MongoDB local.
+-r requirements.txt
+pytest==9.2.0
