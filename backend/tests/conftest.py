@@ -36,7 +36,7 @@ def _porta_livre() -> int:
 
 
 class Servidor:
-    def __init__(self, cadastro_publico: bool):
+    def __init__(self, cadastro_publico: bool, ambiente_extra: dict = None):
         self.db_name = f"threat_modeling_test_{uuid.uuid4().hex[:8]}"
         self.porta = _porta_livre()
         self.base = f"http://127.0.0.1:{self.porta}"
@@ -49,6 +49,9 @@ class Servidor:
             "COOKIE_SECURE": "false",
             "ENVIRONMENT": "development",
             "CADASTRO_PUBLICO": "true" if cadastro_publico else "false",
+            # Os testes nunca chamam um modelo de verdade, mesmo que o backend/.env tenha um provedor configurado.
+            "IA_PROVEDOR": "desligado",
+            **(ambiente_extra or {}),
         }
         # O load_dotenv do backend não sobrescreve variáveis já definidas: estas valem, não as do backend/.env.
         # Log num arquivo (não num pipe): um pipe que ninguém lê enche e trava o servidor.
@@ -127,6 +130,21 @@ class Cliente:
         except urllib.error.HTTPError as e:
             return Resposta(e.code, e.read(), e.headers)
 
+    def enviar_arquivo(self, path, nome, dados: bytes):
+        """POST multipart com um campo 'file', como o dropzone do frontend."""
+        fronteira = "----teste" + uuid.uuid4().hex
+        corpo = (f"--{fronteira}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{nome}\"\r\n"
+                 f"Content-Type: application/octet-stream\r\n\r\n").encode() + dados + f"\r\n--{fronteira}--\r\n".encode()
+        req = urllib.request.Request(self.api + path, data=corpo, method="POST")
+        req.add_header("Content-Type", f"multipart/form-data; boundary={fronteira}")
+        if self.xrw:
+            req.add_header("X-Requested-With", "XMLHttpRequest")
+        try:
+            with self.opener.open(req) as r:
+                return Resposta(r.status, r.read(), r.headers)
+        except urllib.error.HTTPError as e:
+            return Resposta(e.code, e.read(), e.headers)
+
     def login(self, email, senha=SENHA_PADRAO):
         return self.call("POST", "/auth/login", {"email": email, "password": senha})
 
@@ -166,6 +184,33 @@ def servidor_cadastro_aberto():
 def servidor_isolado():
     """Servidor só deste módulo: os testes de força bruta enchem o limite de tentativas por IP."""
     s = Servidor(cadastro_publico=False)
+    yield s
+    s.encerrar()
+
+
+class IASimulada:
+    """Respostas da IA simulada do backend: o servidor relê o arquivo a cada chamada."""
+
+    def __init__(self):
+        self.arquivo = Path(tempfile.mkdtemp(prefix="ia-simulada-")) / "respostas.json"
+        self.responder(texto="erro", diagrama="erro")
+
+    def responder(self, texto=None, diagrama=None):
+        """texto/diagrama: dict com a resposta no formato do esquema, ou "erro" para simular a IA fora do ar."""
+        self.arquivo.write_text(json.dumps({"texto": texto, "diagrama": diagrama}), encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def ia_simulada():
+    return IASimulada()
+
+
+@pytest.fixture(scope="module")
+def servidor_ia(ia_simulada):
+    """Servidor com a IA simulada: as respostas vêm do arquivo de ia_simulada, sem rede."""
+    s = Servidor(cadastro_publico=False, ambiente_extra={
+        "IA_PROVEDOR": "simulado", "IA_SIMULADO_ARQUIVO": str(ia_simulada.arquivo),
+    })
     yield s
     s.encerrar()
 
