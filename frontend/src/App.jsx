@@ -10,6 +10,7 @@ import ProjectDetails from './pages/ProjectDetails';
 import Profile from './pages/Profile';
 import AdminPanel from './pages/AdminPanel';
 import RedefinirSenha from './pages/RedefinirSenha';
+import AvisoSessao from './components/AvisoSessao';
 import '@/App.css';
 
 function App() {
@@ -48,6 +49,7 @@ function App() {
             } />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <AvisoSessao />
         </AuthProvider>
       </BrowserRouter>
       <Toaster position="top-right" />

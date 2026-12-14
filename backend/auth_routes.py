@@ -17,7 +17,7 @@ from auth import (
     RedefinirSenha,
     get_password_hash, verify_password, create_access_token, decode_access_token,
     generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
-    ACCESS_TOKEN_EXPIRE_MINUTES, SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
+    SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
 )
 from rate_limit import (
     client_ip, login_por_conta, login_por_ip, codigo_2fa_por_conta,
@@ -25,6 +25,7 @@ from rate_limit import (
 )
 from auditoria import registrar
 import protecao_conta
+import sessao
 
 # auto_error=False: a sessão pode vir do cookie (navegador) ou do cabeçalho Authorization (scripts e testes).
 bearer = HTTPBearer(auto_error=False)
@@ -46,6 +47,11 @@ METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
 # Assim também não dá para testar pelo cadastro quais emails já existem.
 CADASTRO_PUBLICO = os.environ.get("CADASTRO_PUBLICO", "false").strip().lower() == "true"
 
+# Administrador precisa do 2FA (E10): sem ele, a senha salva no navegador bastaria para entrar no painel de admin.
+# Admin sem 2FA ativo só usa as rotas abaixo, para ver os próprios dados e ativar o 2FA.
+ADMIN_2FA_OBRIGATORIO = os.environ.get("ADMIN_2FA_OBRIGATORIO", "true").strip().lower() != "false"
+ROTAS_ADMIN_SEM_2FA = {"/api/auth/me", "/api/auth/setup-2fa", "/api/auth/enable-2fa"}
+
 
 def _erro_login() -> HTTPException:
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=LOGIN_FALHOU)
@@ -55,6 +61,10 @@ def _erro_2fa() -> HTTPException:
     return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=CODIGO_2FA_FALHOU)
 
 
+def precisa_ativar_2fa(user_doc: dict) -> bool:
+    return ADMIN_2FA_OBRIGATORIO and user_doc.get("role") == "admin" and not user_doc.get("totp_enabled", False)
+
+
 def _dados_publicos(user_doc: dict) -> dict:
     return {
         "id": user_doc["id"],
@@ -62,16 +72,20 @@ def _dados_publicos(user_doc: dict) -> dict:
         "name": user_doc["name"],
         "role": user_doc.get("role", "user"),
         "totp_enabled": user_doc.get("totp_enabled", False),
+        "precisa_ativar_2fa": precisa_ativar_2fa(user_doc),
     }
 
 
-def _abrir_sessao(response: Response, user_doc: dict) -> None:
+async def _abrir_sessao(response: Response, user_doc: dict) -> None:
     """Emite o token de acesso e o grava num cookie HttpOnly (o JavaScript da página não o lê)."""
     token = create_access_token(data={"sub": user_doc["email"], "ver": user_doc.get("token_version", 0)})
+    payload = decode_access_token(token, expected_type="access")
+    await sessao.iniciar(payload["jti"], user_doc["email"], datetime.fromtimestamp(payload["exp"], tz=timezone.utc))
+    # Sem max_age/expires: é um cookie de sessão, que o navegador apaga ao ser fechado. O limite de
+    # 8 horas continua no próprio token (exp), conferido no servidor.
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         httponly=True,
         secure=COOKIE_SECURE,
         samesite="strict",
@@ -89,7 +103,8 @@ def _token_da_requisicao(request: Request, credentials: Optional[HTTPAuthorizati
 @auth_router.get("/config")
 async def config_publica():
     """O que a tela de login precisa saber antes de alguém entrar."""
-    return {"cadastro_publico": CADASTRO_PUBLICO}
+    return {"cadastro_publico": CADASTRO_PUBLICO,
+            "sessao_inatividade_minutos": int(sessao.INATIVIDADE.total_seconds() // 60)}
 
 @auth_router.post("/register")
 async def register(user_data: UserRegister, request: Request):
@@ -172,7 +187,7 @@ async def login(credentials: UserLogin, request: Request, response: Response):
             "message": "Digite o código do Google Authenticator"
         }
 
-    _abrir_sessao(response, user_doc)
+    await _abrir_sessao(response, user_doc)
     await registrar("login", request, ator=credentials.email)
     return {"requires_2fa": False, "user": _dados_publicos(user_doc)}
 
@@ -207,7 +222,7 @@ async def verify_2fa(verification: TwoFactorVerify, request: Request, response: 
         raise _erro_2fa()
     codigo_2fa_por_conta.reset(account_key)
 
-    _abrir_sessao(response, user_doc)
+    await _abrir_sessao(response, user_doc)
     await registrar("login", request, ator=verification.email, detalhes={"com_2fa": True})
     return {"user": _dados_publicos(user_doc)}
 
@@ -244,6 +259,28 @@ async def get_current_active_user(
 
     # Quem fez a requisição: a trilha de auditoria usa isto para registrar acessos negados (403) depois.
     request.state.usuario = user_doc["email"]
+
+    # Inatividade (E10): passou do prazo sem usar o sistema, a sessão acaba aqui.
+    if payload.get("jti"):
+        expira_em = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+        restante = await sessao.conferir_e_renovar(payload["jti"], user_email, expira_em)
+        if restante is None:
+            await db.revoked_tokens.update_one(
+                {"jti": payload["jti"]}, {"$set": {"jti": payload["jti"], "expires_at": expira_em}}, upsert=True)
+            await sessao.encerrar(payload["jti"])
+            await registrar("sessao_expirada_inatividade", request, ator=user_email,
+                            detalhes={"minutos": int(sessao.INATIVIDADE.total_seconds() // 60)})
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                                detail="Sessão expirada por inatividade. Entre novamente.")
+        # O middleware põe isto no cabeçalho X-Sessao-Restante: a tela avisa antes de expirar.
+        request.state.sessao_restante = restante
+
+    # Admin sem 2FA (E10): só pode ver os próprios dados e ativar o 2FA.
+    if precisa_ativar_2fa(user_doc) and request.url.path not in ROTAS_ADMIN_SEM_2FA:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Administrador precisa ativar o 2FA antes de usar o sistema. Configure no seu perfil.",
+                            headers={"X-2FA": "obrigatorio"})
+
     # Identifica esta sessão: a reautenticação do admin (E08) vale só para ela.
     request.state.jti = payload.get("jti")
     return user_doc
@@ -268,6 +305,7 @@ async def logout(
         if payload:
             await registrar("logout", request, ator=payload.get("sub"))
         if payload and payload.get("jti"):
+            await sessao.encerrar(payload["jti"])
             expira = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
             await db.revoked_tokens.update_one(
                 {"jti": payload["jti"]},
@@ -456,7 +494,7 @@ async def change_password(
     )
     # Encerra as outras sessões (token_version mudou) e mantém esta, com um token novo.
     atualizado = await db.users.find_one({"email": user_email}, {"_id": 0})
-    _abrir_sessao(response, atualizado)
+    await _abrir_sessao(response, atualizado)
     await registrar("senha_alterada", request, ator=user_email, alvo=user_email)
     return {"message": "Senha alterada. As outras sessões abertas foram encerradas."}
 
@@ -469,4 +507,5 @@ async def get_me(user_email: str = Depends(get_current_user_email)):
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
 
+    user_doc["precisa_ativar_2fa"] = precisa_ativar_2fa(user_doc)
     return user_doc

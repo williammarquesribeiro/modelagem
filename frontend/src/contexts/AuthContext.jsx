@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext(null);
@@ -22,11 +22,28 @@ try {
 // Rotas de /auth em que 401 é resposta normal (senha ou código errado), não sessão expirada.
 const AUTH_SEM_SESSAO = ['/auth/login', '/auth/verify-2fa', '/auth/register', '/auth/logout'];
 
+// E10: as abas abertas do sistema conversam por este canal. Sair (ou a sessão expirar) numa aba
+// leva todas para o login; entrar numa aba atualiza as outras.
+const CANAL_SESSAO = 'modelagem-sessao';
+const abrirCanal = () => {
+  try {
+    return typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CANAL_SESSAO) : null;
+  } catch (e) {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   // null enquanto carrega; depois true/false conforme o backend (CADASTRO_PUBLICO).
   const [cadastroPublico, setCadastroPublico] = useState(null);
+  // E10: quando a sessão expira por inatividade (instante em ms, vindo do cabeçalho X-Sessao-Restante).
+  const [sessaoExpiraEm, setSessaoExpiraEm] = useState(null);
+  const [inatividadeMinutos, setInatividadeMinutos] = useState(30);
+  // Por que a última sessão terminou ('inatividade' ou null): a tela de login explica.
+  const [motivoSaida, setMotivoSaida] = useState(null);
+  const canal = useRef(null);
 
   const loadUser = useCallback(async () => {
     try {
@@ -42,24 +59,96 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     loadUser();
     axios.get(`${API}/auth/config`)
-      .then((response) => setCadastroPublico(!!response.data.cadastro_publico))
+      .then((response) => {
+        setCadastroPublico(!!response.data.cadastro_publico);
+        if (response.data.sessao_inatividade_minutos) setInatividadeMinutos(response.data.sessao_inatividade_minutos);
+      })
       .catch(() => setCadastroPublico(false));
   }, [loadUser]);
+
+  // Mensagens das outras abas.
+  useEffect(() => {
+    const c = abrirCanal();
+    canal.current = c;
+    if (!c) return undefined;
+    c.onmessage = (evento) => {
+      const tipo = evento.data?.tipo;
+      if (tipo === 'saiu') {
+        if (evento.data.motivo) setMotivoSaida(evento.data.motivo);
+        setSessaoExpiraEm(null);
+        setUser(null);
+      } else if (tipo === 'entrou') {
+        loadUser();
+      } else if (tipo === 'atividade' && evento.data.expiraEm) {
+        setSessaoExpiraEm((atual) => Math.max(atual || 0, evento.data.expiraEm));
+      }
+    };
+    return () => {
+      c.close();
+      canal.current = null;
+    };
+  }, [loadUser]);
+
+  const avisarAbas = (mensagem) => {
+    try {
+      canal.current?.postMessage(mensagem);
+    } catch (e) {
+      // Canal fechado: as outras abas descobrem na próxima chamada ao servidor.
+    }
+  };
 
   // Sessão expirada ou encerrada no servidor (logout em outra aba, senha resetada pelo admin):
   // limpa o usuário e a tela protegida volta para o login.
   useEffect(() => {
     const id = axios.interceptors.response.use(
-      (response) => response,
+      (response) => {
+        // Toda resposta com sessão diz quanto falta para expirar por inatividade.
+        const restante = response.headers?.['x-sessao-restante'];
+        if (restante !== undefined && restante !== null && restante !== '') {
+          const expiraEm = Date.now() + Number(restante) * 1000;
+          setSessaoExpiraEm(expiraEm);
+          // As outras abas usam a mesma sessão: o uso aqui também adia o aviso lá.
+          try {
+            canal.current?.postMessage({ tipo: 'atividade', expiraEm });
+          } catch (e) {
+            // Canal fechado: sem problema, cada aba confere o prazo na próxima chamada.
+          }
+        }
+        return response;
+      },
       (error) => {
         const url = error.config?.url || '';
-        if (error.response?.status === 401 && !AUTH_SEM_SESSAO.some((rota) => url.includes(rota))) {
+        const status = error.response?.status;
+        if (status === 401 && !AUTH_SEM_SESSAO.some((rota) => url.includes(rota))) {
+          const detalhe = String(error.response?.data?.detail || '');
+          if (detalhe.includes('inatividade')) setMotivoSaida('inatividade');
+          setSessaoExpiraEm(null);
           setUser(null);
+        } else if (status === 403 && error.response?.headers?.['x-2fa'] === 'obrigatorio') {
+          // Admin sem 2FA (por exemplo, promovido agora): recarrega o usuário e a tela leva ao perfil.
+          loadUser();
         }
         return Promise.reject(error);
       }
     );
     return () => axios.interceptors.response.eject(id);
+  }, []);
+
+  // Uma chamada enviada já conta como uso no servidor, mas a resposta pode demorar (a análise leva minutos).
+  // Enquanto ela não volta, o aviso é adiado como se o prazo tivesse recomeçado, com um minuto de folga
+  // (o servidor renova a atividade no máximo uma vez por minuto).
+  const inatividadeRef = useRef(inatividadeMinutos);
+  inatividadeRef.current = inatividadeMinutos;
+  useEffect(() => {
+    const id = axios.interceptors.request.use((config) => {
+      const url = config.url || '';
+      if (!AUTH_SEM_SESSAO.some((rota) => url.includes(rota)) && !url.includes('/auth/config')) {
+        const previsto = Date.now() + (inatividadeRef.current * 60 - 60) * 1000;
+        setSessaoExpiraEm((atual) => (atual ? Math.max(atual, previsto) : atual));
+      }
+      return config;
+    });
+    return () => axios.interceptors.request.eject(id);
   }, []);
 
   const login = async (email, password) => {
@@ -70,12 +159,16 @@ export const AuthProvider = ({ children }) => {
   const verify2FA = async (email, token, tempToken) => {
     const response = await axios.post(`${API}/auth/verify-2fa`, { email, token, temp_token: tempToken });
     setUser(response.data.user);
+    setMotivoSaida(null);
+    avisarAbas({ tipo: 'entrou' });
     return response.data.user;
   };
 
   // Login sem 2FA: o backend já gravou o cookie; só falta guardar os dados do usuário.
   const completeLogin = (userData) => {
     setUser(userData);
+    setMotivoSaida(null);
+    avisarAbas({ tipo: 'entrou' });
   };
 
   const register = async (name, email, password) => {
@@ -83,15 +176,24 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  // Encerra a sessão no servidor (o token deixa de valer) e limpa a tela.
-  const logout = async () => {
+  // Encerra a sessão no servidor (o token deixa de valer), limpa a tela e leva as outras abas ao login.
+  // motivo: 'inatividade' quando o aviso de expiração chegou ao fim sem resposta.
+  const logout = async (motivo = null) => {
     try {
       await axios.post(`${API}/auth/logout`);
     } catch (error) {
       // Mesmo sem resposta do servidor, a tela sai da conta.
     } finally {
+      setMotivoSaida(motivo);
+      setSessaoExpiraEm(null);
       setUser(null);
+      avisarAbas({ tipo: 'saiu', motivo });
     }
+  };
+
+  // "Continuar conectado": qualquer chamada com a sessão renova a atividade no servidor.
+  const renovarSessao = async () => {
+    await loadUser();
   };
 
   const setup2FA = async () => {
@@ -133,6 +235,10 @@ export const AuthProvider = ({ children }) => {
     disable2FA,
     changePassword,
     cadastroPublico,
+    sessaoExpiraEm,
+    inatividadeMinutos,
+    motivoSaida,
+    renovarSessao,
     isAuthenticated: !!user
   };
 

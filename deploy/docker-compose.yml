@@ -36,6 +36,9 @@ services:
       ENVIRONMENT: production
       COOKIE_SECURE: "true"
       CADASTRO_PUBLICO: ${CADASTRO_PUBLICO:-false}
+      SESSAO_INATIVIDADE_MINUTOS: ${SESSAO_INATIVIDADE_MINUTOS:-30}
+      # Administrador sem 2FA não usa o sistema até ativá-lo (E10). Fixo em produção.
+      ADMIN_2FA_OBRIGATORIO: "true"
       AUDITORIA_RETENCAO_DIAS: ${AUDITORIA_RETENCAO_DIAS:-365}
       # Link de redefinição de senha (E08): enviado pelo SMTP do banco (bloqueio externo X02).
       APP_URL_PUBLICA: https://${DOMAIN}

@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import bcrypt
+import pyotp
 import pytest
 from pymongo import MongoClient
 
@@ -39,6 +40,8 @@ class Servidor:
     def __init__(self, cadastro_publico: bool, ambiente_extra: dict = None):
         self.db_name = f"threat_modeling_test_{uuid.uuid4().hex[:8]}"
         self.email_pasta = Path(tempfile.mkdtemp(prefix="emails-teste-"))
+        # Segredo do autenticador de cada conta com 2FA: Cliente.login usa para completar o segundo passo.
+        self.segredos_totp = {}
         self.porta = _porta_livre()
         self.base = f"http://127.0.0.1:{self.porta}"
         env = {
@@ -81,9 +84,12 @@ class Servidor:
                 time.sleep(0.2)
         raise RuntimeError("backend de teste não respondeu a tempo")
 
-    def criar_usuario(self, role="user", senha=SENHA_PADRAO, email=None, ativo=True, rounds=4) -> dict:
-        """rounds=4 deixa os testes rápidos; o teste de tempo de resposta usa o custo real (12)."""
+    def criar_usuario(self, role="user", senha=SENHA_PADRAO, email=None, ativo=True, rounds=4, com_2fa=None) -> dict:
+        """rounds=4 deixa os testes rápidos; o teste de tempo de resposta usa o custo real (12).
+        Admin nasce com 2FA ativo (obrigatório desde a E10), salvo com_2fa=False."""
         email = email or f"t.{uuid.uuid4().hex[:10]}@example.com"
+        com_2fa = (role == "admin") if com_2fa is None else com_2fa
+        segredo = pyotp.random_base32() if com_2fa else None
         doc = {
             "id": str(uuid.uuid4()),
             "email": email,
@@ -91,12 +97,14 @@ class Servidor:
             "role": role,
             "password_hash": bcrypt.hashpw(senha.encode(), bcrypt.gensalt(rounds)).decode(),
             "is_active": ativo,
-            "totp_secret": None,
-            "totp_enabled": False,
+            "totp_secret": segredo,
+            "totp_enabled": bool(segredo),
             "token_version": 0,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self.db.users.insert_one(dict(doc))
+        if segredo:
+            self.segredos_totp[email] = segredo
         return doc
 
     def emails_para(self, destinatario: str) -> list:
@@ -132,6 +140,7 @@ class Cliente:
     """Faz o papel do navegador: guarda o cookie de sessão e manda X-Requested-With como o frontend."""
 
     def __init__(self, servidor: Servidor, xrw: bool = True, jar=None):
+        self.servidor = servidor
         self.api = servidor.base + "/api"
         self.jar = jar if jar is not None else http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
@@ -173,7 +182,13 @@ class Cliente:
         return self.call("POST", "/auth/reautenticar", {"password": senha})
 
     def login(self, email, senha=SENHA_PADRAO):
-        return self.call("POST", "/auth/login", {"email": email, "password": senha})
+        """Entra como o frontend: se a conta tem 2FA conhecido do servidor de teste, completa com o código."""
+        r = self.call("POST", "/auth/login", {"email": email, "password": senha})
+        segredo = self.servidor.segredos_totp.get(email)
+        if r.status == 200 and r.json.get("requires_2fa") and segredo:
+            r = self.call("POST", "/auth/verify-2fa", {"email": email, "token": pyotp.TOTP(segredo).now(),
+                                                         "temp_token": r.json["temp_token"]})
+        return r
 
     def cookie(self):
         return next((c for c in self.jar if c.name == "bmg_session"), None)

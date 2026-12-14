@@ -45,6 +45,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # cole o resulta
 | `CORS_ORIGINS` | `http://localhost:3000` | origens do frontend que podem chamar a API (separadas por vírgula) |
 | `ENVIRONMENT` | `development` | em `production` desliga `/docs`, `/redoc` e `/openapi.json` e liga o HSTS |
 | `COOKIE_SECURE` | `false` | `false` só no desenvolvimento em http; em produção, `true` (cookie de sessão só por HTTPS) |
+| `SESSAO_INATIVIDADE_MINUTOS` | `30` | minutos sem uso até a sessão expirar; ver [Fim de sessão](#fim-de-sessão) |
+| `ADMIN_2FA_OBRIGATORIO` | `true` | administrador sem 2FA só consegue ativá-lo; `false` só para testes locais (produção fixa `true`) |
 | `IA_PROVEDOR` | `desligado` | IA da detecção do escopo; ver [Detecção do escopo por IA](#detecção-do-escopo-por-ia) |
 
 Frontend (`frontend/.env.development.local`, usado só pelo `yarn start`):
@@ -96,6 +98,8 @@ cd backend
 .venv/bin/python promover_admin.py email@exemplo.com     # Windows: .venv\Scripts\python promover_admin.py ...
 ```
 
+No primeiro login, o administrador é levado ao perfil para ativar o 2FA (Google Authenticator ou similar): sem ele, o resto do sistema fica bloqueado.
+
 Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, enviar link de redefinição de senha e excluir usuários.
 
 ## Redefinição de senha e confirmação de senha do admin
@@ -122,6 +126,19 @@ Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashb
 - **Acessos negados:** toda resposta 403 da API vai para a trilha de auditoria como `acesso_negado`, com quem tentou e a rota. Respostas 401 em rotas protegidas viram `acesso_nao_autenticado`, no máximo um registro por IP a cada 15 minutos. A tela de auditoria tem o filtro **Só acessos negados**.
 - **Listagens paginadas:** `GET /api/projects` e `GET /api/admin/users` aceitam `limite` (padrão 50, máximo 100) e `pagina`. O total vem no cabeçalho `X-Total-Count`. As contagens do dashboard vêm de `GET /api/projects/resumo`.
 - **Limites de uso:** envio de diagramas, até 30 por usuário por hora. Detecção do escopo e análise têm limites próprios (ver as seções abaixo).
+
+## Fim de sessão
+
+- **Cookie de sessão:** o cookie não tem prazo gravado (`Max-Age`/`Expires`), então o navegador o apaga quando é fechado. O limite absoluto de 8 horas continua no próprio token, conferido pelo servidor.
+- **Inatividade:** depois de `SESSAO_INATIVIDADE_MINUTOS` (padrão 30) sem nenhuma chamada à API, a sessão expira no servidor.
+  - O token é revogado e a próxima chamada recebe 401. A trilha de auditoria registra `sessao_expirada_inatividade`.
+  - A última atividade de cada sessão fica na coleção `sessoes_atividade` e é atualizada no máximo uma vez por minuto.
+  - Toda resposta autenticada traz o cabeçalho `X-Sessao-Restante` (segundos até expirar).
+  - Dois minutos antes, a tela pergunta se a pessoa quer continuar conectada. Sem resposta, volta para o login com o aviso de sessão expirada.
+  - Uma chamada em andamento, como a análise com IA, conta como uso: a sessão não expira no meio dela.
+- **Todas as abas:** sair, ou a sessão expirar, numa aba leva as outras abas abertas para o login. O uso numa aba também adia o aviso nas outras.
+- **2FA obrigatório para admin:** com `ADMIN_2FA_OBRIGATORIO=true` (padrão), administrador sem 2FA ativo só acessa `/api/auth/me`, `/api/auth/setup-2fa` e `/api/auth/enable-2fa`. As demais rotas respondem 403 com o cabeçalho `X-2FA: obrigatorio`, e a tela leva ao perfil. Assim, a senha salva no navegador não basta para entrar como admin.
+- **Senha salva no navegador:** o sistema não consegue impedir que o navegador salve a senha. Em computadores compartilhados, não salve.
 
 ## Detecção do escopo por IA
 
