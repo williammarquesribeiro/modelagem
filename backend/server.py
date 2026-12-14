@@ -1,19 +1,23 @@
-from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, Request
+from fastapi.responses import StreamingResponse, JSONResponse
+import re
+import unicodedata
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, Field, ConfigDict, StringConstraints
+from typing import Annotated, List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
 import base64
 from auth_routes import auth_router, get_current_active_user
 from admin_routes import admin_router
 from pdf_generator import generate_threat_report_pdf
+import auditoria
+from auditoria import registrar
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -23,8 +27,16 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# ENVIRONMENT=production desliga a documentação interativa (/docs, /redoc, /openapi.json):
+# em produção ela entregaria o mapa completo da API a qualquer visitante.
+IS_PRODUCTION = os.environ.get("ENVIRONMENT", "development").strip().lower() == "production"
+
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -40,11 +52,16 @@ logger = logging.getLogger(__name__)
 # Models
 # ====================
 
+# Limites de tamanho das entradas do usuário: texto sem limite permite encher o banco e travar a análise e o PDF.
+TextoCurto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+TextoLongo = Annotated[str, StringConstraints(max_length=5000)]
+ItensDaLista = Annotated[List[TextoCurto], Field(max_length=50)]
+
 class ProjectScope(BaseModel):
     has_cash_flow: bool = False
     has_external_access: bool = False
     has_auth_flow: bool = False
-    description: str = ""
+    description: TextoLongo = ""
 
 class ProjectInput(BaseModel):
     name: str
@@ -115,13 +132,13 @@ class Project(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class ProjectCreate(BaseModel):
-    name: str
-    description: str
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    description: TextoLongo
     scope: ProjectScope
-    architecture_components: List[str] = []
-    integrations: List[str] = []
-    data_types: List[str] = []
-    data_flow_description: str = ""
+    architecture_components: ItensDaLista = []
+    integrations: ItensDaLista = []
+    data_types: ItensDaLista = []
+    data_flow_description: Annotated[str, StringConstraints(max_length=10000)] = ""
 
 # ====================
 # Threat Analysis Engine
@@ -433,7 +450,7 @@ async def _get_authorized_project(project_id: str, current_user: dict) -> dict:
     return project
 
 @api_router.post("/projects", response_model=Project)
-async def create_project(input: ProjectCreate, current_user: dict = Depends(get_current_active_user)):
+async def create_project(input: ProjectCreate, request: Request, current_user: dict = Depends(get_current_active_user)):
     """Create a new project for threat analysis"""
     project_dict = input.model_dump()
     project_dict["owner_id"] = current_user["id"]
@@ -448,6 +465,7 @@ async def create_project(input: ProjectCreate, current_user: dict = Depends(get_
     doc['scope'] = dict(doc['scope'])
     
     _ = await db.projects.insert_one(doc)
+    await registrar("projeto_criado", request, ator=current_user["email"], alvo=project_obj.id)
     return project_obj
 
 @api_router.get("/projects", response_model=List[Project])
@@ -526,8 +544,8 @@ async def analyze_project(project_id: str, current_user: dict = Depends(get_curr
                 }
             }
         )
-        logger.error(f"Analysis failed for project {project_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+        logger.exception(f"Analysis failed for project {project_id}")
+        raise HTTPException(status_code=500, detail="Não foi possível concluir a análise. Tente novamente.")
 
 @api_router.post("/upload-diagram")
 async def upload_diagram(file: UploadFile = File(...), current_user: dict = Depends(get_current_active_user)):
@@ -552,18 +570,24 @@ async def upload_diagram(file: UploadFile = File(...), current_user: dict = Depe
     }
 
 @api_router.delete("/projects/{project_id}")
-async def delete_project(project_id: str, current_user: dict = Depends(get_current_active_user)):
+async def delete_project(project_id: str, request: Request, current_user: dict = Depends(get_current_active_user)):
     """Delete a project"""
     await _get_authorized_project(project_id, current_user)
     result = await db.projects.delete_one({"id": project_id})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Project not found")
-    
+
+    await registrar("projeto_excluido", request, ator=current_user["email"], alvo=project_id)
     return {"message": "Project deleted successfully"}
 
+def _nome_de_arquivo_seguro(nome: str) -> str:
+    """Só letras, números, hífen e sublinhado: o nome vai num cabeçalho HTTP e não pode quebrá-lo."""
+    ascii_ = unicodedata.normalize("NFKD", nome or "").encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", ascii_).strip("_")[:80] or "projeto"
+
 @api_router.get("/projects/{project_id}/download-pdf")
-async def download_pdf(project_id: str, current_user: dict = Depends(get_current_active_user)):
+async def download_pdf(project_id: str, request: Request, current_user: dict = Depends(get_current_active_user)):
     """Download project analysis as PDF"""
     logger.info(f"PDF download requested for project: {project_id}")
     
@@ -580,26 +604,70 @@ async def download_pdf(project_id: str, current_user: dict = Depends(get_current
         pdf_size = pdf_buffer.getbuffer().nbytes
         logger.info(f"PDF generated successfully. Size: {pdf_size} bytes")
         
-        filename = f"laudo_ameacas_{project_doc['name'].replace(' ', '_')}.pdf"
+        await registrar("laudo_baixado", request, ator=current_user["email"], alvo=project_id)
+        filename = f"laudo_ameacas_{_nome_de_arquivo_seguro(project_doc['name'])}.pdf"
         
         # Return as streaming response
         return StreamingResponse(
             pdf_buffer,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename={filename}",
+                "Content-Disposition": f'attachment; filename="{filename}"',
                 "Content-Type": "application/pdf",
                 "Access-Control-Expose-Headers": "Content-Disposition"
             }
         )
     except Exception as e:
-        logger.error(f"Error generating PDF: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Error generating PDF: {str(e)}")
+        logger.exception(f"Error generating PDF for project {project_id}")
+        raise HTTPException(status_code=500, detail="Não foi possível gerar o PDF. Tente novamente.")
 
 # Include the routers in the main app
 app.include_router(api_router)
 app.include_router(auth_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
+
+@app.exception_handler(Exception)
+async def erro_inesperado(request: Request, exc: Exception):
+    """Erro não tratado: detalhe só no log do servidor; o cliente recebe uma mensagem genérica."""
+    logger.exception(f"Erro não tratado em {request.method} {request.url.path}")
+    return JSONResponse(status_code=500, content={"detail": "Erro interno. Tente novamente mais tarde."})
+
+@app.middleware("http")
+async def cabecalhos_de_seguranca(request: Request, call_next):
+    """Cabeçalhos de segurança em toda resposta da API (o proxy de produção adiciona os da página)."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Cache-Control", "no-store")
+    if not request.url.path.startswith(("/docs", "/redoc")):
+        # A API só devolve JSON e PDF: nada nela precisa carregar script, estilo ou ser embutido.
+        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    if IS_PRODUCTION:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+@app.on_event("startup")
+async def criar_indices():
+    # Tokens revogados no logout somem sozinhos quando expiram (índice TTL).
+    await db.revoked_tokens.create_index("jti", unique=True)
+    await db.revoked_tokens.create_index("expires_at", expireAfterSeconds=0)
+    await auditoria.criar_indices()
+    await _emails_em_minusculas()
+    try:
+        await db.users.create_index("email", unique=True)
+    except Exception:
+        logger.warning("Índice único de email não criado: há emails repetidos na coleção users")
+
+async def _emails_em_minusculas():
+    """Contas antigas podem ter email com maiúsculas; o login agora procura sempre em minúsculas."""
+    async for u in db.users.find({"email": {"$regex": "[A-Z]"}}, {"_id": 0, "id": 1, "email": 1}):
+        minusculo = u["email"].lower()
+        if await db.users.find_one({"email": minusculo}, {"_id": 1}):
+            logger.warning(f"Email {u['email']} não convertido: já existe a conta {minusculo}. Resolva manualmente.")
+            continue
+        await db.users.update_one({"id": u["id"]}, {"$set": {"email": minusculo}})
+        logger.info(f"Email convertido para minúsculas: {minusculo}")
 
 app.add_middleware(
     CORSMiddleware,

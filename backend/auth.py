@@ -8,40 +8,74 @@ import qrcode
 import io
 import base64
 import os
-from pydantic import BaseModel, EmailStr, field_validator
-from typing import Optional
+import uuid
+from pydantic import BaseModel, EmailStr, AfterValidator, StringConstraints
+from typing import Annotated, Literal, Optional
 
 # Security configurations
 SECRET_KEY = os.environ.get('JWT_SECRET_KEY')
 if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY environment variable must be set")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # 8 horas: uma jornada de trabalho
+
+# Sessão em cookie HttpOnly: o JavaScript da página não lê o token, então um XSS não consegue roubá-lo.
+SESSION_COOKIE_NAME = "bmg_session"
+# Secure: o navegador só envia o cookie por HTTPS. Desligue (false) apenas no desenvolvimento local em http.
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "true").strip().lower() != "false"
 
 security = HTTPBearer()
 
 # Models
-class UserCreate(BaseModel):
-    email: EmailStr
-    password: str
-    name: str
-    role: str = "user"  # user or admin
+# Limites de tamanho em toda entrada: texto sem limite permite encher o banco e travar o servidor.
+# Emails sempre em minúsculas: "Fulano@x.com" e "fulano@x.com" são a mesma conta.
+Email = Annotated[EmailStr, AfterValidator(lambda v: v.strip().lower())]
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+SenhaInformada = Annotated[str, StringConstraints(max_length=256)]  # senha digitada para conferir (não para cadastrar)
+CodigoTOTP = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)]
 
-    @field_validator("password")
-    @classmethod
-    def validate_password_strength(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("A senha deve ter pelo menos 8 caracteres")
-        return v
+def _validar_forca_senha(v: str) -> str:
+    if len(v) < 8:
+        raise ValueError("A senha deve ter pelo menos 8 caracteres")
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("A senha deve ter no máximo 72 bytes")
+    return v
+
+SenhaNova = Annotated[str, AfterValidator(_validar_forca_senha)]
+
+class UserCreate(BaseModel):
+    email: Email
+    password: SenhaNova
+    name: Nome
+    role: Literal["user", "admin"] = "user"
 
 class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
+    email: Email
+    password: SenhaInformada
+
+# Corpos das rotas que recebem segredo: no corpo da requisição, nunca na URL (que fica em logs).
+class TOTPCode(BaseModel):
+    token: CodigoTOTP
+
+class PasswordConfirm(BaseModel):
+    password: SenhaInformada
+
+class PasswordChange(BaseModel):
+    current_password: SenhaInformada
+    new_password: SenhaNova
+
+class AdminPasswordReset(BaseModel):
+    new_password: SenhaNova
+
+class AdminUserUpdate(BaseModel):
+    name: Optional[Nome] = None
+    role: Optional[Literal["user", "admin"]] = None
+    is_active: Optional[bool] = None
 
 class TwoFactorVerify(BaseModel):
-    email: EmailStr
-    token: str
-    temp_token: str
+    email: Email
+    token: CodigoTOTP
+    temp_token: Annotated[str, StringConstraints(max_length=2048)]
 
 class User(BaseModel):
     id: str
@@ -57,8 +91,16 @@ class User(BaseModel):
 def get_password_hash(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
+# Hash de uma senha qualquer, usado quando o email não existe: o login gasta o mesmo tempo com ou sem conta,
+# e quem mede o tempo de resposta não descobre quais emails estão cadastrados.
+DUMMY_PASSWORD_HASH = bcrypt.hashpw(uuid.uuid4().hex.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    try:
+        return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+    except ValueError:
+        # bcrypt 5 recusa senha com mais de 72 bytes; nenhuma senha cadastrada passa desse tamanho.
+        return False
 
 # JWT token
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None, token_type: str = "access"):
@@ -67,7 +109,13 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None, t
         expire = datetime.now(timezone.utc) + expires_delta
     else:
         expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire, "token_type": token_type})
+    # jti identifica o token (permite revogar no logout); iat registra quando foi emitido.
+    to_encode.update({
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "jti": str(uuid.uuid4()),
+        "token_type": token_type,
+    })
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 

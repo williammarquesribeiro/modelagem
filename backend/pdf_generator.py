@@ -7,6 +7,12 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, 
 from reportlab.pdfgen import canvas
 from io import BytesIO
 from datetime import datetime
+from xml.sax.saxutils import escape
+
+
+def e(value) -> str:
+    """Escapa texto para o mini-HTML do ReportLab: o conteúdo vira texto, nunca marcação (tags, imagens, links)."""
+    return escape("" if value is None else str(value))
 
 def generate_threat_report_pdf(project: dict) -> BytesIO:
     """Generate PDF report for threat analysis"""
@@ -76,8 +82,8 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
     
     # Project Information
     story.append(Paragraph("1. INFORMAÇÕES DO PROJETO", heading1_style))
-    story.append(Paragraph(f"<b>Nome:</b> {project['name']}", normal_style))
-    story.append(Paragraph(f"<b>Descrição:</b> {project['description']}", normal_style))
+    story.append(Paragraph(f"<b>Nome:</b> {e(project['name'])}", normal_style))
+    story.append(Paragraph(f"<b>Descrição:</b> {e(project['description'])}", normal_style))
     story.append(Spacer(1, 0.3*cm))
     
     # Scope
@@ -95,27 +101,27 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
     if project.get('architecture_components'):
         story.append(Paragraph("<b>Componentes de Arquitetura:</b>", heading2_style))
         for comp in project['architecture_components']:
-            story.append(Paragraph(f"• {comp}", normal_style))
+            story.append(Paragraph(f"• {e(comp)}", normal_style))
         story.append(Spacer(1, 0.3*cm))
     
     # Integrations
     if project.get('integrations'):
         story.append(Paragraph("<b>Integrações Externas:</b>", heading2_style))
         for integ in project['integrations']:
-            story.append(Paragraph(f"• {integ}", normal_style))
+            story.append(Paragraph(f"• {e(integ)}", normal_style))
         story.append(Spacer(1, 0.3*cm))
     
     # Data Types
     if project.get('data_types'):
         story.append(Paragraph("<b>Tipos de Dados:</b>", heading2_style))
         for dt in project['data_types']:
-            story.append(Paragraph(f"• {dt}", normal_style))
+            story.append(Paragraph(f"• {e(dt)}", normal_style))
         story.append(Spacer(1, 0.3*cm))
     
     # Data Flow Diagram
     if project.get('data_flow_description'):
         story.append(Paragraph("<b>Diagrama de Fluxo de Dados (DFD):</b>", heading2_style))
-        story.append(Paragraph(project['data_flow_description'], normal_style))
+        story.append(Paragraph(e(project['data_flow_description']), normal_style))
     
     story.append(PageBreak())
     
@@ -127,32 +133,32 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         story.append(Paragraph("2. CLASSIFICAÇÃO DE RISCO", heading1_style))
         risk_color = get_risk_color(analysis.get('risk_score', 'Unknown'))
         story.append(Paragraph(
-            f"<font color='{risk_color}'><b>Nível de Risco: {analysis.get('risk_score', 'Unknown')}</b></font>",
+            f"<font color='{risk_color}'><b>Nível de Risco: {e(analysis.get('risk_score', 'Unknown'))}</b></font>",
             heading2_style
         ))
-        story.append(Paragraph(analysis.get('summary', ''), normal_style))
+        story.append(Paragraph(e(analysis.get('summary', '')), normal_style))
         story.append(Spacer(1, 0.5*cm))
         
         # Critical Assets
         if analysis.get('critical_assets'):
             story.append(Paragraph("3. ATIVOS CRÍTICOS", heading1_style))
             for asset in analysis['critical_assets']:
-                story.append(Paragraph(f"• {asset}", normal_style))
+                story.append(Paragraph(f"• {e(asset)}", normal_style))
             story.append(PageBreak())
         
         # Threat Vectors
         if analysis.get('threat_vectors'):
             story.append(Paragraph("4. VETORES DE AMEAÇA (STRIDE)", heading1_style))
             for threat in analysis['threat_vectors']:
-                story.append(Paragraph(f"<b>{threat['category']}</b>", heading2_style))
-                story.append(Paragraph(threat['description'], normal_style))
+                story.append(Paragraph(f"<b>{e(threat['category'])}</b>", heading2_style))
+                story.append(Paragraph(e(threat['description']), normal_style))
                 story.append(Paragraph(
-                    f"<b>Probabilidade:</b> {threat['likelihood']} | <b>Impacto:</b> {threat['impact']}",
+                    f"<b>Probabilidade:</b> {e(threat['likelihood'])} | <b>Impacto:</b> {e(threat['impact'])}",
                     normal_style
                 ))
                 story.append(Paragraph("<b>Componentes Afetados:</b>", normal_style))
                 for comp in threat.get('affected_components', []):
-                    story.append(Paragraph(f"  • {comp}", normal_style))
+                    story.append(Paragraph(f"  • {e(comp)}", normal_style))
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
         
@@ -160,18 +166,18 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('owasp_risks'):
             story.append(Paragraph("5. RISCOS OWASP TOP 10", heading1_style))
             for risk in analysis['owasp_risks']:
-                story.append(Paragraph(f"<b>{risk['risk_name']}</b> - {risk['severity']}", heading2_style))
-                story.append(Paragraph(risk['description'], normal_style))
+                story.append(Paragraph(f"<b>{e(risk['risk_name'])}</b> - {e(risk['severity'])}", heading2_style))
+                story.append(Paragraph(e(risk['description']), normal_style))
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
         
         # MITRE ATT&CK
         if analysis.get('mitre_tactics'):
-            story.append(Paragraph("6. TÁTICAS MITRE ATT&CK", heading1_style))
+            story.append(Paragraph("6. TÁTICAS MITRE ATT&amp;CK", heading1_style))
             for tactic in analysis['mitre_tactics']:
-                story.append(Paragraph(f"<b>{tactic['tactic']}</b>", heading2_style))
-                story.append(Paragraph(tactic['description'], normal_style))
-                story.append(Paragraph("<b>Técnicas:</b> " + ", ".join(tactic.get('techniques', [])), normal_style))
+                story.append(Paragraph(f"<b>{e(tactic['tactic'])}</b>", heading2_style))
+                story.append(Paragraph(e(tactic['description']), normal_style))
+                story.append(Paragraph("<b>Técnicas:</b> " + e(", ".join(tactic.get('techniques', []))), normal_style))
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
         
@@ -181,9 +187,9 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
             story.append(Paragraph("Metodologia estruturada em 7 estágios para análise de ameaças", normal_style))
             story.append(Spacer(1, 0.3*cm))
             for stage in analysis['pasta_analysis']:
-                story.append(Paragraph(f"<b>{stage['stage']}</b>", heading2_style))
-                story.append(Paragraph(f"<b>Descobertas:</b> {stage['findings']}", normal_style))
-                story.append(Paragraph(f"<b>Recomendações:</b> {stage['recommendations']}", normal_style))
+                story.append(Paragraph(f"<b>{e(stage['stage'])}</b>", heading2_style))
+                story.append(Paragraph(f"<b>Descobertas:</b> {e(stage['findings'])}", normal_style))
+                story.append(Paragraph(f"<b>Recomendações:</b> {e(stage['recommendations'])}", normal_style))
                 story.append(Spacer(1, 0.3*cm))
             story.append(PageBreak())
         
@@ -191,9 +197,9 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         if analysis.get('mitigation_controls'):
             story.append(Paragraph("8. CONTROLES MITIGADORES", heading1_style))
             for control in analysis['mitigation_controls']:
-                story.append(Paragraph(f"<b>{control['control_type']}</b> - Prioridade: {control['priority']}", heading2_style))
-                story.append(Paragraph(control['description'], normal_style))
-                story.append(Paragraph(f"<i>Implementação:</i> {control['implementation_notes']}", normal_style))
+                story.append(Paragraph(f"<b>{e(control['control_type'])}</b> - Prioridade: {e(control['priority'])}", heading2_style))
+                story.append(Paragraph(e(control['description']), normal_style))
+                story.append(Paragraph(f"<i>Implementação:</i> {e(control['implementation_notes'])}", normal_style))
                 story.append(Spacer(1, 0.3*cm))
     
     # Action Plan
@@ -206,12 +212,12 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         for priority in ['Critical', 'High', 'Medium', 'Low']:
             priority_actions = [a for a in analysis['action_plan'] if a.get('priority') == priority]
             if priority_actions:
-                story.append(Paragraph(f"<b>Prioridade {priority}:</b>", heading2_style))
+                story.append(Paragraph(f"<b>Prioridade {e(priority)}:</b>", heading2_style))
                 for action in priority_actions:
-                    story.append(Paragraph(f"<b>Ação:</b> {action['action']}", normal_style))
-                    story.append(Paragraph(f"<b>Framework:</b> {action['framework']} | <b>Timeline:</b> {action['timeline']}", normal_style))
-                    story.append(Paragraph(f"<b>Responsável:</b> {action['responsible']}", normal_style))
-                    story.append(Paragraph(f"<b>Critérios de Sucesso:</b> {action['success_criteria']}", normal_style))
+                    story.append(Paragraph(f"<b>Ação:</b> {e(action['action'])}", normal_style))
+                    story.append(Paragraph(f"<b>Framework:</b> {e(action['framework'])} | <b>Timeline:</b> {e(action['timeline'])}", normal_style))
+                    story.append(Paragraph(f"<b>Responsável:</b> {e(action['responsible'])}", normal_style))
+                    story.append(Paragraph(f"<b>Critérios de Sucesso:</b> {e(action['success_criteria'])}", normal_style))
                     story.append(Spacer(1, 0.3*cm))
         story.append(PageBreak())
     
@@ -221,7 +227,7 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         pentest = analysis['pentest_recommendation']
         
         story.append(Paragraph("<b>Justificativa:</b>", heading2_style))
-        story.append(Paragraph(pentest['justification'], normal_style))
+        story.append(Paragraph(e(pentest['justification']), normal_style))
         story.append(Spacer(1, 0.3*cm))
         
         # Create table for pentest details
@@ -247,13 +253,13 @@ def generate_threat_report_pdf(project: dict) -> BytesIO:
         story.append(Spacer(1, 0.3*cm))
         
         story.append(Paragraph("<b>Escopo Recomendado:</b>", heading2_style))
-        story.append(Paragraph(pentest.get('scope', 'N/A'), normal_style))
+        story.append(Paragraph(e(pentest.get('scope', 'N/A')), normal_style))
         story.append(PageBreak())
     
     # Final Recommendations
     if analysis.get('final_recommendations'):
         story.append(Paragraph("11. RECOMENDAÇÕES FINAIS", heading1_style))
-        story.append(Paragraph(analysis['final_recommendations'], normal_style))
+        story.append(Paragraph(e(analysis['final_recommendations']), normal_style))
         story.append(PageBreak())
     
     # Footer

@@ -1,5 +1,5 @@
-from fastapi import APIRouter, HTTPException, Depends, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import APIRouter, HTTPException, Depends, Query, Request, status
+from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 from pathlib import Path
@@ -11,10 +11,10 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserCreate, get_password_hash, decode_access_token
+    UserCreate, AdminUserUpdate, AdminPasswordReset, get_password_hash
 )
-
-security = HTTPBearer()
+from auth_routes import get_current_active_user
+from auditoria import registrar
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -23,49 +23,23 @@ db = client[os.environ['DB_NAME']]
 
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
 
-async def get_current_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Verify user is admin"""
-    token = credentials.credentials
-    payload = decode_access_token(token, expected_type="access")
-    user_email = payload.get("sub")
-    
-    if not user_email:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas"
-        )
-    
-    # Get user from database
-    user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
-    if not user_doc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário não encontrado"
-        )
-    
-    if not user_doc.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuário desativado"
-        )
-    
-    # Check if user is admin
-    if user_doc.get("role") != "admin":
+async def get_current_admin(current_user: dict = Depends(get_current_active_user)):
+    """Sessão válida (cookie ou Bearer, com revogação) e função de admin."""
+    if current_user.get("role") != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acesso negado. Apenas administradores podem acessar esta funcionalidade."
         )
-    
-    return user_email
+    return current_user["email"]
 
 @admin_router.get("/users")
 async def list_users(admin_email: str = Depends(get_current_admin)):
     """List all users (admin only)"""
-    users = await db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0}).to_list(1000)
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0}).to_list(1000)
     return users
 
 @admin_router.post("/users")
-async def create_user_admin(user_data: UserCreate, admin_email: str = Depends(get_current_admin)):
+async def create_user_admin(user_data: UserCreate, request: Request, admin_email: str = Depends(get_current_admin)):
     """Create new user (admin only)"""
     # Check if user already exists
     existing_user = await db.users.find_one({"email": user_data.email})
@@ -80,16 +54,19 @@ async def create_user_admin(user_data: UserCreate, admin_email: str = Depends(ge
         "id": str(__import__('uuid').uuid4()),
         "email": user_data.email,
         "name": user_data.name,
-        "role": user_data.role if user_data.role in ["user", "admin"] else "user",
+        "role": user_data.role,
         "password_hash": get_password_hash(user_data.password),
         "is_active": True,
         "totp_secret": None,
         "totp_enabled": False,
+        "token_version": 0,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.users.insert_one(user_dict)
-    
+    await registrar("admin_usuario_criado", request, ator=admin_email, alvo=user_dict["email"],
+                    detalhes={"role": user_dict["role"]})
+
     return {
         "message": "Usuário criado com sucesso",
         "user": {
@@ -101,50 +78,60 @@ async def create_user_admin(user_data: UserCreate, admin_email: str = Depends(ge
     }
 
 @admin_router.put("/users/{user_id}")
-async def update_user(user_id: str, name: str = None, role: str = None, is_active: bool = None, admin_email: str = Depends(get_current_admin)):
+async def update_user(user_id: str, body: AdminUserUpdate, request: Request, admin_email: str = Depends(get_current_admin)):
     """Update user (admin only)"""
     user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
+
+    # O admin não pode tirar o próprio acesso (rebaixar-se ou desativar-se): evita ficar sem nenhum admin.
+    if user_doc.get("email") == admin_email:
+        if body.role is not None and body.role != "admin":
+            raise HTTPException(status_code=400, detail="Você não pode remover sua própria função de administrador")
+        if body.is_active is False:
+            raise HTTPException(status_code=400, detail="Você não pode desativar sua própria conta")
+
     # Prepare update
     update_data = {}
-    if name is not None:
-        update_data["name"] = name
-    if role is not None and role in ["user", "admin"]:
-        update_data["role"] = role
-    if is_active is not None:
-        update_data["is_active"] = is_active
+    if body.name is not None:
+        update_data["name"] = body.name
+    if body.role is not None:
+        update_data["role"] = body.role
+    if body.is_active is not None:
+        update_data["is_active"] = body.is_active
     
     if not update_data:
         raise HTTPException(status_code=400, detail="Nenhum campo para atualizar")
     
-    # Update user
-    await db.users.update_one(
-        {"id": user_id},
-        {"$set": update_data}
-    )
-    
+    # Desativar derruba as sessões abertas do usuário.
+    operacao = {"$set": update_data}
+    if body.is_active is False:
+        operacao["$inc"] = {"token_version": 1}
+    await db.users.update_one({"id": user_id}, operacao)
+    await registrar("admin_usuario_editado", request, ator=admin_email, alvo=user_doc["email"], detalhes=update_data)
+
     return {"message": "Usuário atualizado com sucesso"}
 
 @admin_router.post("/users/{user_id}/reset-password")
-async def reset_user_password(user_id: str, new_password: str, admin_email: str = Depends(get_current_admin)):
+async def reset_user_password(user_id: str, body: AdminPasswordReset, request: Request, admin_email: str = Depends(get_current_admin)):
     """Reset user password (admin only)"""
     user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
     # Update password
-    new_hash = get_password_hash(new_password)
+    new_hash = get_password_hash(body.new_password)
     await db.users.update_one(
         {"id": user_id},
-        {"$set": {"password_hash": new_hash}}
+        # Senha nova encerra as sessões abertas com a senha antiga.
+        {"$set": {"password_hash": new_hash}, "$inc": {"token_version": 1}}
     )
     
+    await registrar("admin_senha_resetada", request, ator=admin_email, alvo=user_doc["email"])
     return {"message": "Senha resetada com sucesso"}
 
 @admin_router.delete("/users/{user_id}")
-async def delete_user(user_id: str, admin_email: str = Depends(get_current_admin)):
+async def delete_user(user_id: str, request: Request, admin_email: str = Depends(get_current_admin)):
     """Delete user (admin only)"""
     # Prevent admin from deleting themselves
     admin_doc = await db.users.find_one({"email": admin_email}, {"_id": 0})
@@ -154,12 +141,38 @@ async def delete_user(user_id: str, admin_email: str = Depends(get_current_admin
             detail="Você não pode deletar sua própria conta"
         )
     
+    alvo = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1})
     result = await db.users.delete_one({"id": user_id})
-    
+
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
+
+    await registrar("admin_usuario_excluido", request, ator=admin_email, alvo=(alvo or {}).get("email"))
     return {"message": "Usuário deletado com sucesso"}
+
+@admin_router.get("/audit")
+async def list_audit(
+    admin_email: str = Depends(get_current_admin),
+    limit: int = Query(200, ge=1, le=1000),
+    ator: Optional[str] = Query(None, max_length=254),
+    evento: Optional[str] = Query(None, max_length=60),
+    so_falhas: bool = False,
+):
+    """Trilha de auditoria, do mais recente para o mais antigo (admin only)."""
+    filtro = {}
+    if ator:
+        filtro["ator"] = ator.strip().lower()
+    if evento:
+        filtro["evento"] = evento
+    if so_falhas:
+        filtro["sucesso"] = False
+    registros = await db.audit_log.find(filtro, {"_id": 0}).sort("quando", -1).to_list(limit)
+    for r in registros:
+        quando = r.get("quando")
+        if isinstance(quando, datetime):
+            # O Mongo devolve a data sem fuso; ela foi gravada em UTC.
+            r["quando"] = (quando if quando.tzinfo else quando.replace(tzinfo=timezone.utc)).isoformat()
+    return registros
 
 @admin_router.get("/stats")
 async def get_admin_stats(admin_email: str = Depends(get_current_admin)):
