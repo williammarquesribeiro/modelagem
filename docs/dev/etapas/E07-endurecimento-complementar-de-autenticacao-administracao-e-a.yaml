@@ -3,11 +3,11 @@ titulo: Endurecimento complementar de autenticação, administração e API
 resumo: Endurecimento complementar de autenticação, administração e API, a partir
   de uma revisão de segurança externa, mais testes de regressão que provam as proteções
   de acesso.
-estado: proposta
+estado: em_construcao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T13:30:05'
-atualizada_em: '2026-12-14T13:30:05'
+atualizada_em: '2026-12-14T13:31:36'
 objetivo: Fechar os pontos ainda abertos no código atual e deixar provado por teste
   automatizado o que hoje só está garantido no código, preparando o reteste de segurança
   no ambiente de produção.
@@ -96,7 +96,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-14T13:30:35'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []
