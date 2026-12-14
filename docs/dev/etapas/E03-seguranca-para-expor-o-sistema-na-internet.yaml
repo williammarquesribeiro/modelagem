@@ -3,11 +3,11 @@ titulo: Segurança para expor o sistema na internet
 resumo: 'Avaliação de segurança para expor o sistema na internet e correção dos achados:
   sessão, força bruta, enumeração de usuários, 2FA, PDF, administração de usuários,
   auditoria e configuração de produção.'
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T22:07:23'
-atualizada_em: '2026-12-14T01:31:31'
+atualizada_em: '2026-12-14T01:34:44'
 objetivo: Deixar o sistema pronto para ser exposto na internet sem as falhas encontradas
   na avaliação de 13/12/2026, com testes automatizados que provam cada correção.
 escopo:
@@ -385,6 +385,25 @@ commits:
   repo: modelagem
   mensagem: 'build(frontend): migra de Create React App para Vite'
   data: '2026-12-14T01:18:44'
+- hash: 689b9f4
+  repo: modelagem
+  mensagem: 'docs(devpanel): E03 com escopo aprovado, tarefas feitas, invariantes
+    e documentação'
+  data: '2026-12-14T01:34:41'
+- hash: d96c9a8
+  repo: modelagem
+  mensagem: 'fix(backend): pytest.ini sem -q extra, para o painel ler o resumo dos
+    testes'
+  data: '2026-12-14T01:34:42'
+- hash: c0a0677
+  repo: modelagem
+  mensagem: 'docs(devpanel): resultado dos testes da E03 (34 automáticos e teste no
+    navegador)'
+  data: '2026-12-14T01:34:43'
+- hash: e2f5112
+  repo: modelagem
+  mensagem: 'fix(devpanel): verificação completa acha o yarn/corepack no Windows'
+  data: '2026-12-14T01:34:44'
 aprovacoes:
   escopo:
     por: usuario

@@ -97,3 +97,8 @@
 {"ts": "2026-12-14T01:30:29", "etapa": "E03", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 0 ok, 0 falhas", "revisao": 1}
 {"ts": "2026-12-14T01:31:23", "etapa": "E03", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 34 ok, 0 falhas", "revisao": 1}
 {"ts": "2026-12-14T01:31:31", "etapa": "E03", "evento": "testes_rodados", "ator": "claude", "detalhe": "passou: 1 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T01:34:41", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "689b9f4 docs(devpanel): E03 com escopo aprovado, tarefas feitas, invariantes e documentação", "revisao": 1}
+{"ts": "2026-12-14T01:34:42", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "d96c9a8 fix(backend): pytest.ini sem -q extra, para o painel ler o resumo dos testes", "revisao": 1}
+{"ts": "2026-12-14T01:34:43", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "c0a0677 docs(devpanel): resultado dos testes da E03 (34 automáticos e teste no navegador)", "revisao": 1}
+{"ts": "2026-12-14T01:34:44", "etapa": "E03", "evento": "commit_registrado", "ator": "claude", "detalhe": "e2f5112 fix(devpanel): verificação completa acha o yarn/corepack no Windows", "revisao": 1}
+{"ts": "2026-12-14T01:34:45", "etapa": "E03", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "34 testes automáticos e teste no navegador passaram; verificação completa do commit e2f5112 passou", "revisao": 1}
