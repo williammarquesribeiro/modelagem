@@ -7,7 +7,7 @@ estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:07'
-atualizada_em: '2026-12-14T12:19:56'
+atualizada_em: '2026-12-14T12:25:27'
 objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
   em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
   que as regras garantem e com revisão humana antes de valer.
@@ -109,6 +109,14 @@ decisoes:
   motivo: 'pedido do dono: desfazer a análise de custos agora e tratar custo quando
     o sistema for para produção'
   data: '2026-12-14T12:19:56'
+  quem: claude
+- id: D02
+  texto: Laboratório local usa o Claude pela API direta da Anthropic (IA_PROVEDOR=anthropic,
+    claude-opus-5-5); provedor e modelo de produção no BMG serão definidos na ida
+    para produção
+  motivo: 'pedido do dono: validar aqui com os modelos da Anthropic e deixar a escolha
+    de produção para depois'
+  data: '2026-12-14T12:25:27'
   quem: claude
 testes:
   arquivos: []
