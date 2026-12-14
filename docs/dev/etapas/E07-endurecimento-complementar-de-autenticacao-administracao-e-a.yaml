@@ -1,0 +1,106 @@
+id: E07
+titulo: Endurecimento complementar de autenticação, administração e API
+resumo: Endurecimento complementar de autenticação, administração e API, a partir
+  de uma revisão de segurança externa, mais testes de regressão que provam as proteções
+  de acesso.
+estado: proposta
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T13:30:05'
+atualizada_em: '2026-12-14T13:30:05'
+objetivo: Fechar os pontos ainda abertos no código atual e deixar provado por teste
+  automatizado o que hoje só está garantido no código, preparando o reteste de segurança
+  no ambiente de produção.
+escopo:
+  entra:
+  - cadastro público com contrato próprio, sem campo de papel e recusando campos extras;
+    criação de usuário pelo admin com contrato separado
+  - desativar o 2FA exige código 2FA válido, além da senha
+  - trilha de auditoria registra acessos negados (403 em rotas de admin e em objetos
+    de outro usuário); 401 em rotas protegidas agregados por IP
+  - filtro dos acessos negados na tela de auditoria
+  - paginação (limite padrão 50, máximo 100) na listagem de projetos e na de usuários
+    do admin, com a tela ajustada
+  - limite de uso na configuração do 2FA e no envio de diagramas por usuário
+  - testes de regressão - todas as rotas de projeto, análise e diagrama sem sessão
+    (401) e com objeto de outro usuário (403/404); operadores de consulta no corpo
+    (injeção NoSQL) recusados
+  nao_entra:
+  - reset de senha pelo admin com senha temporária ou link por e-mail (aguarda decisão
+    do dono)
+  - reautenticação do admin em ações sensíveis (aguarda decisão do dono)
+  - reteste de segurança em produção (depende do servidor de produção no ar)
+criterios_aceite:
+- cadastro com campo de papel ou campo desconhecido responde 422
+- desativar o 2FA sem código válido é recusado, mesmo com a senha certa
+- acesso de usuário comum a rota de admin aparece na trilha de auditoria
+- listagens devolvem no máximo 100 itens por página e informam o total
+- o teste de rotas sem sessão cobre todas as rotas de projeto, análise e diagrama
+- suíte backend/tests passa inteira
+riscos:
+- a tela de projetos passa a paginar; usuários com muitos projetos navegam por páginas
+- registrar todo 401 pode inundar a trilha; por isso os 401 são agregados por IP e
+  janela de tempo
+tarefas:
+- id: T1
+  texto: Contratos separados de cadastro público e de criação pelo admin
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Desativar 2FA com código 2FA
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Auditoria de acessos negados e filtro na tela
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Paginação das listagens de projetos e de usuários, com a tela
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Limites de uso na configuração do 2FA e no envio de diagramas
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Testes de regressão de acesso sem sessão, objeto de outro usuário e injeção
+    NoSQL
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 6
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []
