@@ -13,14 +13,14 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserCreate, UserLogin, TwoFactorVerify, TOTPCode, PasswordConfirm, PasswordChange,
+    UserRegister, UserLogin, TwoFactorVerify, TOTPCode, DisableTwoFactor, PasswordChange,
     get_password_hash, verify_password, create_access_token, decode_access_token,
     generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
     ACCESS_TOKEN_EXPIRE_MINUTES, SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
 )
 from rate_limit import (
     client_ip, login_por_conta, login_por_ip, codigo_2fa_por_conta,
-    senha_sensivel_por_conta, cadastro_por_ip,
+    senha_sensivel_por_conta, cadastro_por_ip, setup_2fa_por_conta,
 )
 from auditoria import registrar
 
@@ -90,7 +90,7 @@ async def config_publica():
     return {"cadastro_publico": CADASTRO_PUBLICO}
 
 @auth_router.post("/register")
-async def register(user_data: UserCreate, request: Request):
+async def register(user_data: UserRegister, request: Request):
     """Register a new user"""
     if not CADASTRO_PUBLICO:
         raise HTTPException(
@@ -240,6 +240,8 @@ async def get_current_active_user(
     if payload.get("ver", 0) != user_doc.get("token_version", 0):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão expirada. Entre novamente.")
 
+    # Quem fez a requisição: a trilha de auditoria usa isto para registrar acessos negados (403) depois.
+    request.state.usuario = user_doc["email"]
     return user_doc
 
 async def get_current_user_email(current_user: dict = Depends(get_current_active_user)):
@@ -285,6 +287,10 @@ async def setup_2fa(user_email: str = Depends(get_current_user_email)):
             status_code=status.HTTP_409_CONFLICT,
             detail="O 2FA já está ativo. Desative-o (com a sua senha) antes de configurar de novo."
         )
+
+    chave = f"conta:{user_email.lower()}"
+    setup_2fa_por_conta.check(chave)
+    setup_2fa_por_conta.record_failure(chave)  # conta cada configuração, não só falhas
 
     # Generate TOTP secret
     secret = generate_totp_secret()
@@ -339,19 +345,30 @@ async def enable_2fa(body: TOTPCode, request: Request, user_email: str = Depends
     return {"message": "2FA habilitado com sucesso"}
 
 @auth_router.post("/disable-2fa")
-async def disable_2fa(body: PasswordConfirm, request: Request, user_email: str = Depends(get_current_user_email)):
-    """Disable 2FA (requires password confirmation)"""
+async def disable_2fa(body: DisableTwoFactor, request: Request, user_email: str = Depends(get_current_user_email)):
+    """Desativa o 2FA: exige a senha e um código válido do autenticador (só a senha não basta)."""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    if not user_doc.get("totp_enabled") or not user_doc.get("totp_secret"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="O 2FA não está ativo")
 
     account_key = f"conta:{user_email.lower()}"
     senha_sensivel_por_conta.check(account_key)
-    if not verify_password(body.password, user_doc["password_hash"]):
-        senha_sensivel_por_conta.record_failure(account_key)
+    codigo_2fa_por_conta.check(account_key)
+    senha_ok = verify_password(body.password, user_doc["password_hash"])
+    codigo_ok = verify_totp_token(user_doc["totp_secret"], body.token)
+    if not (senha_ok and codigo_ok):
+        # Cada fator errado conta no seu limite; a mensagem não diz qual dos dois falhou.
+        if not senha_ok:
+            senha_sensivel_por_conta.record_failure(account_key)
+        if not codigo_ok:
+            codigo_2fa_por_conta.record_failure(account_key)
+        await registrar("2fa_desativacao_recusada", request, ator=user_email, alvo=user_email, sucesso=False)
         # 400, não 401: o usuário está autenticado; 401 faria o frontend encerrar a sessão.
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha incorreta")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha ou código incorretos")
     senha_sensivel_por_conta.reset(account_key)
+    codigo_2fa_por_conta.reset(account_key)
 
     # Disable 2FA
     await db.users.update_one(

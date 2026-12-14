@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, Request
+from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse, JSONResponse
 import hashlib
 import io
@@ -23,7 +23,7 @@ from auditoria import registrar
 import analise_agente
 import deteccao
 import diagramas
-from rate_limit import FailureLimiter
+from rate_limit import FailureLimiter, diagramas_por_usuario
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -572,11 +572,31 @@ async def create_project(input: ProjectCreate, request: Request, current_user: d
     await registrar("projeto_criado", request, ator=current_user["email"], alvo=project_obj.id, detalhes=detalhes)
     return project_obj
 
+def _filtro_de_projetos(current_user: dict) -> dict:
+    return {} if current_user.get("role") == "admin" else {"owner_id": current_user["id"]}
+
+@api_router.get("/projects/resumo")
+async def resumo_dos_projetos(current_user: dict = Depends(get_current_active_user)):
+    """Contagens do dashboard calculadas no servidor (a listagem é paginada e não traz todos os projetos)."""
+    filtro = _filtro_de_projetos(current_user)
+    por_status = {s: 0 for s in ("pending", "analyzing", "completed", "failed")}
+    async for g in db.projects.aggregate([{"$match": filtro}, {"$group": {"_id": "$status", "n": {"$sum": 1}}}]):
+        por_status[g["_id"]] = g["n"]
+    alto_risco = await db.projects.count_documents(
+        {**filtro, "analysis.risk_score": {"$in": ["High", "Critical"]}})
+    return {"total": sum(por_status.values()), "pending": por_status["pending"], "analyzing": por_status["analyzing"],
+            "completed": por_status["completed"], "high_risk": alto_risco}
+
 @api_router.get("/projects", response_model=List[Project])
-async def get_projects(current_user: dict = Depends(get_current_active_user)):
-    """Get projects owned by the user (or all for admin)"""
-    query = {} if current_user.get("role") == "admin" else {"owner_id": current_user["id"]}
-    projects = await db.projects.find(query, {"_id": 0}).to_list(1000)
+async def get_projects(response: Response, current_user: dict = Depends(get_current_active_user),
+                       limite: int = Query(50, ge=1, le=100), pagina: int = Query(1, ge=1, le=100_000)):
+    """Projetos do usuário (todos, para o admin), do mais novo para o mais antigo, paginados.
+    O total vem no cabeçalho X-Total-Count."""
+    query = _filtro_de_projetos(current_user)
+    response.headers["X-Total-Count"] = str(await db.projects.count_documents(query))
+    response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
+    projects = await (db.projects.find(query, {"_id": 0}).sort("created_at", -1)
+                      .skip((pagina - 1) * limite).limit(limite).to_list(limite))
     
     # Convert ISO string timestamps back to datetime objects
     for project in projects:
@@ -753,6 +773,10 @@ async def upload_diagram(request: Request, file: UploadFile = File(...), current
     if ext not in ALLOWED_DIAGRAM_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Formato de arquivo não permitido")
 
+    chave = f"diagramas:{current_user['id']}"
+    diagramas_por_usuario.check(chave)
+    diagramas_por_usuario.record_failure(chave)  # conta cada envio, não só falhas
+
     contents = await file.read(MAX_UPLOAD_SIZE_BYTES + 1)
     if len(contents) > MAX_UPLOAD_SIZE_BYTES:
         raise HTTPException(status_code=413, detail="Arquivo excede o limite máximo de 10 MB")
@@ -894,6 +918,14 @@ async def erro_inesperado(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Erro interno. Tente novamente mais tarde."})
 
 @app.middleware("http")
+async def trilha_de_acessos_negados(request: Request, call_next):
+    """403 e 401 em rota protegida vão para a trilha de auditoria, para tentativas indevidas não passarem despercebidas."""
+    response = await call_next(request)
+    if response.status_code in (401, 403):
+        await auditoria.registrar_acesso_negado(request, response.status_code)
+    return response
+
+@app.middleware("http")
 async def cabecalhos_de_seguranca(request: Request, call_next):
     """Cabeçalhos de segurança em toda resposta da API (o proxy de produção adiciona os da página)."""
     response = await call_next(request)
@@ -941,6 +973,7 @@ app.add_middleware(
     allow_origins=os.environ.get('CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count", "Content-Disposition"],
 )
 
 @app.on_event("shutdown")

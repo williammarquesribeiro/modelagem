@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Query, Request, status
+from fastapi import APIRouter, HTTPException, Depends, Query, Request, Response, status
 from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserCreate, AdminUserUpdate, AdminPasswordReset, get_password_hash
+    AdminUserCreate, AdminUserUpdate, AdminPasswordReset, get_password_hash
 )
 from auth_routes import get_current_active_user
 from auditoria import registrar
@@ -33,13 +33,17 @@ async def get_current_admin(current_user: dict = Depends(get_current_active_user
     return current_user["email"]
 
 @admin_router.get("/users")
-async def list_users(admin_email: str = Depends(get_current_admin)):
-    """List all users (admin only)"""
-    users = await db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0}).to_list(1000)
+async def list_users(response: Response, admin_email: str = Depends(get_current_admin),
+                     limite: int = Query(50, ge=1, le=100), pagina: int = Query(1, ge=1, le=100_000)):
+    """Usuários, paginados por email (admin only). O total vem no cabeçalho X-Total-Count."""
+    response.headers["X-Total-Count"] = str(await db.users.count_documents({}))
+    response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
+    users = await (db.users.find({}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0})
+                   .sort("email", 1).skip((pagina - 1) * limite).limit(limite).to_list(limite))
     return users
 
 @admin_router.post("/users")
-async def create_user_admin(user_data: UserCreate, request: Request, admin_email: str = Depends(get_current_admin)):
+async def create_user_admin(user_data: AdminUserCreate, request: Request, admin_email: str = Depends(get_current_admin)):
     """Create new user (admin only)"""
     # Check if user already exists
     existing_user = await db.users.find_one({"email": user_data.email})
@@ -157,6 +161,7 @@ async def list_audit(
     ator: Optional[str] = Query(None, max_length=254),
     evento: Optional[str] = Query(None, max_length=60),
     so_falhas: bool = False,
+    so_acessos_negados: bool = False,
 ):
     """Trilha de auditoria, do mais recente para o mais antigo (admin only)."""
     filtro = {}
@@ -164,6 +169,8 @@ async def list_audit(
         filtro["ator"] = ator.strip().lower()
     if evento:
         filtro["evento"] = evento
+    if so_acessos_negados:
+        filtro["evento"] = {"$in": ["acesso_negado", "acesso_nao_autenticado"]}
     if so_falhas:
         filtro["sucesso"] = False
     registros = await db.audit_log.find(filtro, {"_id": 0}).sort("quando", -1).to_list(limit)

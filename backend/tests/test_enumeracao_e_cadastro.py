@@ -59,8 +59,13 @@ def test_cadastro_publico_desligado_por_padrao(servidor):
 def test_cadastro_publico_ligado_cria_conta_comum_com_email_minusculo(servidor_cadastro_aberto):
     s = servidor_cadastro_aberto
     assert Cliente(s).call("GET", "/auth/config").json == {"cadastro_publico": True}
+    # E07: o papel não faz parte do contrato do cadastro público; mandar o campo é recusado.
+    com_papel = Cliente(s).call("POST", "/auth/register",
+                                {"email": "Fulano.Teste@Example.COM", "password": SENHA_PADRAO, "name": "Fulano", "role": "admin"})
+    assert com_papel.status == 422
+    assert s.db.users.count_documents({"email": "fulano.teste@example.com"}) == 0
     r = Cliente(s).call("POST", "/auth/register",
-                        {"email": "Fulano.Teste@Example.COM", "password": SENHA_PADRAO, "name": "Fulano", "role": "admin"})
+                        {"email": "Fulano.Teste@Example.COM", "password": SENHA_PADRAO, "name": "Fulano"})
     assert r.status == 200, r
     doc = s.db.users.find_one({"email": "fulano.teste@example.com"})
     assert doc is not None and doc["role"] == "user"  # cadastro público nunca cria admin
@@ -78,7 +83,12 @@ def test_setup_2fa_recusado_com_2fa_ativo(servidor):
     secret = cli.call("POST", "/auth/setup-2fa").json["secret"]
     cli.call("POST", "/auth/enable-2fa", {"token": pyotp.TOTP(secret).now()})
     assert cli.call("POST", "/auth/setup-2fa").status == 409
-    # Senha errada ao desativar: 400 (não derruba a sessão); na URL: não aceito.
-    assert cli.call("POST", "/auth/disable-2fa", {"password": "errada123"}).status == 400
+    # E07: desativar exige senha E código. Qualquer um errado: 400 (não derruba a sessão); na URL: não aceito.
+    totp = pyotp.TOTP(secret)
+    assert cli.call("POST", "/auth/disable-2fa", {"password": SENHA_PADRAO}).status == 422  # sem código
+    assert cli.call("POST", "/auth/disable-2fa", {"password": "errada123", "token": totp.now()}).status == 400
+    assert cli.call("POST", "/auth/disable-2fa", {"password": SENHA_PADRAO, "token": "000000"
+                                                  if totp.now() != "000000" else "111111"}).status == 400
     assert cli.call("POST", f"/auth/disable-2fa?password={SENHA_PADRAO}").status == 422
-    assert cli.call("POST", "/auth/disable-2fa", {"password": SENHA_PADRAO}).status == 200
+    assert cli.call("POST", "/auth/disable-2fa", {"password": SENHA_PADRAO, "token": totp.now()}).status == 200
+    assert servidor.db.users.find_one({"email": u["email"]})["totp_enabled"] is False

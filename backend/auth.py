@@ -9,7 +9,7 @@ import io
 import base64
 import os
 import uuid
-from pydantic import BaseModel, EmailStr, AfterValidator, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, AfterValidator, StringConstraints
 from typing import Annotated, Literal, Optional
 
 # Security configurations
@@ -43,10 +43,15 @@ def _validar_forca_senha(v: str) -> str:
 
 SenhaNova = Annotated[str, AfterValidator(_validar_forca_senha)]
 
-class UserCreate(BaseModel):
+class UserRegister(BaseModel):
+    """Cadastro público: o papel nunca vem do cliente (é sempre "user"); campo desconhecido é recusado (422)."""
+    model_config = ConfigDict(extra="forbid")
     email: Email
     password: SenhaNova
     name: Nome
+
+class AdminUserCreate(UserRegister):
+    """Criação de usuário pelo administrador: só aqui o papel é escolhido."""
     role: Literal["user", "admin"] = "user"
 
 class UserLogin(BaseModel):
@@ -55,6 +60,11 @@ class UserLogin(BaseModel):
 
 # Corpos das rotas que recebem segredo: no corpo da requisição, nunca na URL (que fica em logs).
 class TOTPCode(BaseModel):
+    token: CodigoTOTP
+
+class DisableTwoFactor(BaseModel):
+    """Desativar o 2FA pede a senha e um código do autenticador: só a senha não basta para remover o segundo fator."""
+    password: SenhaInformada
     token: CodigoTOTP
 
 class PasswordConfirm(BaseModel):
