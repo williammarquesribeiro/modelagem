@@ -37,8 +37,16 @@ const PrintReport = ({ project }) => {
             <p><strong>Data do Relatório:</strong> {formatDate(new Date())}</p>
             <p><strong>Data da Análise:</strong> {formatDate(project.updated_at)}</p>
             <p><strong>ID do Projeto:</strong> {project.id.substring(0, 8)}</p>
+            {project.analise_status === 'aprovada' && (
+              <p><strong>Aprovada por:</strong> {project.analise_meta?.aprovada_por}</p>
+            )}
           </div>
         </div>
+        {project.analise_status === 'rascunho' && (
+          <div style={{ marginTop: '1rem', padding: '0.75rem', border: '3px solid #B91C1C', color: '#B91C1C', fontWeight: 700, fontSize: '14pt', textAlign: 'center' }}>
+            RASCUNHO: análise ainda não revisada e aprovada. Não vale como laudo.
+          </div>
+        )}
       </div>
 
       {/* Informações do Projeto */}
