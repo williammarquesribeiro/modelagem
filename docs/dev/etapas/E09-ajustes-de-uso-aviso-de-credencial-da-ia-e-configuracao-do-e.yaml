@@ -1,0 +1,136 @@
+id: E09
+titulo: 'Ajustes de uso: aviso de credencial da IA e configuração do editor'
+resumo: Ajustes pequenos de uso - aviso claro quando falta a credencial da IA e configuração
+  do editor sem a opção baseUrl, obsoleta no TypeScript 6.
+estado: aprovada
+revisao: 1
+retroativa: false
+criada_em: '2026-12-14T14:59:14'
+atualizada_em: '2026-12-14T15:08:23'
+objetivo: Deixar evidente para quem testa por que a IA não rodou, e tirar o aviso
+  de configuração obsoleta do editor.
+escopo:
+  entra:
+  - aviso específico quando o provedor de IA não tem credencial, indicando a variável
+    do backend/.env a preencher (por provedor), na detecção do escopo e na análise
+  - log do backend com o motivo legível (sem segredo), no lugar do nome da exceção
+  - frontend/jsconfig.json sem baseUrl, com o atalho @/ relativo ao próprio arquivo
+  - testes automatizados do aviso
+  nao_entra:
+  - mudar o comportamento de fallback para as regras
+  - obter ou configurar credencial de IA
+criterios_aceite:
+- sem credencial, a tela diz qual variável falta, em vez de "não está configurado
+  corretamente"
+- nenhum valor de chave aparece no aviso nem no log
+- o editor não mostra mais o aviso de baseUrl obsoleto e o build do frontend continua
+  passando
+- suíte backend/tests passa inteira
+riscos:
+- a mensagem do SDK sobre credencial ausente pode mudar entre versões; o teste cobre
+  o caso pelo tipo de erro e a mensagem genérica continua valendo para os demais
+tarefas:
+- id: T1
+  texto: Aviso de credencial ausente por provedor e log legível
+  feito: true
+  concluida_em: '2026-12-14T15:02:56'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: jsconfig sem baseUrl
+  feito: true
+  concluida_em: '2026-12-14T15:02:57'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Testes automatizados
+  feito: true
+  concluida_em: '2026-12-14T15:02:57'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 3
+decisoes: []
+testes:
+  arquivos:
+  - backend/tests/test_ia_avisos.py
+  execucoes:
+  - quando: '2026-12-14T15:03:08'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_ia_avisos.py
+    resultado: passou
+    total: 7
+    passaram: 7
+    falharam: 0
+    duracao_s: 8.95
+    commit: 14eea48
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_ia_avisos.py
+    observacao: 7 passed in 6.63s
+documentacao:
+  texto: '## O que mudou
+
+
+    - Quando a IA não roda por credencial, o aviso na tela e o log dizem o que configurar,
+    por provedor: ANTHROPIC_API_KEY (API direta); AWS_REGION e credenciais AWS (Bedrock);
+    VERTEX_PROJECT_ID e gcloud (Vertex); FOUNDRY_RESOURCE e ANTHROPIC_FOUNDRY_API_KEY
+    (Foundry).
+
+    - Três casos distintos: falta a credencial (o SDK lança TypeError ''Could not
+    resolve authentication method''); credencial recusada (401/403); conta sem créditos
+    (400 ''credit balance'').
+
+    - Os demais erros continuam com a mensagem genérica. Nenhum valor de chave vai
+    para a tela nem para o log.
+
+    - frontend/jsconfig.json sem baseUrl, que está obsoleto no TypeScript 6: o atalho
+    @/ usa ./src/*, relativo ao próprio arquivo. O build não muda, porque o Vite resolve
+    o @/ pelo alias.
+
+
+    ## Como testar à mão
+
+
+    Sem ANTHROPIC_API_KEY no backend/.env, faça uma análise. O aviso deve dizer ''falta
+    a credencial da IA: preencha ANTHROPIC_API_KEY no backend/.env''.
+
+    '
+  arquivos:
+  - backend/ia.py
+  - backend/tests/test_ia_avisos.py
+  - frontend/jsconfig.json
+  - README.md
+  readme:
+  - Detecção do escopo por IA
+commits:
+- hash: 8589a83
+  repo: modelagem
+  mensagem: 'chore(frontend): jsconfig sem baseUrl (obsoleto no TypeScript 6)'
+  data: '2026-12-14T15:02:55'
+- hash: 14eea48
+  repo: modelagem
+  mensagem: 'fix(backend): aviso claro de credencial da IA (E09)'
+  data: '2026-12-14T15:02:55'
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-14T15:00:16'
+    comentario: ''
+    retroativa: false
+  entrega:
+    por: usuario
+    em: '2026-12-14T15:08:23'
+    comentario: ''
+    retroativa: false
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes:
+- texto: Nenhum valor de credencial aparece no aviso da tela nem no log
+  teste: backend/tests/test_ia_avisos.py::test_credencial_recusada_nao_mostra_o_valor

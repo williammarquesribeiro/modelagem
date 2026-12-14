@@ -147,7 +147,7 @@ Configuração no `backend/.env` (nada sai da máquina enquanto `IA_PROVEDOR` fo
 | `FOUNDRY_RESOURCE`, `ANTHROPIC_FOUNDRY_API_KEY` | recurso e chave do Azure | Microsoft Foundry |
 | `ANTHROPIC_API_KEY` | chave da Anthropic | API direta (só se o compliance liberar esse fornecedor) |
 
-Se a IA estiver desligada, fora do ar ou recusar o conteúdo, a detecção segue só com as regras e a tela avisa. A criação do projeto nunca depende da IA. Cada detecção fica na trilha de auditoria (`escopo_detectado`), com o provedor, o modelo e a versão do prompt (`deteccao-v1`).
+Se a IA estiver desligada, fora do ar ou recusar o conteúdo, a detecção segue só com as regras e a tela avisa. Quando falta a credencial, a credencial é recusada ou a conta está sem créditos, o aviso diz o que configurar (por exemplo, `ANTHROPIC_API_KEY` no `backend/.env`). A criação do projeto nunca depende da IA. Cada detecção fica na trilha de auditoria (`escopo_detectado`), com o provedor, o modelo e a versão do prompt (`deteccao-v1`).
 
 ## Análise de ameaças com IA (agente)
 
