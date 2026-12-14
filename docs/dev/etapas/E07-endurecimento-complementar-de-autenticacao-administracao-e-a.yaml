@@ -3,11 +3,11 @@ titulo: Endurecimento complementar de autenticação, administração e API
 resumo: Endurecimento complementar de autenticação, administração e API, a partir
   de uma revisão de segurança externa, mais testes de regressão que provam as proteções
   de acesso.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T13:30:05'
-atualizada_em: '2026-12-14T13:38:36'
+atualizada_em: '2026-12-14T13:39:57'
 objetivo: Fechar os pontos ainda abertos no código atual e deixar provado por teste
   automatizado o que hoje só está garantido no código, preparando o reteste de segurança
   no ambiente de produção.
@@ -196,6 +196,11 @@ commits:
   mensagem: 'feat(frontend): 2FA com código para desativar, paginação e acessos negados
     na auditoria (E07)'
   data: '2026-12-14T13:37:37'
+- hash: c794077
+  repo: modelagem
+  mensagem: 'docs: controles de acesso e auditoria no README e registro da E07 no
+    painel'
+  data: '2026-12-14T13:38:37'
 aprovacoes:
   escopo:
     por: usuario

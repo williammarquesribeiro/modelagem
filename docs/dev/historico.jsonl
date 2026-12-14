@@ -199,3 +199,5 @@
 {"ts": "2026-12-14T13:38:35", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Desativar o 2FA sem código válido é recusado, mesmo com a senha certa", "revisao": 1}
 {"ts": "2026-12-14T13:38:36", "etapa": "E07", "evento": "invariante", "ator": "claude", "detalhe": "Acesso negado de usuário comum fica na trilha de auditoria", "revisao": 1}
 {"ts": "2026-12-14T13:38:36", "etapa": "E07", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T13:38:37", "etapa": "E07", "evento": "commit_registrado", "ator": "claude", "detalhe": "c794077 docs: controles de acesso e auditoria no README e registro da E07 no painel", "revisao": 1}
+{"ts": "2026-12-14T13:39:58", "etapa": "E07", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
