@@ -2,11 +2,11 @@ id: E10
 titulo: 'Fim de sessão: cookie de sessão, inatividade, abas e 2FA do admin'
 resumo: Fim de sessão mais rigoroso - cookie que some ao fechar o navegador, expiração
   por inatividade, saída em todas as abas e 2FA obrigatório para administrador.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T17:08:43'
-atualizada_em: '2026-12-14T17:20:05'
+atualizada_em: '2026-12-14T17:21:21'
 objetivo: A sessão não deve sobreviver ao fechamento do navegador nem a um computador
   esquecido aberto, e a senha salva no navegador não deve bastar para entrar como
   administrador.
