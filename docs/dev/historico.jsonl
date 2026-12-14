@@ -166,3 +166,5 @@
 {"ts": "2026-12-14T12:15:01", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Só o admin vê o relatório de custo", "revisao": 1}
 {"ts": "2026-12-14T12:15:01", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Sem preço configurado, nenhum custo é inventado", "revisao": 1}
 {"ts": "2026-12-14T12:15:02", "etapa": "E06", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:15:03", "etapa": "E06", "evento": "commit_registrado", "ator": "claude", "detalhe": "e4d5af1 docs: custo da IA no README e registro da E06 no painel", "revisao": 1}
+{"ts": "2026-12-14T12:16:18", "etapa": "E06", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
