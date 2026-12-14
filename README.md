@@ -43,6 +43,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # cole o resulta
 | `DB_NAME` | `threat_modeling_db` | nome do banco |
 | `JWT_SECRET_KEY` | valor aleatório longo | assina os tokens de login. **Sem ela o backend não sobe.** |
 | `CORS_ORIGINS` | `http://localhost:3000` | origens do frontend que podem chamar a API (separadas por vírgula) |
+| `ENVIRONMENT` | `development` | em `production` desliga `/docs`, `/redoc` e `/openapi.json` e liga o HSTS |
+| `COOKIE_SECURE` | `false` | `false` só no desenvolvimento em http; em produção, `true` (cookie de sessão só por HTTPS) |
 
 Frontend (`frontend/.env.development.local`, usado só pelo `yarn start`):
 
@@ -78,9 +80,22 @@ yarn install
 HOST=127.0.0.1 yarn start
 ```
 
-Acesse **http://localhost:3000**.
+Acesse **http://localhost:3000** (use `localhost`, não `127.0.0.1`).
+
+A sessão fica num cookie HttpOnly gravado pela API em `localhost:8001`. O navegador só o envia quando a página também está em `localhost`; aberta por `127.0.0.1`, o login não se mantém.
 
 `HOST=127.0.0.1` faz o servidor de desenvolvimento escutar só nesta máquina. Sem isso ele fica acessível pela rede local.
+
+## Primeiro administrador
+
+Pela tela, só um administrador pode dar a função de admin a alguém. Para criar o primeiro, cadastre o usuário pela tela e promova-o direto no banco:
+
+```bash
+cd backend
+.venv/bin/python promover_admin.py email@exemplo.com     # Windows: .venv\Scripts\python promover_admin.py ...
+```
+
+Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, resetar senha e excluir usuários.
 
 ## 5. Painel de desenvolvimento (opcional)
 
@@ -93,21 +108,41 @@ python3 -m venv .venv-dev
 
 ## Verificação
 
-- Backend sem token deve responder 401 em `GET /api/projects`.
+- Backend sem sessão deve responder 401 em `GET /api/projects`.
 - Frontend: `yarn build` deve terminar sem erros (gera `frontend/build/`, que não é versionado).
 - Painel: `.venv-dev/bin/python -m pytest -q` roda a suíte do painel.
 
 ## Produção
 
-Não há arquivo de produção no repositório. A configuração de produção deve ser feita na plataforma de hospedagem, como variáveis de ambiente:
+A pasta `deploy/` sobe o sistema completo com Docker: **Caddy** (HTTPS automático com Let's Encrypt, frontend compilado e proxy de `/api`), **backend** sem root e **MongoDB com autenticação**. Só o Caddy publica portas (80 e 443); backend e banco ficam numa rede interna.
 
-- Backend: `MONGO_URL` e `DB_NAME` do banco de produção; `JWT_SECRET_KEY` com um valor **novo**, nunca o de desenvolvimento; `CORS_ORIGINS` apenas com o domínio do frontend.
-- Frontend: `REACT_APP_BACKEND_URL` com o endereço público da API, definido **no momento do `yarn build`** (o valor fica embutido no bundle).
+```bash
+cd deploy
+cp .env.example .env        # preencha domínio, email, JWT_SECRET_KEY e as senhas do Mongo
+docker compose up -d --build
+docker compose exec backend python promover_admin.py email@exemplo.com   # depois de cadastrar o primeiro usuário
+```
+
+Antes de subir:
+
+- O DNS do domínio deve apontar para o servidor, com as portas 80 e 443 abertas.
+- Gere a `JWT_SECRET_KEY` e as senhas **novas** com `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+O que a configuração já faz:
+
+- Frontend e API no mesmo domínio (`/api`): sem CORS, e o cookie de sessão fica `Secure` e `SameSite=Strict`.
+- Cabeçalhos de segurança: HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`.
+- A CSP só permite scripts do próprio site. Os scripts de terceiros do `frontend/public/index.html` (Emergent, gravador `rrweb`, PostHog) ficam bloqueados em produção.
+- `/docs` desligado (`ENVIRONMENT=production`); erros internos só no log, com mensagem genérica para o cliente.
+- O MongoDB cria na primeira subida um usuário da aplicação que só lê e escreve no banco dela.
+- O limite de tentativas usa o IP real do visitante (o Caddy repassa, e o visitante não consegue forjar).
 
 Regras:
 
-- Nunca versionar `.env` nem segredos. Se um `.env` já foi commitado, trate os segredos como comprometidos: troque-os e limpe o histórico.
+- Nunca versionar `.env` nem segredos (`deploy/.env` já está no `.gitignore`). Se um `.env` já foi commitado, trate os segredos como comprometidos: troque-os e limpe o histórico.
 - Não usar a chave `JWT_SECRET_KEY` de desenvolvimento em produção.
+- O limite de tentativas fica na memória do backend: vale para **uma** instância. Para várias, troque por Redis.
+- Nunca expor o painel de desenvolvimento (porta 8800): ele não tem login.
 
 ## Problemas comuns
 

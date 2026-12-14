@@ -1,0 +1,156 @@
+id: E03
+titulo: Segurança para expor o sistema na internet
+resumo: 'Avaliação de segurança para expor o sistema na internet e correção dos achados:
+  sessão, força bruta, enumeração de usuários, 2FA, PDF, administração de usuários,
+  auditoria e configuração de produção.'
+estado: proposta
+revisao: 1
+retroativa: false
+criada_em: '2026-12-13T22:07:23'
+atualizada_em: '2026-12-13T22:07:42'
+objetivo: Deixar o sistema pronto para ser exposto na internet sem as falhas encontradas
+  na avaliação de 13/12/2026, com testes automatizados que provam cada correção.
+escopo:
+  entra:
+  - chave JWT nova (a anterior estava no histórico público do GitHub)
+  - limite de tentativas no login, no código 2FA, na senha sensível e no cadastro
+  - login e 2FA com resposta e tempo iguais para conta inexistente, senha errada e
+    conta desativada
+  - /me sem o segredo do 2FA; reconfigurar 2FA ativo exige desativar antes (com senha)
+  - senhas e códigos no corpo da requisição, nunca na URL
+  - texto do usuário escapado no PDF e nome de arquivo seguro no cabeçalho
+  - sessão em cookie HttpOnly SameSite=Strict, proteção CSRF, logout que revoga no
+    servidor, sessão de 8h
+  - reset de senha e desativação encerram as sessões abertas do usuário
+  - erros internos sem detalhe para o cliente; /docs desligado em produção; cabeçalhos
+    de segurança
+  - painel de administração de usuários acessível (rota /admin e botão) e script do
+    primeiro admin
+  - cadastro público desligado por padrão (CADASTRO_PUBLICO)
+  - troca da própria senha pelo usuário
+  - trilha de auditoria (coleção audit_log) com tela no painel do admin
+  - limites de tamanho em todas as entradas; emails em minúsculas
+  - remoção dos scripts de terceiros do index.html (Emergent, rrweb, PostHog)
+  - atualização de axios e react-router; remoção do zod (não usado)
+  - configuração de produção em deploy/ (Caddy com HTTPS, MongoDB com autenticação,
+    backend sem root)
+  - testes automatizados do backend em backend/tests
+  - botão Sair no cabeçalho e título da aba
+  nao_entra:
+  - revogar a EMERGENT_LLM_KEY exposta (só o dono, no painel da Emergent)
+  - remover do GitHub os commits antigos com segredos (só o dono, pelo suporte do
+    GitHub)
+  - publicar em um servidor real
+criterios_aceite:
+- suíte backend/tests passa inteira (cd backend; .venv/Scripts/python -m pytest)
+- login errado não revela se o email existe (mesma resposta e tempo parecido)
+- a sexta tentativa errada de senha ou de código 2FA recebe 429
+- o token não fica acessível ao JavaScript da página e deixa de valer no logout
+- o PDF é gerado com <, & e tags no texto do projeto
+- docker compose config valida deploy/docker-compose.yml
+riscos:
+- o limite de tentativas fica em memória e vale para uma instância do backend
+- o bloqueio por conta permite que alguém bloqueie uma conta por 15 minutos errando
+  a senha de propósito
+- a imagem Docker não foi construída nesta máquina (Docker sem o serviço rodando)
+tarefas:
+- id: T1
+  texto: 'texto: correções de sessão, força bruta, enumeração e 2FA no backend'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: 'texto: PDF seguro, erros genéricos, cabeçalhos e /docs em produção'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: 'texto: administração de usuários, cadastro só pelo admin, troca de senha
+    e auditoria'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: 'texto: frontend (sessão por cookie, Sair, Usuários, auditoria, troca de
+    senha, scripts de terceiros)'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: 'texto: dependências do frontend atualizadas'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: 'texto: configuração de produção em deploy/'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: 'texto: testes automatizados do backend'
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes:
+- id: D01
+  texto: Cadastro público desligado por padrão; só o admin cria contas
+  motivo: sistema interno do banco; também fecha a descoberta de emails pelo cadastro
+    sem precisar de serviço de email
+  data: '2026-12-13T22:07:37'
+  quem: claude
+- id: D02
+  texto: Sessão em cookie HttpOnly SameSite=Strict, com X-Requested-With obrigatório
+    nas alterações
+  motivo: o token no localStorage podia ser roubado por XSS; o cabeçalho fecha CSRF
+    mesmo em navegador sem SameSite
+  data: '2026-12-13T22:07:38'
+  quem: claude
+- id: D03
+  texto: Login e 2FA com resposta genérica e hash fictício para conta inexistente
+  motivo: 'pedido do dono: não permitir enumerar usuários pelo código, pela mensagem
+    ou pelo tempo de resposta'
+  data: '2026-12-13T22:07:39'
+  quem: claude
+- id: D04
+  texto: Limite de tentativas em memória do processo
+  motivo: sem dependência nova; vale para uma instância. Com várias instâncias, trocar
+    por Redis
+  data: '2026-12-13T22:07:41'
+  quem: claude
+- id: D05
+  texto: Produção com Caddy na frente e API no mesmo domínio (/api)
+  motivo: HTTPS automático, sem CORS, cookie Secure e CSP estrita num só lugar
+  data: '2026-12-13T22:07:42'
+  quem: claude
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []
