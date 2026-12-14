@@ -244,3 +244,4 @@
 {"ts": "2026-12-14T15:03:08", "etapa": "E09", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 7 ok, 0 falhas", "revisao": 1}
 {"ts": "2026-12-14T15:03:09", "etapa": "E09", "evento": "invariante", "ator": "claude", "detalhe": "Nenhum valor de credencial aparece no aviso da tela nem no log", "revisao": 1}
 {"ts": "2026-12-14T15:03:09", "etapa": "E09", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T15:04:29", "etapa": "E09", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
