@@ -2,11 +2,11 @@ id: E09
 titulo: 'Ajustes de uso: aviso de credencial da IA e configuração do editor'
 resumo: Ajustes pequenos de uso - aviso claro quando falta a credencial da IA e configuração
   do editor sem a opção baseUrl, obsoleta no TypeScript 6.
-estado: proposta
+estado: em_construcao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T14:59:14'
-atualizada_em: '2026-12-14T14:59:15'
+atualizada_em: '2026-12-14T15:01:07'
 objetivo: Deixar evidente para quem testa por que a IA não rodou, e tirar o aviso
   de configuração obsoleta do editor.
 escopo:
@@ -62,7 +62,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-14T15:00:16'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []
