@@ -1,0 +1,188 @@
+"""Testes de ponta a ponta do backend: sobe o uvicorn de verdade num banco de teste descartável.
+
+Precisa do MongoDB local (mongodb://localhost:27017, ou TEST_MONGO_URL). O banco de teste tem nome
+aleatório e é apagado no fim; o banco de desenvolvimento não é tocado.
+
+Rodar (na pasta backend):  .venv/Scripts/python -m pytest      (Linux/macOS: .venv/bin/python -m pytest)
+"""
+import http.cookiejar
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+import bcrypt
+import pytest
+from pymongo import MongoClient
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+MONGO_URL = os.environ.get("TEST_MONGO_URL", "mongodb://localhost:27017")
+SENHA_PADRAO = "SenhaTeste123"
+
+
+def _porta_livre() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Servidor:
+    def __init__(self, cadastro_publico: bool):
+        self.db_name = f"threat_modeling_test_{uuid.uuid4().hex[:8]}"
+        self.porta = _porta_livre()
+        self.base = f"http://127.0.0.1:{self.porta}"
+        env = {
+            **os.environ,
+            "MONGO_URL": MONGO_URL,
+            "DB_NAME": self.db_name,
+            "JWT_SECRET_KEY": secrets.token_urlsafe(48),
+            "CORS_ORIGINS": "http://localhost:3000",
+            "COOKIE_SECURE": "false",
+            "ENVIRONMENT": "development",
+            "CADASTRO_PUBLICO": "true" if cadastro_publico else "false",
+        }
+        # O load_dotenv do backend não sobrescreve variáveis já definidas: estas valem, não as do backend/.env.
+        # Log num arquivo (não num pipe): um pipe que ninguém lê enche e trava o servidor.
+        self.log = tempfile.NamedTemporaryFile(prefix="backend-teste-", suffix=".log", delete=False)
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(self.porta)],
+            cwd=BACKEND_DIR, env=env, stdout=self.log, stderr=subprocess.STDOUT,
+        )
+        self.mongo = MongoClient(MONGO_URL)
+        self.db = self.mongo[self.db_name]
+        self._esperar()
+
+    def _esperar(self):
+        for _ in range(100):
+            if self.proc.poll() is not None:
+                raise RuntimeError("backend de teste não subiu:\n" + Path(self.log.name).read_text(errors="replace"))
+            try:
+                urllib.request.urlopen(self.base + "/api/", timeout=1)
+                return
+            except Exception:
+                time.sleep(0.2)
+        raise RuntimeError("backend de teste não respondeu a tempo")
+
+    def criar_usuario(self, role="user", senha=SENHA_PADRAO, email=None, ativo=True, rounds=4) -> dict:
+        """rounds=4 deixa os testes rápidos; o teste de tempo de resposta usa o custo real (12)."""
+        email = email or f"t.{uuid.uuid4().hex[:10]}@example.com"
+        doc = {
+            "id": str(uuid.uuid4()),
+            "email": email,
+            "name": "Usuário de Teste",
+            "role": role,
+            "password_hash": bcrypt.hashpw(senha.encode(), bcrypt.gensalt(rounds)).decode(),
+            "is_active": ativo,
+            "totp_secret": None,
+            "totp_enabled": False,
+            "token_version": 0,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self.db.users.insert_one(dict(doc))
+        return doc
+
+    def encerrar(self):
+        self.proc.terminate()
+        try:
+            self.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+        self.mongo.drop_database(self.db_name)
+        self.mongo.close()
+        self.log.close()
+        Path(self.log.name).unlink(missing_ok=True)
+
+
+class Cliente:
+    """Faz o papel do navegador: guarda o cookie de sessão e manda X-Requested-With como o frontend."""
+
+    def __init__(self, servidor: Servidor, xrw: bool = True, jar=None):
+        self.api = servidor.base + "/api"
+        self.jar = jar if jar is not None else http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.xrw = xrw
+
+    def call(self, method, path, body=None, bearer=None, raw_path=False):
+        url = path if raw_path else self.api + path
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(url, data=data, method=method)
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        if self.xrw:
+            req.add_header("X-Requested-With", "XMLHttpRequest")
+        if bearer:
+            req.add_header("Authorization", f"Bearer {bearer}")
+        try:
+            with self.opener.open(req) as r:
+                return Resposta(r.status, r.read(), r.headers)
+        except urllib.error.HTTPError as e:
+            return Resposta(e.code, e.read(), e.headers)
+
+    def login(self, email, senha=SENHA_PADRAO):
+        return self.call("POST", "/auth/login", {"email": email, "password": senha})
+
+    def cookie(self):
+        return next((c for c in self.jar if c.name == "bmg_session"), None)
+
+
+class Resposta:
+    def __init__(self, status, corpo: bytes, headers):
+        self.status = status
+        self.corpo = corpo
+        self.headers = headers
+
+    @property
+    def json(self):
+        return json.loads(self.corpo)
+
+    def __repr__(self):
+        return f"<{self.status} {self.corpo[:200]!r}>"
+
+
+@pytest.fixture(scope="session")
+def servidor():
+    s = Servidor(cadastro_publico=False)
+    yield s
+    s.encerrar()
+
+
+@pytest.fixture(scope="session")
+def servidor_cadastro_aberto():
+    s = Servidor(cadastro_publico=True)
+    yield s
+    s.encerrar()
+
+
+@pytest.fixture(scope="module")
+def servidor_isolado():
+    """Servidor só deste módulo: os testes de força bruta enchem o limite de tentativas por IP."""
+    s = Servidor(cadastro_publico=False)
+    yield s
+    s.encerrar()
+
+
+@pytest.fixture
+def novo_cliente(servidor):
+    return lambda **kw: Cliente(servidor, **kw)
+
+
+@pytest.fixture
+def usuario(servidor):
+    return servidor.criar_usuario()
+
+
+@pytest.fixture
+def admin(servidor):
+    doc = servidor.criar_usuario(role="admin")
+    cli = Cliente(servidor)
+    assert cli.login(doc["email"]).status == 200
+    return doc, cli

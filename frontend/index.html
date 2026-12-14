@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#000000" />
+        <meta name="description" content="Sistema de Modelagem de Ameaças BMG" />
+        <!--
+            Sem scripts de terceiros: a página só carrega o código do próprio sistema.
+            Os scripts da plataforma Emergent, o gravador de sessão rrweb e o PostHog foram removidos:
+            mandavam dados de uso (e gravações da tela) para fora e seriam bloqueados pela CSP de produção.
+        -->
+        <title>Sistema de Modelagem de Ameaças BMG</title>
+    </head>
+    <body>
+        <noscript>Ative o JavaScript para usar o sistema.</noscript>
+        <div id="root"></div>
+        <script type="module" src="/src/index.jsx"></script>
+    </body>
+</html>

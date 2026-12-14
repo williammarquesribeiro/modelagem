@@ -1,0 +1,67 @@
+# Produção: Caddy (HTTPS automático + frontend + proxy da API) -> backend -> MongoDB com autenticação.
+# Só o Caddy fica exposto (portas 80 e 443). Backend e MongoDB ficam na rede interna, sem porta publicada.
+#
+# Uso (na pasta deploy):
+#   cp .env.example .env      # e preencha todos os valores
+#   docker compose up -d --build
+
+name: modelagem
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?defina MONGO_ROOT_USER no deploy/.env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?defina MONGO_ROOT_PASSWORD no deploy/.env}
+      MONGO_INITDB_DATABASE: ${DB_NAME:-threat_modeling_db}
+      # Usuário da aplicação: só lê e escreve no banco dela (o script em mongo-init cria na primeira subida).
+      MONGO_APP_USER: ${MONGO_APP_USER:?defina MONGO_APP_USER no deploy/.env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?defina MONGO_APP_PASSWORD no deploy/.env}
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    networks: [interna]
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    restart: unless-stopped
+    environment:
+      MONGO_URL: mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/${DB_NAME:-threat_modeling_db}?authSource=${DB_NAME:-threat_modeling_db}
+      DB_NAME: ${DB_NAME:-threat_modeling_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?defina JWT_SECRET_KEY no deploy/.env (valor NOVO, nunca o de desenvolvimento)}
+      CORS_ORIGINS: https://${DOMAIN:?defina DOMAIN no deploy/.env}
+      ENVIRONMENT: production
+      COOKIE_SECURE: "true"
+      CADASTRO_PUBLICO: ${CADASTRO_PUBLICO:-false}
+      AUDITORIA_RETENCAO_DIAS: ${AUDITORIA_RETENCAO_DIAS:-365}
+    depends_on: [mongo]
+    networks: [interna]
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no deploy/.env (avisos do certificado HTTPS)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [backend]
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  mongo_data:
+  caddy_data:
+  caddy_config:

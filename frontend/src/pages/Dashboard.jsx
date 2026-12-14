@@ -4,14 +4,14 @@ import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { PlusCircle, Shield, AlertTriangle, Clock, CheckCircle, XCircle, User } from 'lucide-react';
+import { PlusCircle, Shield, AlertTriangle, Clock, CheckCircle, XCircle, User, LogOut, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 const Dashboard = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -22,6 +22,12 @@ const Dashboard = () => {
     high_risk: 0
   });
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Você saiu da sua conta');
+    navigate('/login', { replace: true });
+  };
 
   useEffect(() => {
     fetchProjects();
@@ -104,6 +110,17 @@ const Dashboard = () => {
                 <User className="w-5 h-5 mr-2" />
                 Perfil
               </Button>
+              {user?.role === 'admin' && (
+                <Button
+                  onClick={() => navigate('/admin')}
+                  variant="outline"
+                  style={{ borderColor: 'white', color: 'white' }}
+                  data-testid="admin-panel-btn"
+                >
+                  <Users className="w-5 h-5 mr-2" />
+                  Usuários
+                </Button>
+              )}
               <Button 
                 onClick={() => navigate('/new-project')}
                 style={{ background: 'var(--bmg-primary)', color: 'white', fontWeight: '600' }}
@@ -111,6 +128,15 @@ const Dashboard = () => {
               >
                 <PlusCircle className="w-5 h-5 mr-2" />
                 Novo Projeto
+              </Button>
+              <Button
+                onClick={handleLogout}
+                variant="outline"
+                style={{ borderColor: 'white', color: 'white' }}
+                data-testid="header-logout-btn"
+              >
+                <LogOut className="w-5 h-5 mr-2" />
+                Sair
               </Button>
             </div>
           </div>

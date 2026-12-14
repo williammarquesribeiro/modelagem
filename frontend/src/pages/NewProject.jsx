@@ -10,8 +10,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft, Upload, FileText, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { mensagemDeErro } from '../lib/erro';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 const NewProject = () => {
@@ -113,7 +114,7 @@ const NewProject = () => {
       
     } catch (error) {
       console.error('Error creating project:', error);
-      toast.error('Erro ao criar projeto');
+      toast.error(mensagemDeErro(error, 'Erro ao criar projeto'));
       setLoading(false);
     }
   };
@@ -152,6 +153,7 @@ const NewProject = () => {
                   <Label htmlFor="name">Nome do Projeto *</Label>
                   <Input
                     id="name"
+                    maxLength={200}
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Ex: Sistema de Transferência PIX"
@@ -164,6 +166,7 @@ const NewProject = () => {
                   <Label htmlFor="description">Descrição *</Label>
                   <Textarea
                     id="description"
+                    maxLength={5000}
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Descreva o projeto, seus objetivos e funcionalidades principais..."
@@ -234,6 +237,7 @@ const NewProject = () => {
                   <Label htmlFor="scope_description">Contexto Adicional do Escopo</Label>
                   <Textarea
                     id="scope_description"
+                    maxLength={5000}
                     value={formData.scope.description}
                     onChange={(e) => setFormData({
                       ...formData,
@@ -258,6 +262,7 @@ const NewProject = () => {
                   <Label htmlFor="data_flow">Descrição do Data Flow Diagram (DFD)</Label>
                   <Textarea
                     id="data_flow"
+                    maxLength={10000}
                     value={formData.data_flow_description || ''}
                     onChange={(e) => setFormData({ ...formData, data_flow_description: e.target.value })}
                     placeholder={`Descreva o fluxo de dados do sistema:\nEx: Cliente -> Frontend -> API Gateway -> Backend -> Database\nIncluir entradas externas, processos, armazenamento de dados e fluxos entre componentes`}

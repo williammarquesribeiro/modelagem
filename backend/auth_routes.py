@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 from pathlib import Path
 import uuid
 from datetime import datetime, timezone, timedelta
+from typing import Optional
 import os
 
 # Load environment variables
@@ -12,12 +13,19 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserCreate, UserLogin, TwoFactorVerify, User,
+    UserCreate, UserLogin, TwoFactorVerify, TOTPCode, PasswordConfirm, PasswordChange,
     get_password_hash, verify_password, create_access_token, decode_access_token,
-    generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token
+    generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
+    ACCESS_TOKEN_EXPIRE_MINUTES, SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
 )
+from rate_limit import (
+    client_ip, login_por_conta, login_por_ip, codigo_2fa_por_conta,
+    senha_sensivel_por_conta, cadastro_por_ip,
+)
+from auditoria import registrar
 
-security = HTTPBearer()
+# auto_error=False: a sessão pode vir do cookie (navegador) ou do cabeçalho Authorization (scripts e testes).
+bearer = HTTPBearer(auto_error=False)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -26,9 +34,71 @@ db = client[os.environ['DB_NAME']]
 
 auth_router = APIRouter(prefix="/auth", tags=["authentication"])
 
+# Mesma resposta para email inexistente, senha errada e conta desativada: quem tenta entrar
+# não descobre quais emails estão cadastrados nem em que situação está cada conta.
+LOGIN_FALHOU = "Email ou senha incorretos"
+CODIGO_2FA_FALHOU = "Código inválido ou expirado"
+METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
+
+# Cadastro público desligado por padrão: num sistema interno, só o admin cria contas (painel /admin).
+# Assim também não dá para testar pelo cadastro quais emails já existem.
+CADASTRO_PUBLICO = os.environ.get("CADASTRO_PUBLICO", "false").strip().lower() == "true"
+
+
+def _erro_login() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=LOGIN_FALHOU)
+
+
+def _erro_2fa() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=CODIGO_2FA_FALHOU)
+
+
+def _dados_publicos(user_doc: dict) -> dict:
+    return {
+        "id": user_doc["id"],
+        "email": user_doc["email"],
+        "name": user_doc["name"],
+        "role": user_doc.get("role", "user"),
+        "totp_enabled": user_doc.get("totp_enabled", False),
+    }
+
+
+def _abrir_sessao(response: Response, user_doc: dict) -> None:
+    """Emite o token de acesso e o grava num cookie HttpOnly (o JavaScript da página não o lê)."""
+    token = create_access_token(data={"sub": user_doc["email"], "ver": user_doc.get("token_version", 0)})
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="strict",
+        path="/api",
+    )
+
+
+def _token_da_requisicao(request: Request, credentials: Optional[HTTPAuthorizationCredentials]):
+    """Devolve (token, veio_do_cookie)."""
+    if credentials and credentials.credentials:
+        return credentials.credentials, False
+    return request.cookies.get(SESSION_COOKIE_NAME), True
+
+
+@auth_router.get("/config")
+async def config_publica():
+    """O que a tela de login precisa saber antes de alguém entrar."""
+    return {"cadastro_publico": CADASTRO_PUBLICO}
+
 @auth_router.post("/register")
-async def register(user_data: UserCreate):
+async def register(user_data: UserCreate, request: Request):
     """Register a new user"""
+    if not CADASTRO_PUBLICO:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="O cadastro é feito por um administrador. Peça o seu acesso a ele."
+        )
+    ip_key = f"ip:{client_ip(request)}"
+    cadastro_por_ip.check(ip_key)
     # Check if user already exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
@@ -36,7 +106,7 @@ async def register(user_data: UserCreate):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email já cadastrado"
         )
-    
+
     # Create user (public registration always creates standard user role)
     user_dict = {
         "id": str(uuid.uuid4()),
@@ -47,40 +117,44 @@ async def register(user_data: UserCreate):
         "is_active": True,
         "totp_secret": None,
         "totp_enabled": False,
+        "token_version": 0,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-    
+
     await db.users.insert_one(user_dict)
-    
+    cadastro_por_ip.record_failure(ip_key)  # conta cada cadastro feito pelo IP
+    await registrar("cadastro", request, ator=user_data.email, alvo=user_data.email)
+
     return {
         "message": "Usuário cadastrado com sucesso",
         "email": user_data.email
     }
 
 @auth_router.post("/login")
-async def login(credentials: UserLogin):
+async def login(credentials: UserLogin, request: Request, response: Response):
     """Login user - first step"""
-    # Find user
+    account_key = f"conta:{credentials.email.lower()}"
+    ip_key = f"ip:{client_ip(request)}"
+    try:
+        login_por_conta.check(account_key)
+        login_por_ip.check(ip_key)
+    except HTTPException:
+        await registrar("login_bloqueado", request, ator=credentials.email, sucesso=False)
+        raise
+
     user_doc = await db.users.find_one({"email": credentials.email}, {"_id": 0})
-    if not user_doc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email ou senha incorretos"
-        )
-    
-    # Verify password
-    if not verify_password(credentials.password, user_doc["password_hash"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email ou senha incorretos"
-        )
-    
-    if not user_doc.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuário desativado"
-        )
-    
+    # Sem conta, confere a senha contra um hash qualquer: a resposta demora o mesmo que com conta.
+    senha_ok = verify_password(credentials.password, user_doc["password_hash"] if user_doc else DUMMY_PASSWORD_HASH)
+    if not user_doc or not senha_ok or not user_doc.get("is_active", True):
+        login_por_conta.record_failure(account_key)
+        login_por_ip.record_failure(ip_key)
+        # O motivo fica só na auditoria (para o admin investigar); a resposta continua genérica.
+        motivo = "sem_conta" if not user_doc else ("senha_errada" if not senha_ok else "conta_desativada")
+        await registrar("login_falha", request, ator=credentials.email, sucesso=False, detalhes={"motivo": motivo})
+        raise _erro_login()
+
+    login_por_conta.reset(account_key)
+
     # Check if 2FA is enabled
     if user_doc.get("totp_enabled"):
         # Generate temporary token for 2FA verification
@@ -89,106 +163,113 @@ async def login(credentials: UserLogin):
             expires_delta=timedelta(minutes=5),
             token_type="2fa_pending"
         )
+        await registrar("login_senha_ok_aguarda_2fa", request, ator=credentials.email)
         return {
             "requires_2fa": True,
             "temp_token": temp_token,
             "message": "Digite o código do Google Authenticator"
         }
-    
-    # No 2FA - generate access token
-    access_token = create_access_token(data={"sub": credentials.email})
-    
-    return {
-        "requires_2fa": False,
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user_doc["id"],
-            "email": user_doc["email"],
-            "name": user_doc["name"],
-            "role": user_doc.get("role", "user"),
-            "totp_enabled": user_doc.get("totp_enabled", False)
-        }
-    }
+
+    _abrir_sessao(response, user_doc)
+    await registrar("login", request, ator=credentials.email)
+    return {"requires_2fa": False, "user": _dados_publicos(user_doc)}
 
 @auth_router.post("/verify-2fa")
-async def verify_2fa(verification: TwoFactorVerify):
+async def verify_2fa(verification: TwoFactorVerify, request: Request, response: Response):
     """Verify 2FA token and complete login"""
-    payload = decode_access_token(verification.temp_token, expected_type="2fa_pending")
-    if payload.get("sub") != verification.email:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token temporário inválido para este usuário"
-        )
+    account_key = f"conta:{verification.email.lower()}"
+    try:
+        codigo_2fa_por_conta.check(account_key)
+    except HTTPException:
+        await registrar("2fa_bloqueado", request, ator=verification.email, sucesso=False)
+        raise
 
-    # Find user
+    try:
+        payload = decode_access_token(verification.temp_token, expected_type="2fa_pending")
+    except HTTPException:
+        codigo_2fa_por_conta.record_failure(account_key)
+        await registrar("2fa_falha", request, ator=verification.email, sucesso=False, detalhes={"motivo": "token_temporario"})
+        raise _erro_2fa()
+
     user_doc = await db.users.find_one({"email": verification.email}, {"_id": 0})
-    if not user_doc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário não encontrado"
-        )
+    valido = (
+        payload.get("sub") == verification.email
+        and user_doc is not None
+        and user_doc.get("is_active", True)
+        and user_doc.get("totp_secret")
+        and verify_totp_token(user_doc["totp_secret"], verification.token)
+    )
+    if not valido:
+        codigo_2fa_por_conta.record_failure(account_key)
+        await registrar("2fa_falha", request, ator=verification.email, sucesso=False, detalhes={"motivo": "codigo"})
+        raise _erro_2fa()
+    codigo_2fa_por_conta.reset(account_key)
 
-    if not user_doc.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuário desativado"
-        )
-    
-    # Verify TOTP token
-    if not user_doc.get("totp_secret"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="2FA não configurado"
-        )
-    
-    if not verify_totp_token(user_doc["totp_secret"], verification.token):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Código inválido ou expirado"
-        )
-    
-    # Generate access token
-    access_token = create_access_token(data={"sub": verification.email})
-    
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user_doc["id"],
-            "email": user_doc["email"],
-            "name": user_doc["name"],
-            "role": user_doc.get("role", "user"),
-            "totp_enabled": True
-        }
-    }
+    _abrir_sessao(response, user_doc)
+    await registrar("login", request, ator=verification.email, detalhes={"com_2fa": True})
+    return {"user": _dados_publicos(user_doc)}
 
-async def get_current_active_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    """Get current active user document from access token"""
-    token = credentials.credentials
+async def get_current_active_user(
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+):
+    """Usuário da sessão: valida o token, a revogação (logout) e a versão da sessão (reset de senha)."""
+    token, veio_do_cookie = _token_da_requisicao(request, credentials)
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado")
+
+    # Proteção contra CSRF: o cookie já é SameSite=Strict; além disso, alteração feita com o cookie
+    # precisa do cabeçalho X-Requested-With, que outro site não consegue mandar sem passar pelo CORS.
+    if veio_do_cookie and request.method not in METODOS_SEGUROS:
+        if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requisição recusada")
+
     payload = decode_access_token(token, expected_type="access")
     user_email = payload.get("sub")
     if not user_email:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciais inválidas"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciais inválidas")
+
+    if payload.get("jti") and await db.revoked_tokens.find_one({"jti": payload["jti"]}, {"_id": 1}):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão encerrada. Entre novamente.")
+
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0, "password_hash": 0, "totp_secret": 0})
-    if not user_doc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuário não encontrado"
-        )
-    if not user_doc.get("is_active", True):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuário desativado"
-        )
+    if not user_doc or not user_doc.get("is_active", True):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão inválida. Entre novamente.")
+
+    # Reset de senha ou desativação aumentam token_version: as sessões abertas antes deixam de valer.
+    if payload.get("ver", 0) != user_doc.get("token_version", 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão expirada. Entre novamente.")
+
     return user_doc
 
 async def get_current_user_email(current_user: dict = Depends(get_current_active_user)):
     """Get current user email from validated active user"""
     return current_user["email"]
+
+@auth_router.post("/logout")
+async def logout(
+    request: Request,
+    response: Response,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+):
+    """Encerra a sessão no servidor: o token entra na lista de revogados até expirar, e o cookie é apagado."""
+    token, _ = _token_da_requisicao(request, credentials)
+    if token:
+        try:
+            payload = decode_access_token(token, expected_type="access")
+        except HTTPException:
+            payload = None  # já inválido ou expirado: basta apagar o cookie
+        if payload:
+            await registrar("logout", request, ator=payload.get("sub"))
+        if payload and payload.get("jti"):
+            expira = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+            await db.revoked_tokens.update_one(
+                {"jti": payload["jti"]},
+                {"$set": {"jti": payload["jti"], "expires_at": expira}},
+                upsert=True,
+            )
+    response.delete_cookie(SESSION_COOKIE_NAME, path="/api", secure=COOKIE_SECURE, httponly=True, samesite="strict")
+    return {"message": "Sessão encerrada"}
 
 @auth_router.post("/setup-2fa")
 async def setup_2fa(user_email: str = Depends(get_current_user_email)):
@@ -196,20 +277,28 @@ async def setup_2fa(user_email: str = Depends(get_current_user_email)):
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
+
+    # Com o 2FA ativo, trocar o segredo exigiria só o token de sessão: quem roubasse a sessão tomaria o 2FA.
+    # Para reconfigurar, o usuário desativa antes (o que pede a senha).
+    if user_doc.get("totp_enabled"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="O 2FA já está ativo. Desative-o (com a sua senha) antes de configurar de novo."
+        )
+
     # Generate TOTP secret
     secret = generate_totp_secret()
-    
+
     # Update user with secret (but don't enable yet)
     await db.users.update_one(
         {"email": user_email},
         {"$set": {"totp_secret": secret}}
     )
-    
+
     # Generate QR code
     uri = get_totp_uri(user_email, secret)
     qr_code = generate_qr_code(uri)
-    
+
     return {
         "secret": secret,
         "qr_code": qr_code,
@@ -217,47 +306,53 @@ async def setup_2fa(user_email: str = Depends(get_current_user_email)):
     }
 
 @auth_router.post("/enable-2fa")
-async def enable_2fa(token: str, user_email: str = Depends(get_current_user_email)):
+async def enable_2fa(body: TOTPCode, request: Request, user_email: str = Depends(get_current_user_email)):
     """Enable 2FA after verifying setup"""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
+
     if not user_doc.get("totp_secret"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Configure o 2FA primeiro"
         )
-    
-    # Verify token
-    if not verify_totp_token(user_doc["totp_secret"], token):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Código inválido"
-        )
-    
+
+    if user_doc.get("totp_enabled"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="O 2FA já está ativo")
+
+    account_key = f"conta:{user_email.lower()}"
+    codigo_2fa_por_conta.check(account_key)
+    if not verify_totp_token(user_doc["totp_secret"], body.token):
+        codigo_2fa_por_conta.record_failure(account_key)
+        # 400, não 401: o usuário está autenticado; 401 faria o frontend encerrar a sessão.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Código inválido")
+    codigo_2fa_por_conta.reset(account_key)
+
     # Enable 2FA
     await db.users.update_one(
         {"email": user_email},
         {"$set": {"totp_enabled": True}}
     )
-    
+
+    await registrar("2fa_ativado", request, ator=user_email, alvo=user_email)
     return {"message": "2FA habilitado com sucesso"}
 
 @auth_router.post("/disable-2fa")
-async def disable_2fa(password: str, user_email: str = Depends(get_current_user_email)):
+async def disable_2fa(body: PasswordConfirm, request: Request, user_email: str = Depends(get_current_user_email)):
     """Disable 2FA (requires password confirmation)"""
     user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
-    # Verify password
-    if not verify_password(password, user_doc["password_hash"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Senha incorreta"
-        )
-    
+
+    account_key = f"conta:{user_email.lower()}"
+    senha_sensivel_por_conta.check(account_key)
+    if not verify_password(body.password, user_doc["password_hash"]):
+        senha_sensivel_por_conta.record_failure(account_key)
+        # 400, não 401: o usuário está autenticado; 401 faria o frontend encerrar a sessão.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha incorreta")
+    senha_sensivel_por_conta.reset(account_key)
+
     # Disable 2FA
     await db.users.update_one(
         {"email": user_email},
@@ -266,14 +361,52 @@ async def disable_2fa(password: str, user_email: str = Depends(get_current_user_
             "totp_secret": None
         }}
     )
-    
+
+    await registrar("2fa_desativado", request, ator=user_email, alvo=user_email)
     return {"message": "2FA desabilitado"}
+
+@auth_router.post("/change-password")
+async def change_password(
+    body: PasswordChange,
+    request: Request,
+    response: Response,
+    user_email: str = Depends(get_current_user_email),
+):
+    """O próprio usuário troca a senha (pede a atual). As outras sessões abertas dele deixam de valer."""
+    user_doc = await db.users.find_one({"email": user_email}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+
+    account_key = f"conta:{user_email.lower()}"
+    senha_sensivel_por_conta.check(account_key)
+    if not verify_password(body.current_password, user_doc["password_hash"]):
+        senha_sensivel_por_conta.record_failure(account_key)
+        await registrar("senha_alterada", request, ator=user_email, alvo=user_email, sucesso=False,
+                        detalhes={"motivo": "senha_atual_errada"})
+        # 400, não 401: o usuário está autenticado; 401 faria o frontend encerrar a sessão.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha atual incorreta")
+    senha_sensivel_por_conta.reset(account_key)
+
+    if verify_password(body.new_password, user_doc["password_hash"]):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A nova senha deve ser diferente da atual")
+
+    await db.users.update_one(
+        {"email": user_email},
+        {"$set": {"password_hash": get_password_hash(body.new_password)}, "$inc": {"token_version": 1}},
+    )
+    # Encerra as outras sessões (token_version mudou) e mantém esta, com um token novo.
+    atualizado = await db.users.find_one({"email": user_email}, {"_id": 0})
+    _abrir_sessao(response, atualizado)
+    await registrar("senha_alterada", request, ator=user_email, alvo=user_email)
+    return {"message": "Senha alterada. As outras sessões abertas foram encerradas."}
 
 @auth_router.get("/me")
 async def get_me(user_email: str = Depends(get_current_user_email)):
     """Get current user info"""
-    user_doc = await db.users.find_one({"email": user_email}, {"_id": 0, "password_hash": 0})
+    user_doc = await db.users.find_one(
+        {"email": user_email}, {"_id": 0, "password_hash": 0, "totp_secret": 0, "token_version": 0}
+    )
     if not user_doc:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
+
     return user_doc

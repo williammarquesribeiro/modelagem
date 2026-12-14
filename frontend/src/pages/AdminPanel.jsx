@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ArrowLeft, Users, Shield, Plus, Edit, Trash2, Key, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { mensagemDeErro } from '../lib/erro';
+import AuditTrail from '../components/AuditTrail';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
 
 const AdminPanel = () => {
@@ -83,7 +85,7 @@ const AdminPanel = () => {
       setNewUser({ name: '', email: '', password: '', role: 'user' });
       loadData();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Erro ao criar usuário');
+      toast.error(mensagemDeErro(error, 'Erro ao criar usuário'));
     }
   };
 
@@ -94,22 +96,22 @@ const AdminPanel = () => {
     }
     
     try {
-      await axios.put(`${API}/admin/users/${selectedUser.id}?name=${encodeURIComponent(editData.name)}&role=${editData.role}`);
+      await axios.put(`${API}/admin/users/${selectedUser.id}`, { name: editData.name, role: editData.role });
       toast.success('Usuário atualizado');
       setShowEditUser(false);
       loadData();
     } catch (error) {
-      toast.error('Erro ao atualizar usuário');
+      toast.error(mensagemDeErro(error, 'Erro ao atualizar usuário'));
     }
   };
 
   const handleToggleActive = async (userId, currentStatus) => {
     try {
-      await axios.put(`${API}/admin/users/${userId}?is_active=${!currentStatus}`);
+      await axios.put(`${API}/admin/users/${userId}`, { is_active: !currentStatus });
       toast.success(currentStatus ? 'Usuário desabilitado' : 'Usuário habilitado');
       loadData();
     } catch (error) {
-      toast.error('Erro ao alterar status');
+      toast.error(mensagemDeErro(error, 'Erro ao alterar status'));
     }
   };
 
@@ -120,12 +122,12 @@ const AdminPanel = () => {
     }
     
     try {
-      await axios.post(`${API}/admin/users/${selectedUser.id}/reset-password?new_password=${encodeURIComponent(newPassword)}`);
+      await axios.post(`${API}/admin/users/${selectedUser.id}/reset-password`, { new_password: newPassword });
       toast.success('Senha resetada com sucesso');
       setShowResetPassword(false);
       setNewPassword('');
     } catch (error) {
-      toast.error('Erro ao resetar senha');
+      toast.error(mensagemDeErro(error, 'Erro ao resetar senha'));
     }
   };
 
@@ -139,7 +141,7 @@ const AdminPanel = () => {
       toast.success('Usuário deletado');
       loadData();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Erro ao deletar usuário');
+      toast.error(mensagemDeErro(error, 'Erro ao deletar usuário'));
     }
   };
 
@@ -306,6 +308,9 @@ const AdminPanel = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* Trilha de auditoria */}
+        <AuditTrail />
       </div>
 
       {/* Create User Dialog */}

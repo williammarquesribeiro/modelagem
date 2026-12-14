@@ -6,12 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ArrowLeft, Shield, ShieldCheck, ShieldOff, Loader2, QrCode } from 'lucide-react';
+import { ArrowLeft, Shield, ShieldCheck, ShieldOff, Loader2, QrCode, LogOut, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
+import { mensagemDeErro } from '../lib/erro';
 
 const Profile = () => {
   const navigate = useNavigate();
-  const { user, logout, setup2FA, enable2FA, disable2FA } = useAuth();
+  const { user, logout, setup2FA, enable2FA, disable2FA, changePassword } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showSetup2FA, setShowSetup2FA] = useState(false);
   const [showDisable2FA, setShowDisable2FA] = useState(false);
@@ -19,6 +20,41 @@ const Profile = () => {
   const [secret, setSecret] = useState('');
   const [totpToken, setTotpToken] = useState('');
   const [disablePassword, setDisablePassword] = useState('');
+
+  const [senhas, setSenhas] = useState({ atual: '', nova: '', confirmacao: '' });
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!senhas.atual || !senhas.nova) {
+      toast.error('Preencha a senha atual e a nova');
+      return;
+    }
+    if (senhas.nova.length < 8) {
+      toast.error('A nova senha deve ter no mínimo 8 caracteres');
+      return;
+    }
+    if (senhas.nova !== senhas.confirmacao) {
+      toast.error('A confirmação não confere com a nova senha');
+      return;
+    }
+    setTrocandoSenha(true);
+    try {
+      const resposta = await changePassword(senhas.atual, senhas.nova);
+      toast.success(resposta.message || 'Senha alterada');
+      setSenhas({ atual: '', nova: '', confirmacao: '' });
+    } catch (error) {
+      toast.error(mensagemDeErro(error, 'Não foi possível alterar a senha'));
+    } finally {
+      setTrocandoSenha(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Você saiu da sua conta');
+    navigate('/login', { replace: true });
+  };
 
   const handleSetup2FA = async () => {
     setLoading(true);
@@ -50,7 +86,7 @@ const Profile = () => {
       setTotpToken('');
     } catch (error) {
       console.error('Enable 2FA error:', error);
-      toast.error(error.response?.data?.detail || 'Código inválido');
+      toast.error(mensagemDeErro(error, 'Código inválido'));
     } finally {
       setLoading(false);
     }
@@ -70,7 +106,7 @@ const Profile = () => {
       setDisablePassword('');
     } catch (error) {
       console.error('Disable 2FA error:', error);
-      toast.error(error.response?.data?.detail || 'Erro ao desabilitar 2FA');
+      toast.error(mensagemDeErro(error, 'Erro ao desabilitar 2FA'));
     } finally {
       setLoading(false);
     }
@@ -83,15 +119,26 @@ const Profile = () => {
       {/* Header */}
       <div style={{ background: 'var(--bmg-secondary)', color: 'white', padding: '2rem 0', borderBottom: '4px solid var(--bmg-primary)' }}>
         <div className="container">
-          <Button
-            variant="ghost"
-            onClick={() => navigate('/')}
-            style={{ color: 'white', marginBottom: '1rem' }}
-            data-testid="back-to-dashboard-btn"
-          >
-            <ArrowLeft className="w-5 h-5 mr-2" />
-            Voltar ao Dashboard
-          </Button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <Button
+              variant="ghost"
+              onClick={() => navigate('/')}
+              style={{ color: 'white' }}
+              data-testid="back-to-dashboard-btn"
+            >
+              <ArrowLeft className="w-5 h-5 mr-2" />
+              Voltar ao Dashboard
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleLogout}
+              style={{ borderColor: 'white', color: 'white', background: 'transparent' }}
+              data-testid="header-logout-btn"
+            >
+              <LogOut className="w-5 h-5 mr-2" />
+              Sair
+            </Button>
+          </div>
           <h1 style={{ fontSize: '2rem', fontWeight: '700' }} data-testid="profile-title">Meu Perfil</h1>
           <p style={{ color: '#CCCCCC', marginTop: '0.5rem' }}>Gerencie suas configurações de segurança</p>
         </div>
@@ -189,6 +236,42 @@ const Profile = () => {
             </CardContent>
           </Card>
 
+          {/* Trocar senha */}
+          <Card>
+            <CardHeader>
+              <CardTitle style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <KeyRound className="w-5 h-5" style={{ color: 'var(--bmg-primary)' }} />
+                Trocar senha
+              </CardTitle>
+              <CardDescription>Ao trocar, as suas outras sessões abertas são encerradas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleChangePassword} style={{ display: 'grid', gap: '1rem', maxWidth: '400px' }}>
+                <div>
+                  <Label htmlFor="senha-atual">Senha atual</Label>
+                  <Input id="senha-atual" type="password" autoComplete="current-password" value={senhas.atual}
+                    onChange={(e) => setSenhas({ ...senhas, atual: e.target.value })} data-testid="current-password-input" />
+                </div>
+                <div>
+                  <Label htmlFor="senha-nova">Nova senha</Label>
+                  <Input id="senha-nova" type="password" autoComplete="new-password" value={senhas.nova}
+                    onChange={(e) => setSenhas({ ...senhas, nova: e.target.value })} data-testid="new-password-input" />
+                </div>
+                <div>
+                  <Label htmlFor="senha-confirmacao">Confirme a nova senha</Label>
+                  <Input id="senha-confirmacao" type="password" autoComplete="new-password" value={senhas.confirmacao}
+                    onChange={(e) => setSenhas({ ...senhas, confirmacao: e.target.value })} data-testid="confirm-password-input" />
+                </div>
+                <div>
+                  <Button type="submit" disabled={trocandoSenha} style={{ background: 'var(--bmg-primary)' }} data-testid="change-password-btn">
+                    {trocandoSenha ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <KeyRound className="w-5 h-5 mr-2" />}
+                    Trocar senha
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
           {/* Logout */}
           <Card>
             <CardHeader>
@@ -197,7 +280,7 @@ const Profile = () => {
             <CardContent>
               <Button
                 variant="outline"
-                onClick={logout}
+                onClick={handleLogout}
                 style={{ borderColor: '#EF4444', color: '#EF4444' }}
                 data-testid="logout-btn"
               >

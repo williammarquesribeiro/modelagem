@@ -6,20 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Shield, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { mensagemDeErro } from '../lib/erro';
 
 const Register = () => {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { cadastroPublico } = useAuth();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
-    confirmPassword: '',
-    role: 'user'
+    confirmPassword: ''
   });
 
   const handleSubmit = async (e) => {
@@ -42,21 +41,39 @@ const Register = () => {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/auth/register`, {
+      const response = await axios.post(`${import.meta.env.REACT_APP_BACKEND_URL || ''}/api/auth/register`, {
         name: formData.name,
         email: formData.email,
-        password: formData.password,
-        role: formData.role
+        password: formData.password
       });
       toast.success('Cadastro realizado com sucesso! Faça login.');
       navigate('/login');
     } catch (error) {
       console.error('Register error:', error);
-      toast.error(error.response?.data?.detail || 'Erro ao cadastrar');
+      toast.error(mensagemDeErro(error, 'Erro ao cadastrar'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (cadastroPublico === false) {
+    return (
+      <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #FFF5F0 0%, #F5F5F5 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+        <Card style={{ maxWidth: '450px', width: '100%' }} data-testid="register-disabled-card">
+          <CardHeader style={{ textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+              <Shield className="w-16 h-16" style={{ color: 'var(--bmg-primary)' }} />
+            </div>
+            <CardTitle style={{ fontSize: '1.5rem', color: 'var(--bmg-secondary)' }}>Acesso pelo administrador</CardTitle>
+            <CardDescription>As contas deste sistema são criadas por um administrador. Peça o seu acesso a ele.</CardDescription>
+          </CardHeader>
+          <CardContent style={{ textAlign: 'center' }}>
+            <Link to="/login" style={{ color: 'var(--bmg-primary)', fontWeight: '600' }}>Voltar para o login</Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, #FFF5F0 0%, #F5F5F5 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
@@ -96,18 +113,6 @@ const Register = () => {
               />
             </div>
 
-            <div>
-              <Label htmlFor="role">Função</Label>
-              <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
-                <SelectTrigger data-testid="role-select">
-                  <SelectValue placeholder="Selecione a função" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="user">Usuário</SelectItem>
-                  <SelectItem value="admin">Administrador</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             
             <div>
               <Label htmlFor="password">Senha</Label>
