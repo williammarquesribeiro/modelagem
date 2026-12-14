@@ -3,11 +3,11 @@ titulo: Redefinição de senha por link e reautenticação do administrador
 resumo: Redefinição de senha pelo administrador por link enviado ao e-mail do usuário
   (o admin deixa de definir senha de terceiros) e reautenticação do admin, válida
   por 5 minutos, antes de ações sensíveis.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T13:45:18'
-atualizada_em: '2026-12-14T13:55:53'
+atualizada_em: '2026-12-14T13:57:07'
 objetivo: Tirar do administrador o conhecimento da senha de outras pessoas e limitar
   o estrago de uma sessão de administrador sequestrada, exigindo a senha dele de novo
   antes de alterar contas.
@@ -227,6 +227,11 @@ commits:
   mensagem: 'feat(frontend): página de redefinição de senha e confirmação de senha
     do admin (E08)'
   data: '2026-12-14T13:55:01'
+- hash: 110666e
+  repo: modelagem
+  mensagem: 'docs: redefinição de senha e reautenticação no README e registro da E08
+    no painel'
+  data: '2026-12-14T13:55:55'
 aprovacoes:
   escopo:
     por: usuario
