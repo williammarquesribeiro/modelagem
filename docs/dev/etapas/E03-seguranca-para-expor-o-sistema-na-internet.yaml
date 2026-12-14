@@ -7,7 +7,7 @@ estado: proposta
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T22:07:23'
-atualizada_em: '2026-12-13T22:07:42'
+atualizada_em: '2026-12-14T01:18:44'
 objetivo: Deixar o sistema pronto para ser exposto na internet sem as falhas encontradas
   na avaliação de 13/12/2026, com testes automatizados que provam cada correção.
 escopo:
@@ -137,6 +137,12 @@ decisoes:
   motivo: HTTPS automático, sem CORS, cookie Secure e CSP estrita num só lugar
   data: '2026-12-13T22:07:42'
   quem: claude
+- id: D06
+  texto: Frontend migrado de Create React App para Vite
+  motivo: 'CRA abandonado e responsável por quase todos os 621 alertas do yarn audit;
+    com Vite o audit fica em 0 (pedido do dono: corrigir tudo)'
+  data: '2026-12-14T01:18:33'
+  quem: claude
 testes:
   arquivos: []
   execucoes: []
@@ -144,7 +150,33 @@ documentacao:
   texto: ''
   arquivos: []
   readme: []
-commits: []
+commits:
+- hash: 7daeda3
+  repo: modelagem
+  mensagem: 'fix(security): sessão em cookie, limite de tentativas, login sem enumeração
+    e auditoria'
+  data: '2026-12-14T01:18:40'
+- hash: 32cc598
+  repo: modelagem
+  mensagem: 'test(backend): testes de ponta a ponta das correções de segurança'
+  data: '2026-12-14T01:18:41'
+- hash: fcccb0e
+  repo: modelagem
+  mensagem: 'feat(frontend): sessão por cookie, Sair, gestão de usuários, auditoria
+    e troca de senha'
+  data: '2026-12-14T01:18:42'
+- hash: f7d547e
+  repo: modelagem
+  mensagem: 'chore(deploy): configuração de produção com Caddy, HTTPS e MongoDB autenticado'
+  data: '2026-12-14T01:18:42'
+- hash: 6d6b9b9
+  repo: modelagem
+  mensagem: 'docs: README de produção, primeiro admin e etapa E03 no painel'
+  data: '2026-12-14T01:18:43'
+- hash: 618fae0
+  repo: modelagem
+  mensagem: 'build(frontend): migra de Create React App para Vite'
+  data: '2026-12-14T01:18:44'
 aprovacoes:
   escopo: null
   entrega: null
