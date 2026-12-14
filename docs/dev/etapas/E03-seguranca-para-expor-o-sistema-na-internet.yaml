@@ -7,7 +7,7 @@ estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-13T22:07:23'
-atualizada_em: '2026-12-14T01:29:54'
+atualizada_em: '2026-12-14T01:31:31'
 objetivo: Deixar o sistema pronto para ser exposto na internet sem as falhas encontradas
   na avaliação de 13/12/2026, com testes automatizados que provam cada correção.
 escopo:
@@ -171,6 +171,64 @@ testes:
     revisao: 1
     arquivos: []
     observacao: 278 passed in 69.63s (0:01:09)
+  - quando: '2026-12-14T01:30:28'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_sessao.py backend/tests/test_enumeracao_e_cadastro.py
+      backend/tests/test_limites.py backend/tests/test_admin_e_auditoria.py backend/tests/test_projetos_pdf_e_cabecalhos.py
+      backend/tests/test_rate_limit.py
+    resultado: passou
+    total: 0
+    passaram: 0
+    falharam: 0
+    duracao_s: 23.1
+    commit: 689b9f4
+    sujo: false
+    revisao: 1
+    arquivos:
+    - backend/tests/test_sessao.py
+    - backend/tests/test_enumeracao_e_cadastro.py
+    - backend/tests/test_limites.py
+    - backend/tests/test_admin_e_auditoria.py
+    - backend/tests/test_projetos_pdf_e_cabecalhos.py
+    - backend/tests/test_rate_limit.py
+    observacao: ''
+  - quando: '2026-12-14T01:31:23'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_sessao.py backend/tests/test_enumeracao_e_cadastro.py
+      backend/tests/test_limites.py backend/tests/test_admin_e_auditoria.py backend/tests/test_projetos_pdf_e_cabecalhos.py
+      backend/tests/test_rate_limit.py
+    resultado: passou
+    total: 34
+    passaram: 34
+    falharam: 0
+    duracao_s: 29.66
+    commit: d96c9a8
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_sessao.py
+    - backend/tests/test_enumeracao_e_cadastro.py
+    - backend/tests/test_limites.py
+    - backend/tests/test_admin_e_auditoria.py
+    - backend/tests/test_projetos_pdf_e_cabecalhos.py
+    - backend/tests/test_rate_limit.py
+    observacao: 34 passed in 27.71s
+  - quando: '2026-12-14T01:31:31'
+    tipo: manual
+    descricao: 'Navegador real (Edge pilotado via CDP): login, sessão após recarregar,
+      painel admin com auditoria, troca de senha, Sair, senha antiga recusada com
+      mensagem genérica, senha nova aceita'
+    resultado: passou
+    total: 1
+    passaram: 1
+    falharam: 0
+    duracao_s: 0.0
+    commit: ''
+    sujo: false
+    revisao: 1
+    arquivos: []
+    observacao: '14/14 no servidor de desenvolvimento; repetido sobre o build de produção
+      servido com a CSP do Caddy: nenhuma violação de CSP'
 documentacao:
   texto: '# E03 · Segurança para expor o sistema na internet
 

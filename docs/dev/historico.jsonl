@@ -94,3 +94,6 @@
 {"ts": "2026-12-14T01:29:34", "etapa": "E03", "evento": "invariante", "ator": "claude", "detalhe": "Usuário não acessa projeto de outro usuário", "revisao": 1}
 {"ts": "2026-12-14T01:29:34", "etapa": "E03", "evento": "invariante", "ator": "claude", "detalhe": "Erro interno não devolve detalhe ao cliente", "revisao": 1}
 {"ts": "2026-12-14T01:29:54", "etapa": "E03", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T01:30:29", "etapa": "E03", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 0 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T01:31:23", "etapa": "E03", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 34 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T01:31:31", "etapa": "E03", "evento": "testes_rodados", "ator": "claude", "detalhe": "passou: 1 ok, 0 falhas", "revisao": 1}
