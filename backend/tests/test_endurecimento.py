@@ -77,6 +77,7 @@ def test_operadores_de_consulta_no_corpo_sao_recusados(servidor):
 
 def test_admin_cria_usuario_com_papel_e_campo_extra_e_recusado(servidor, admin):
     _, cli = admin
+    cli.reautenticar()  # E08
     r = cli.call("POST", "/admin/users", {"email": "novo.admin@example.com", "password": SENHA_PADRAO,
                                           "name": "Novo", "role": "admin"})
     assert r.status == 200 and servidor.db.users.find_one({"email": "novo.admin@example.com"})["role"] == "admin"

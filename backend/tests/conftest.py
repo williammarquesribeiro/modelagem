@@ -38,6 +38,7 @@ def _porta_livre() -> int:
 class Servidor:
     def __init__(self, cadastro_publico: bool, ambiente_extra: dict = None):
         self.db_name = f"threat_modeling_test_{uuid.uuid4().hex[:8]}"
+        self.email_pasta = Path(tempfile.mkdtemp(prefix="emails-teste-"))
         self.porta = _porta_livre()
         self.base = f"http://127.0.0.1:{self.porta}"
         env = {
@@ -53,6 +54,9 @@ class Servidor:
             "IA_PROVEDOR": "desligado",
             # Vazias aqui para o backend/.env do laboratório (modelo, esforço) não vazar para os testes.
             "IA_MODELO": "", "IA_ESFORCO": "", "IA_ESFORCO_ANALISE": "",
+            # E-mails gravados em arquivo numa pasta só deste servidor: os testes leem o link de lá.
+            "EMAIL_MODO": "arquivo", "EMAIL_PASTA": str(self.email_pasta),
+            "APP_URL_PUBLICA": "http://localhost:3000",
             **(ambiente_extra or {}),
         }
         # O load_dotenv do backend não sobrescreve variáveis já definidas: estas valem, não as do backend/.env.
@@ -95,6 +99,21 @@ class Servidor:
         self.db.users.insert_one(dict(doc))
         return doc
 
+    def emails_para(self, destinatario: str) -> list:
+        """Mensagens gravadas para o destinatário, da mais antiga para a mais nova."""
+        import email
+        from email import policy
+        msgs = []
+        for arq in sorted(self.email_pasta.glob("*.eml")):
+            msg = email.message_from_bytes(arq.read_bytes(), policy=policy.default)
+            if msg["To"] == destinatario:
+                msgs.append(msg)
+        return msgs
+
+    def ultimo_token_de_redefinicao(self, destinatario: str) -> str:
+        corpo = self.emails_para(destinatario)[-1].get_content()
+        return corpo.split("#token=", 1)[1].split()[0]
+
     def encerrar(self):
         self.proc.terminate()
         try:
@@ -105,6 +124,8 @@ class Servidor:
         self.mongo.close()
         self.log.close()
         Path(self.log.name).unlink(missing_ok=True)
+        import shutil
+        shutil.rmtree(self.email_pasta, ignore_errors=True)
 
 
 class Cliente:
@@ -146,6 +167,10 @@ class Cliente:
                 return Resposta(r.status, r.read(), r.headers)
         except urllib.error.HTTPError as e:
             return Resposta(e.code, e.read(), e.headers)
+
+    def reautenticar(self, senha=SENHA_PADRAO):
+        """Confirma a senha do admin: libera ações sensíveis por 5 minutos nesta sessão (E08)."""
+        return self.call("POST", "/auth/reautenticar", {"password": senha})
 
     def login(self, email, senha=SENHA_PADRAO):
         return self.call("POST", "/auth/login", {"email": email, "password": senha})

@@ -22,6 +22,7 @@ import auditoria
 from auditoria import registrar
 import analise_agente
 import deteccao
+import protecao_conta
 import diagramas
 from rate_limit import FailureLimiter, diagramas_por_usuario
 
@@ -951,6 +952,7 @@ async def criar_indices():
     await db.diagramas.create_index("expira_em", expireAfterSeconds=0)
     await db.deteccoes.create_index("id", unique=True)
     await db.deteccoes.create_index("expira_em", expireAfterSeconds=0)
+    await protecao_conta.criar_indices()
     await _emails_em_minusculas()
     try:
         await db.users.create_index("email", unique=True)
@@ -973,7 +975,7 @@ app.add_middleware(
     allow_origins=os.environ.get('CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Total-Count", "Content-Disposition"],
+    expose_headers=["X-Total-Count", "Content-Disposition", "X-Reautenticacao"],
 )
 
 @app.on_event("shutdown")

@@ -74,7 +74,9 @@ class PasswordChange(BaseModel):
     current_password: SenhaInformada
     new_password: SenhaNova
 
-class AdminPasswordReset(BaseModel):
+class RedefinirSenha(BaseModel):
+    """Senha nova definida pelo próprio usuário com o link recebido por e-mail (E08)."""
+    token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     new_password: SenhaNova
 
 class AdminUserUpdate(BaseModel):

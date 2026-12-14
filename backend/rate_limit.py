@@ -89,4 +89,7 @@ cadastro_por_ip = FailureLimiter(max_failures=10, window_seconds=60 * 60)
 # Limites de uso (contam toda chamada, não só falhas): configurar o 2FA gera um segredo novo a cada chamada,
 # e cada diagrama ocupa até 10 MB no banco.
 setup_2fa_por_conta = FailureLimiter(max_failures=10, window_seconds=60 * 60)
+
+# Link de redefinição de senha (E08): 10 links inválidos por IP em 15 minutos.
+redefinicao_por_ip = FailureLimiter(max_failures=10, window_seconds=15 * 60)
 diagramas_por_usuario = FailureLimiter(max_failures=30, window_seconds=60 * 60)

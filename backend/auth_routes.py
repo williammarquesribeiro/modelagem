@@ -13,16 +13,18 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
-    UserRegister, UserLogin, TwoFactorVerify, TOTPCode, DisableTwoFactor, PasswordChange,
+    UserRegister, UserLogin, TwoFactorVerify, TOTPCode, DisableTwoFactor, PasswordChange, PasswordConfirm,
+    RedefinirSenha,
     get_password_hash, verify_password, create_access_token, decode_access_token,
     generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
     ACCESS_TOKEN_EXPIRE_MINUTES, SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
 )
 from rate_limit import (
     client_ip, login_por_conta, login_por_ip, codigo_2fa_por_conta,
-    senha_sensivel_por_conta, cadastro_por_ip, setup_2fa_por_conta,
+    senha_sensivel_por_conta, cadastro_por_ip, setup_2fa_por_conta, redefinicao_por_ip,
 )
 from auditoria import registrar
+import protecao_conta
 
 # auto_error=False: a sessão pode vir do cookie (navegador) ou do cabeçalho Authorization (scripts e testes).
 bearer = HTTPBearer(auto_error=False)
@@ -242,6 +244,8 @@ async def get_current_active_user(
 
     # Quem fez a requisição: a trilha de auditoria usa isto para registrar acessos negados (403) depois.
     request.state.usuario = user_doc["email"]
+    # Identifica esta sessão: a reautenticação do admin (E08) vale só para ela.
+    request.state.jti = payload.get("jti")
     return user_doc
 
 async def get_current_user_email(current_user: dict = Depends(get_current_active_user)):
@@ -272,6 +276,45 @@ async def logout(
             )
     response.delete_cookie(SESSION_COOKIE_NAME, path="/api", secure=COOKIE_SECURE, httponly=True, samesite="strict")
     return {"message": "Sessão encerrada"}
+
+@auth_router.post("/reautenticar")
+async def reautenticar(body: PasswordConfirm, request: Request, current_user: dict = Depends(get_current_active_user)):
+    """Confirma a senha de quem está logado: libera ações sensíveis por 5 minutos nesta sessão."""
+    email = current_user["email"]
+    jti = getattr(request.state, "jti", None)
+    if not jti:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sessão sem identificador. Entre novamente.")
+    account_key = f"conta:{email.lower()}"
+    senha_sensivel_por_conta.check(account_key)
+    user_doc = await db.users.find_one({"email": email}, {"_id": 0, "password_hash": 1})
+    if not user_doc or not verify_password(body.password, user_doc["password_hash"]):
+        senha_sensivel_por_conta.record_failure(account_key)
+        await registrar("reautenticacao", request, ator=email, sucesso=False)
+        # 400, não 401: o usuário está autenticado; 401 faria o frontend encerrar a sessão.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha incorreta")
+    senha_sensivel_por_conta.reset(account_key)
+    ate = await protecao_conta.registrar_reautenticacao(jti, email)
+    await registrar("reautenticacao", request, ator=email)
+    return {"valida_ate": ate.isoformat()}
+
+@auth_router.post("/redefinir-senha")
+async def redefinir_senha(body: RedefinirSenha, request: Request):
+    """Troca a senha com o link recebido por e-mail. Público: o link é a prova de posse do e-mail."""
+    ip_key = f"ip:{client_ip(request)}"
+    redefinicao_por_ip.check(ip_key)
+    user_id = await protecao_conta.consumir_link(body.token)
+    user_doc = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1, "is_active": 1}) if user_id else None
+    if not user_doc or not user_doc.get("is_active", True):
+        redefinicao_por_ip.record_failure(ip_key)
+        await registrar("link_redefinicao_invalido", request, sucesso=False)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Link inválido, usado ou expirado. Peça um novo ao administrador.")
+    # Senha nova encerra as sessões abertas com a senha antiga.
+    await db.users.update_one({"id": user_id}, {"$set": {"password_hash": get_password_hash(body.new_password)},
+                                                "$inc": {"token_version": 1}})
+    login_por_conta.reset(f"conta:{user_doc['email'].lower()}")
+    await registrar("senha_redefinida_por_link", request, ator=user_doc["email"], alvo=user_doc["email"])
+    return {"message": "Senha redefinida. Entre com a senha nova."}
 
 @auth_router.post("/setup-2fa")
 async def setup_2fa(user_email: str = Depends(get_current_user_email)):
