@@ -148,3 +148,27 @@
 {"ts": "2026-12-14T12:19:56", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Medição de custo (E06) retirada do caminho da E05; no laboratório local o custo não é medido", "revisao": 1}
 {"ts": "2026-12-14T12:25:27", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Laboratório local usa o Claude pela API direta da Anthropic (IA_PROVEDOR=anthropic, claude-opus-5-5); provedor e modelo de produção no BMG serão definidos na ida para produção", "revisao": 1}
 {"ts": "2026-12-14T12:29:43", "etapa": "E06", "evento": "estado_cancelada", "ator": "usuario", "detalhe": "reavalicao", "revisao": 1}
+{"ts": "2026-12-14T12:42:03", "etapa": "E05", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:48:03", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "f9bf6ec feat(backend): análise de ameaças por agente com as regras como piso (E05)", "revisao": 1}
+{"ts": "2026-12-14T12:48:04", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Catálogo local de IDs MITRE ATT&CK e OWASP para validação", "revisao": 1}
+{"ts": "2026-12-14T12:48:05", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Prompt e roteiro do agente (STRIDE por componente e fluxo, OWASP, MITRE, PASTA)", "revisao": 1}
+{"ts": "2026-12-14T12:48:05", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Junção com o motor de regras como piso e validação da saída", "revisao": 1}
+{"ts": "2026-12-14T12:48:06", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Registro de modelo, prompt e entradas; auditoria", "revisao": 1}
+{"ts": "2026-12-14T12:48:06", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: PDF com origem de cada item e aprovador", "revisao": 1}
+{"ts": "2026-12-14T12:48:07", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Agente implementado como fluxo guiado: uma chamada com resposta em esquema fechado, sem laço aberto de ferramentas", "revisao": 1}
+{"ts": "2026-12-14T12:48:07", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "IDs de OWASP e MITRE como lista fechada no esquema da resposta e conferidos de novo no backend contra catalogo.py (seleção de técnicas, extensível)", "revisao": 1}
+{"ts": "2026-12-14T12:48:08", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Piso por cobertura: categoria STRIDE, ID OWASP, tática MITRE, tipo de controle e framework do plano que o agente não cobriu entram das regras; risco geral = o maior entre agente e regras", "revisao": 1}
+{"ts": "2026-12-14T12:48:09", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Rascunho: o analista remove só itens do agente (os das regras são o piso) e edita resumo e recomendações; aprovada, a análise não muda; nova análise arquiva a anterior", "revisao": 1}
+{"ts": "2026-12-14T12:48:09", "etapa": "E05", "evento": "decisao", "ator": "claude", "detalhe": "Esforço da análise configurável (IA_ESFORCO_ANALISE, padrão high) e max_tokens 20000", "revisao": 1}
+{"ts": "2026-12-14T12:49:43", "etapa": "E05", "evento": "commit_registrado", "ator": "claude", "detalhe": "90aee4b feat(frontend): revisão e aprovação da análise com origem de cada item (E05)", "revisao": 1}
+{"ts": "2026-12-14T12:49:43", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Rascunho, revisão e aprovação da análise pelo analista", "revisao": 1}
+{"ts": "2026-12-14T12:49:44", "etapa": "E05", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Testes automatizados", "revisao": 1}
+{"ts": "2026-12-14T12:50:21", "etapa": "E05", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:50:21", "etapa": "E05", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_analise_agente.py, backend/tests/test_analise_unidade.py", "revisao": 1}
+{"ts": "2026-12-14T12:50:30", "etapa": "E05", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 12 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T12:50:31", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Toda categoria STRIDE, risco OWASP e tática MITRE exigidos pelas regras aparecem na análise final", "revisao": 1}
+{"ts": "2026-12-14T12:50:32", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "ID de MITRE ou OWASP fora do catálogo não chega à análise nem ao PDF", "revisao": 1}
+{"ts": "2026-12-14T12:50:32", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Análise em rascunho não gera PDF; itens das regras não podem ser removidos; aprovada não muda", "revisao": 1}
+{"ts": "2026-12-14T12:50:33", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Instrução escondida não reduz o piso nem o risco calculado pelas regras", "revisao": 1}
+{"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "invariante", "ator": "claude", "detalhe": "Com a IA fora do ar, a análise sai só das regras e a tela avisa", "revisao": 1}
+{"ts": "2026-12-14T12:50:34", "etapa": "E05", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}

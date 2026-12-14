@@ -3,11 +3,11 @@ titulo: Análise de ameaças por agente com as regras atuais como piso
 resumo: A análise de ameaças passa a ser feita por um agente que aplica STRIDE, OWASP,
   MITRE ATT&CK e PASTA ao sistema real, mantendo o motor de regras atual como piso
   obrigatório.
-estado: escopo_aprovado
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T10:31:07'
-atualizada_em: '2026-12-14T12:25:27'
+atualizada_em: '2026-12-14T12:50:34'
 objetivo: Gerar análises específicas para cada projeto (por componente e por fluxo),
   em vez das ameaças fixas que hoje dependem só de três caixas, sem perder o mínimo
   que as regras garantem e com revisão humana antes de valer.
@@ -53,53 +53,53 @@ riscos:
 tarefas:
 - id: T1
   texto: Catálogo local de IDs MITRE ATT&CK e OWASP para validação
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:48:04'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Prompt e roteiro do agente (STRIDE por componente e fluxo, OWASP, MITRE,
     PASTA)
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:48:05'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: Junção com o motor de regras como piso e validação da saída
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:48:05'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: Rascunho, revisão e aprovação da análise pelo analista
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:49:43'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
   texto: Registro de modelo, prompt e entradas; auditoria
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:48:06'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
   texto: PDF com origem de cada item e aprovador
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:48:06'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T7
   texto: Testes automatizados
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:49:44'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 7
 decisoes:
@@ -118,14 +118,141 @@ decisoes:
     de produção para depois'
   data: '2026-12-14T12:25:27'
   quem: claude
+- id: D03
+  texto: 'Agente implementado como fluxo guiado: uma chamada com resposta em esquema
+    fechado, sem laço aberto de ferramentas'
+  motivo: o roteiro (STRIDE por elemento, OWASP, MITRE, PASTA) é fixo; uma chamada
+    é previsível, testável, mais barata e funciona igual na API direta e no Bedrock
+  data: '2026-12-14T12:48:07'
+  quem: claude
+- id: D04
+  texto: IDs de OWASP e MITRE como lista fechada no esquema da resposta e conferidos
+    de novo no backend contra catalogo.py (seleção de técnicas, extensível)
+  motivo: o modelo não consegue citar técnica inventada; o que não confere é descartado
+    e contado no aviso
+  data: '2026-12-14T12:48:07'
+  quem: claude
+- id: D05
+  texto: 'Piso por cobertura: categoria STRIDE, ID OWASP, tática MITRE, tipo de controle
+    e framework do plano que o agente não cobriu entram das regras; risco geral =
+    o maior entre agente e regras'
+  motivo: evita duplicar o genérico quando o agente já cobriu o tema, sem nunca perder
+    o que as regras exigem
+  data: '2026-12-14T12:48:08'
+  quem: claude
+- id: D06
+  texto: 'Rascunho: o analista remove só itens do agente (os das regras são o piso)
+    e edita resumo e recomendações; aprovada, a análise não muda; nova análise arquiva
+    a anterior'
+  motivo: revisão humana sem quebrar o piso e com trilha (analises_historico e auditoria)
+  data: '2026-12-14T12:48:09'
+  quem: claude
+- id: D07
+  texto: Esforço da análise configurável (IA_ESFORCO_ANALISE, padrão high) e max_tokens
+    20000
+  motivo: análise exige mais raciocínio que a detecção; 20000 fica abaixo do limite
+    de chamada sem streaming do SDK
+  data: '2026-12-14T12:48:09'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_analise_agente.py
+  - backend/tests/test_analise_unidade.py
+  execucoes:
+  - quando: '2026-12-14T12:50:30'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_analise_agente.py backend/tests/test_analise_unidade.py
+    resultado: passou
+    total: 12
+    passaram: 12
+    falharam: 0
+    duracao_s: 8.56
+    commit: 90aee4b
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_analise_agente.py
+    - backend/tests/test_analise_unidade.py
+    observacao: 12 passed in 6.19s
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
-commits: []
+  texto: "## O que mudou\n\nA análise de ameaças deixa de ser só o motor de regras\
+    \ (as mesmas ameaças para quem marcou as mesmas caixas). Agora um agente de IA\
+    \ aplica STRIDE a cada componente e fluxo do sistema real, e as regras viram o\
+    \ piso obrigatório. A análise nasce como rascunho: o analista revisa e aprova\
+    \ antes de ela valer e ir para o PDF.\n\n## Como funciona\n\n1. O motor de regras\
+    \ roda sempre (`ThreatAnalyzer`).\n2. **Agente** (`backend/analise_agente.py`):\
+    \ é um fluxo guiado, com uma chamada e resposta em esquema fechado (decisão D03).\
+    \ Ele recebe:\n   - o projeto;\n   - o escopo confirmado na E04 (itens, divergências,\
+    \ fluxos e componentes do diagrama);\n   - o diagrama;\n   - o resumo do piso\
+    \ (categorias STRIDE, OWASP, táticas MITRE e risco mínimo).\n\n   Para cada ameaça,\
+    \ devolve o elemento atingido, a evidência e o mapeamento OWASP/MITRE, além de\
+    \ PASTA, controles, plano e pentest.\n3. **Validação:** só STRIDE, níveis e IDs\
+    \ do `backend/catalogo.py` (OWASP Top 10 2021, 14 táticas e técnicas selecionadas\
+    \ do MITRE ATT&CK). O que não confere é descartado e contado no aviso.\n4. **Junção\
+    \ com o piso:** a categoria STRIDE, o ID OWASP, a tática MITRE, o tipo de controle\
+    \ e o framework do plano que o agente não cobriu entram das regras, com origem\
+    \ \"regras\". O risco geral é o maior entre agente e regras. O PASTA do agente\
+    \ só substitui o das regras se trouxer as 7 etapas. Pentest recomendado pelas\
+    \ regras não é desligado pelo agente.\n5. **Sem IA ou com falha:** a análise vem\
+    \ só das regras, com aviso, e também passa pela aprovação.\n\n## Revisão e aprovação\n\
+    \n- `POST /api/projects/{id}/analyze` gera a análise como rascunho. Se havia análise\
+    \ aprovada, ela vai para `analises_historico`. O que o agente recebeu é gravado\
+    \ em `analises_entradas`, com SHA-256. Limite: `ANALISE_LIMITE_POR_HORA` por usuário.\n\
+    - `POST /api/projects/{id}/analise/remover` (`{itens: [ids]}`) remove só itens\
+    \ do agente. Item das regras devolve 400.\n- `PUT /api/projects/{id}/analise/textos`\
+    \ edita o resumo e as recomendações finais.\n- `POST /api/projects/{id}/analise/aprovar`\
+    \ aprova: registra quem e quando. Depois disso, a análise não muda mais.\n- `GET\
+    \ /api/projects/{id}/download-pdf` devolve 400 enquanto a análise estiver em rascunho.\
+    \ Análises anteriores à E05, sem status, continuam baixando.\n- Auditoria: `analise_gerada`,\
+    \ `analise_item_removido`, `analise_editada`, `analise_aprovada`.\n\n## Tela e\
+    \ laudo\n\n- Quadro de rascunho com os avisos, a edição de resumo e recomendações\
+    \ e o botão Aprovar. Depois de aprovada, aparece uma faixa verde com quem aprovou.\n\
+    - Marca **Agente** ou **Regras** em ameaças, OWASP, MITRE, controles e plano,\
+    \ e botão de remover nos itens do agente durante o rascunho.\n- Cada ameaça mostra\
+    \ o elemento, a evidência e o mapeamento.\n- PDF, abrir e imprimir só aparecem\
+    \ com a análise aprovada. A impressão de um rascunho sai com a faixa \"RASCUNHO\"\
+    .\n- O PDF traz \"Análise gerada por\", \"Revisada e aprovada por\" e a marca\
+    \ de origem em cada item.\n\n## Configuração\n\n`IA_ESFORCO_ANALISE` (padrão `high`)\
+    \ e `ANALISE_LIMITE_POR_HORA` (padrão 20). Ver o README, seção \"Análise de ameaças\
+    \ com IA (agente)\".\n\n## Como testar à mão\n\n1. Abra um projeto e clique em\
+    \ **Iniciar Análise**. Sem a chave da Anthropic, a análise vem das regras, com\
+    \ aviso.\n2. Confira o quadro de rascunho e que os botões de PDF não aparecem.\n\
+    3. Edite o resumo, aprove e baixe o PDF: ele mostra quem aprovou e a origem dos\
+    \ itens.\n4. Clique em **Gerar nova análise**: a aprovada vai para o histórico\
+    \ e a nova nasce como rascunho.\n\n## Limites conhecidos\n\n- Testado com respostas\
+    \ simuladas da IA. A validação com o Claude de verdade depende de créditos na\
+    \ API da Anthropic (no laboratório) ou do Bedrock (em produção).\n- O catálogo\
+    \ MITRE é uma seleção. Técnica válida fora dele é descartada até alguém acrescentá-la\
+    \ ao catálogo.\n- O analista pode remover itens e editar o resumo e as recomendações.\
+    \ Editar o texto de cada ameaça não entrou nesta etapa.\n"
+  arquivos:
+  - backend/catalogo.py
+  - backend/analise_agente.py
+  - backend/ia.py
+  - backend/server.py
+  - backend/pdf_generator.py
+  - backend/.env.example
+  - backend/tests/conftest.py
+  - backend/tests/test_analise_agente.py
+  - backend/tests/test_analise_unidade.py
+  - backend/tests/test_projetos_pdf_e_cabecalhos.py
+  - frontend/src/components/RevisaoAnalise.jsx
+  - frontend/src/pages/ProjectDetails.jsx
+  - frontend/src/components/PrintReport.jsx
+  - README.md
+  readme:
+  - Análise de ameaças com IA (agente)
+commits:
+- hash: f9bf6ec
+  repo: modelagem
+  mensagem: 'feat(backend): análise de ameaças por agente com as regras como piso
+    (E05)'
+  data: '2026-12-14T12:48:03'
+- hash: 90aee4b
+  repo: modelagem
+  mensagem: 'feat(frontend): revisão e aprovação da análise com origem de cada item
+    (E05)'
+  data: '2026-12-14T12:49:43'
 aprovacoes:
   escopo:
     por: usuario
@@ -140,4 +267,16 @@ depende_de:
 externos:
 - X01
 bloqueio: null
-invariantes: []
+invariantes:
+- texto: Toda categoria STRIDE, risco OWASP e tática MITRE exigidos pelas regras aparecem
+    na análise final
+  teste: backend/tests/test_analise_agente.py::test_agente_cobre_os_elementos_e_regras_completam_o_piso
+- texto: ID de MITRE ou OWASP fora do catálogo não chega à análise nem ao PDF
+  teste: backend/tests/test_analise_agente.py::test_ids_fora_do_catalogo_nao_chegam_a_analise
+- texto: Análise em rascunho não gera PDF; itens das regras não podem ser removidos;
+    aprovada não muda
+  teste: backend/tests/test_analise_agente.py::test_rascunho_nao_vai_para_o_pdf_e_revisao_antes_de_aprovar
+- texto: Instrução escondida não reduz o piso nem o risco calculado pelas regras
+  teste: backend/tests/test_analise_agente.py::test_instrucao_escondida_nao_derruba_o_piso
+- texto: Com a IA fora do ar, a análise sai só das regras e a tela avisa
+  teste: backend/tests/test_analise_agente.py::test_ia_fora_do_ar_gera_analise_so_das_regras_com_aviso

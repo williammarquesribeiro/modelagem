@@ -124,6 +124,22 @@ Configuração no `backend/.env` (nada sai da máquina enquanto `IA_PROVEDOR` fo
 
 Se a IA estiver desligada, fora do ar ou recusar o conteúdo, a detecção segue só com as regras e a tela avisa. A criação do projeto nunca depende da IA. Cada detecção fica na trilha de auditoria (`escopo_detectado`), com o provedor, o modelo e a versão do prompt (`deteccao-v1`).
 
+## Análise de ameaças com IA (agente)
+
+O botão **Iniciar Análise** (depois, **Gerar nova análise**) roda o motor de regras e, com a IA ligada, o agente.
+
+- **O que o agente faz:** aplica STRIDE a cada componente e a cada fluxo. Usa o projeto, o escopo confirmado na criação e o diagrama. Cada ameaça indica o elemento atingido, a evidência e o mapeamento para OWASP Top 10 2021 e MITRE ATT&CK. O agente também preenche as 7 etapas do PASTA, os controles, o plano de ação e a recomendação de pentest.
+- **Catálogo fechado:** a resposta só aceita IDs de OWASP e MITRE do catálogo local (`backend/catalogo.py`), e o backend confere de novo. O que não confere é descartado, e a tela avisa. Para aceitar outra técnica do MITRE, acrescente o ID e o nome oficial no catálogo.
+- **Regras como piso:** se o agente não cobrir uma categoria STRIDE, um risco OWASP, uma tática MITRE, um tipo de controle ou um framework do plano que as regras exigem, o item das regras entra na análise. O risco geral nunca fica abaixo do calculado pelas regras. Cada item mostra a origem: **Agente** ou **Regras**.
+- **Rascunho e aprovação:** a análise nasce como rascunho. O analista remove o que o agente sugeriu e não procede (itens das regras não saem), ajusta o resumo e as recomendações e aprova. O PDF só é gerado depois da aprovação e informa quem gerou, quem aprovou e a origem de cada item. Para revisar de novo uma análise aprovada, gera-se outra; a anterior vai para o histórico (coleção `analises_historico`).
+- **Rastreabilidade:** o que o agente recebeu fica na coleção `analises_entradas`, com uma assinatura SHA-256 das entradas. A trilha de auditoria registra `analise_gerada` (modo, modelo, versão do prompt `analise-v1`), `analise_item_removido`, `analise_editada` e `analise_aprovada`.
+- **Sem IA:** com a IA desligada, fora do ar ou recusando o conteúdo, a análise vem só das regras e a tela avisa. Ela também passa pela aprovação.
+
+| Variável | Padrão | Função |
+|---|---|---|
+| `IA_ESFORCO_ANALISE` | `high` | profundidade da análise (`low`, `medium`, `high`); a detecção do escopo usa `IA_ESFORCO` |
+| `ANALISE_LIMITE_POR_HORA` | `20` | análises por usuário por hora |
+
 ## 5. Painel de desenvolvimento (opcional)
 
 ```bash
