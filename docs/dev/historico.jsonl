@@ -144,3 +144,25 @@
 {"ts": "2026-12-14T11:30:56", "etapa": "E06", "evento": "etapa_criada", "ator": "claude", "detalhe": "Medição de tokens e custo por análise com IA (proposta)", "revisao": 1}
 {"ts": "2026-12-14T11:30:57", "etapa": "E05", "evento": "dependencias_definidas", "ator": "claude", "detalhe": "etapas: ['E04', 'E06']; externos: ['X01']", "revisao": 1}
 {"ts": "2026-12-14T11:53:58", "etapa": "E06", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:09:23", "etapa": "E06", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:13:04", "etapa": "E06", "evento": "commit_registrado", "ator": "claude", "detalhe": "d95c0cd feat(backend): medição de tokens e custo da IA, relatório do admin e teto mensal (E06)", "revisao": 1}
+{"ts": "2026-12-14T12:13:05", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Capturar o uso de tokens e a duração de cada chamada na camada de IA", "revisao": 1}
+{"ts": "2026-12-14T12:13:06", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Coleção de uso da IA, gravação junto com a detecção e na auditoria", "revisao": 1}
+{"ts": "2026-12-14T12:13:07", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Preços no .env e cálculo de custo por chamada (com o preço usado gravado no registro)", "revisao": 1}
+{"ts": "2026-12-14T12:13:07", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Teto de gasto mensal com desligamento da IA e aviso de 80%", "revisao": 1}
+{"ts": "2026-12-14T12:13:08", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Relatório de custo no backend (por análise, projeto, usuário, mês e modelo)", "revisao": 1}
+{"ts": "2026-12-14T12:13:09", "etapa": "E06", "evento": "decisao", "ator": "claude", "detalhe": "Preço em dólar por milhão de tokens no .env, gravado em cada registro junto com o custo", "revisao": 1}
+{"ts": "2026-12-14T12:13:10", "etapa": "E06", "evento": "decisao", "ator": "claude", "detalhe": "Sem preço configurado, os tokens são registrados e o custo fica vazio (nenhum preço padrão inventado)", "revisao": 1}
+{"ts": "2026-12-14T12:13:11", "etapa": "E06", "evento": "decisao", "ator": "claude", "detalhe": "Gasto do mês somado no banco (coleção uso_ia), não em memória; aviso de 80% e de 100% gravados uma vez por mês (ia_alertas, índice único)", "revisao": 1}
+{"ts": "2026-12-14T12:14:09", "etapa": "E06", "evento": "commit_registrado", "ator": "claude", "detalhe": "82c8b38 feat(frontend): custo da IA no painel do admin e tokens da detecção (E06)", "revisao": 1}
+{"ts": "2026-12-14T12:14:10", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Tela de custo no painel do admin", "revisao": 1}
+{"ts": "2026-12-14T12:14:10", "etapa": "E06", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Testes automatizados", "revisao": 1}
+{"ts": "2026-12-14T12:14:45", "etapa": "E06", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-14T12:14:46", "etapa": "E06", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_custo_ia.py, backend/tests/test_custo_ia_unidade.py", "revisao": 1}
+{"ts": "2026-12-14T12:14:58", "etapa": "E06", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 9 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-14T12:14:59", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Toda chamada à IA cobrada (inclusive recusa) fica registrada com tokens, modelo e custo", "revisao": 1}
+{"ts": "2026-12-14T12:15:00", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "O registro guarda o preço usado; mudar o .env não reescreve o custo já registrado", "revisao": 1}
+{"ts": "2026-12-14T12:15:00", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Com o teto atingido a IA não é chamada, a detecção segue pelas regras e o projeto pode ser criado", "revisao": 1}
+{"ts": "2026-12-14T12:15:01", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Só o admin vê o relatório de custo", "revisao": 1}
+{"ts": "2026-12-14T12:15:01", "etapa": "E06", "evento": "invariante", "ator": "claude", "detalhe": "Sem preço configurado, nenhum custo é inventado", "revisao": 1}
+{"ts": "2026-12-14T12:15:02", "etapa": "E06", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}

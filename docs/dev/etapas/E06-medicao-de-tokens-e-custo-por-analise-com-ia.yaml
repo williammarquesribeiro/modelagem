@@ -3,11 +3,11 @@ titulo: Medição de tokens e custo por análise com IA
 resumo: Medir os tokens e o custo de cada chamada à IA (detecção do escopo e, depois,
   análise por agente) e mostrar o custo por análise, por projeto e por mês no painel
   do admin, com teto de gasto mensal.
-estado: escopo_aprovado
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-14T11:30:56'
-atualizada_em: '2026-12-14T11:53:58'
+atualizada_em: '2026-12-14T12:15:02'
 objetivo: Saber com números reais quanto custa cada análise com IA antes de construir
   a E05, para decidir modelo e esforço com base em dados e não em estimativa, e evitar
   gasto fora do controle.
@@ -51,64 +51,216 @@ riscos:
 tarefas:
 - id: T1
   texto: Capturar o uso de tokens e a duração de cada chamada na camada de IA
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:13:05'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Coleção de uso da IA, gravação junto com a detecção e na auditoria
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:13:06'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: Preços no .env e cálculo de custo por chamada (com o preço usado gravado
     no registro)
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:13:07'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: Teto de gasto mensal com desligamento da IA e aviso de 80%
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:13:07'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
   texto: Relatório de custo no backend (por análise, projeto, usuário, mês e modelo)
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:13:08'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
   texto: Tela de custo no painel do admin
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:14:10'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T7
   texto: Testes automatizados
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-14T12:14:10'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 7
-decisoes: []
+decisoes:
+- id: D01
+  texto: Preço em dólar por milhão de tokens no .env, gravado em cada registro junto
+    com o custo
+  motivo: a tabela do Bedrock é por contrato; gravar o preço usado permite mudar o
+    .env sem reescrever o histórico e mostra no relatório de onde veio cada valor
+  data: '2026-12-14T12:13:09'
+  quem: claude
+- id: D02
+  texto: Sem preço configurado, os tokens são registrados e o custo fica vazio (nenhum
+    preço padrão inventado)
+  motivo: um preço padrão errado geraria relatório errado com cara de certo; tokens
+    já permitem comparar modelos
+  data: '2026-12-14T12:13:10'
+  quem: claude
+- id: D03
+  texto: Gasto do mês somado no banco (coleção uso_ia), não em memória; aviso de 80%
+    e de 100% gravados uma vez por mês (ia_alertas, índice único)
+  motivo: vale com mais de uma instância do backend e sobrevive a reinício
+  data: '2026-12-14T12:13:11'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_custo_ia.py
+  - backend/tests/test_custo_ia_unidade.py
+  execucoes:
+  - quando: '2026-12-14T12:14:58'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_custo_ia.py backend/tests/test_custo_ia_unidade.py
+    resultado: passou
+    total: 9
+    passaram: 9
+    falharam: 0
+    duracao_s: 12.0
+    commit: 82c8b38
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_custo_ia.py
+    - backend/tests/test_custo_ia_unidade.py
+    observacao: 9 passed in 9.52s
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
-commits: []
+  texto: '## O que mudou
+
+
+    Cada chamada à IA passa a ser medida: tokens, modelo, esforço, duração, preço
+    usado e custo calculado. O admin vê no painel quanto custa cada análise, quanto
+    se gastou no mês e com quem. Um teto mensal opcional desliga a IA quando é atingido,
+    e a detecção segue só com as regras.
+
+
+    ## Como funciona
+
+
+    - `ia.extrair_json` devolve o uso da resposta: `input_tokens`, `output_tokens`,
+    `cache_read_input_tokens`, `cache_creation_input_tokens` e a duração. Quando o
+    modelo responde mas a resposta não serve (recusa, resposta cortada ou fora do
+    formato), `IAIndisponivel` leva o uso junto, porque esses tokens foram cobrados.
+
+    - `custo_ia.registrar_chamadas` grava um documento por chamada na coleção `uso_ia`:
+    operação, id da operação, projeto, usuário, tarefa (texto ou diagrama), provedor,
+    modelo, esforço, tokens, duração, sucesso, erro, preço usado e custo. Também confere
+    o teto e grava os avisos.
+
+    - O custo é calculado assim: (entrada × preço de entrada + saída × preço de saída
+    + cache lido × preço de leitura + cache gravado × preço de escrita) ÷ 1.000.000.
+    Os preços vêm do `.env`, em dólar por milhão de tokens. Sem preço configurado,
+    o custo fica vazio. Não existe preço padrão inventado.
+
+    - Na criação do projeto, as chamadas da detecção usada são ligadas ao projeto
+    (`projeto_id`).
+
+    - **Teto:** antes de chamar a IA, `custo_ia.ia_liberada()` soma o gasto do mês
+    no banco. Atingido o teto, a detecção roda sem IA e a tela avisa. Os avisos de
+    80% e de 100% são gravados uma vez por mês: coleção `ia_alertas` com índice único,
+    e eventos `ia_teto_80` e `ia_teto_atingido` na trilha de auditoria.
+
+    - A auditoria `escopo_detectado` passa a incluir os tokens, o custo e se a IA
+    foi bloqueada pelo teto.
+
+
+    ## API
+
+
+    - `GET /api/admin/custo-ia?mes=AAAA-MM` (só admin) devolve: preços atuais, cotação,
+    teto, gasto e percentual do teto, aviso de 80%, bloqueio, totais, custo por análise
+    (por operação e modelo: quantidade, média, mínimo, máximo e tokens médios), e
+    gasto por modelo, pelos 20 projetos mais caros e pelos 20 usuários que mais gastaram.
+
+    - `POST /api/deteccao-escopo` passa a devolver `uso`: chamadas, tokens e custo
+    da detecção.
+
+
+    ## Tela
+
+
+    - No painel do admin, o card **Custo da IA** mostra o seletor de mês, os avisos
+    (teto atingido, 80% do teto, preços não configurados), os indicadores do mês e
+    as tabelas por análise, modelo, usuário e projeto.
+
+    - A tela de detecção mostra os tokens e o custo daquela detecção.
+
+
+    ## Configuração
+
+
+    Ver "Custo da IA" no README: `IA_PRECO_ENTRADA_USD_MTOK`, `IA_PRECO_SAIDA_USD_MTOK`,
+    os preços de cache, `IA_COTACAO_BRL` e `IA_TETO_MENSAL_USD`.
+
+
+    ## Como testar à mão
+
+
+    1. No `backend/.env`, defina `IA_PRECO_ENTRADA_USD_MTOK` e `IA_PRECO_SAIDA_USD_MTOK`
+    e reinicie o backend.
+
+    2. Com a IA ainda desligada, o card Custo da IA aparece no painel do admin, sem
+    uso no mês.
+
+    3. Com o Bedrock configurado, faça uma detecção: o rodapé da detecção mostra os
+    tokens e o custo, e o card do admin mostra a análise.
+
+
+    ## Limites conhecidos
+
+
+    - O custo é estimado pelo preço informado. Descontos, impostos e câmbio da fatura
+    real não entram.
+
+    - Detecções que não viraram projeto entram no total do mês, mas não na lista por
+    projeto.
+
+    - O relatório lê até 50 mil chamadas por mês. Isso basta para o volume esperado;
+    acima disso, trocar por agregação no banco.
+
+    '
+  arquivos:
+  - backend/ia.py
+  - backend/custo_ia.py
+  - backend/deteccao.py
+  - backend/server.py
+  - backend/.env.example
+  - backend/tests/test_custo_ia.py
+  - backend/tests/test_custo_ia_unidade.py
+  - frontend/src/components/CustoIA.jsx
+  - frontend/src/pages/AdminPanel.jsx
+  - frontend/src/components/AuditTrail.jsx
+  - frontend/src/components/DeteccaoEscopo.jsx
+  - README.md
+  readme:
+  - Custo da IA
+commits:
+- hash: d95c0cd
+  repo: modelagem
+  mensagem: 'feat(backend): medição de tokens e custo da IA, relatório do admin e
+    teto mensal (E06)'
+  data: '2026-12-14T12:13:04'
+- hash: 82c8b38
+  repo: modelagem
+  mensagem: 'feat(frontend): custo da IA no painel do admin e tokens da detecção (E06)'
+  data: '2026-12-14T12:14:09'
 aprovacoes:
   escopo:
     por: usuario
@@ -122,4 +274,16 @@ depende_de:
 - E04
 externos: []
 bloqueio: null
-invariantes: []
+invariantes:
+- texto: Toda chamada à IA cobrada (inclusive recusa) fica registrada com tokens,
+    modelo e custo
+  teste: backend/tests/test_custo_ia.py::test_recusa_do_modelo_tambem_entra_no_custo
+- texto: O registro guarda o preço usado; mudar o .env não reescreve o custo já registrado
+  teste: backend/tests/test_custo_ia.py::test_cada_chamada_grava_tokens_preco_e_custo
+- texto: Com o teto atingido a IA não é chamada, a detecção segue pelas regras e o
+    projeto pode ser criado
+  teste: backend/tests/test_custo_ia.py::test_teto_avisa_aos_80_por_cento_e_desliga_a_ia_ao_atingir
+- texto: Só o admin vê o relatório de custo
+  teste: backend/tests/test_custo_ia.py::test_relatorio_do_admin_por_analise_modelo_projeto_e_usuario
+- texto: Sem preço configurado, nenhum custo é inventado
+  teste: backend/tests/test_custo_ia.py::test_sem_preco_configurado_registra_tokens_sem_custo

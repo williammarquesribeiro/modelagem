@@ -124,6 +124,28 @@ Configuração no `backend/.env` (nada sai da máquina enquanto `IA_PROVEDOR` fo
 
 Se a IA estiver desligada, fora do ar ou recusar o conteúdo, a detecção segue só com as regras e a tela avisa. A criação do projeto nunca depende da IA. Cada detecção fica na trilha de auditoria (`escopo_detectado`), com o provedor, o modelo e a versão do prompt (`deteccao-v1`).
 
+### Custo da IA
+
+Cada chamada ao modelo grava, na coleção `uso_ia`:
+- os tokens de entrada, saída e cache;
+- o modelo, o esforço e a duração;
+- o preço usado e o custo calculado.
+
+Recusa e resposta cortada também entram no registro, porque são cobradas. No painel do admin (`/admin`), o card **Custo da IA** mostra o gasto do mês, o teto, o custo por análise (média, mínimo e máximo) e o gasto por modelo, por usuário e por projeto. A tela de detecção mostra os tokens e o custo daquela detecção.
+
+O custo é uma **estimativa** a partir dos preços abaixo, não a fatura da AWS. Use os valores do contrato do Bedrock. Sem preço configurado, os tokens são contados e o custo fica em branco. Cada registro guarda o preço com que foi calculado: mudar o `.env` vale para as próximas chamadas e não altera o passado.
+
+| Variável | Exemplo | Função |
+|---|---|---|
+| `IA_PRECO_ENTRADA_USD_MTOK` | `4` | dólar por milhão de tokens de entrada |
+| `IA_PRECO_SAIDA_USD_MTOK` | `20` | dólar por milhão de tokens de saída (inclui o raciocínio do modelo) |
+| `IA_PRECO_CACHE_LEITURA_USD_MTOK` | padrão: 10% da entrada | tokens lidos do cache |
+| `IA_PRECO_CACHE_ESCRITA_USD_MTOK` | padrão: 125% da entrada | tokens gravados no cache |
+| `IA_COTACAO_BRL` | `5.40` | opcional; mostra os valores também em reais |
+| `IA_TETO_MENSAL_USD` | `200` | opcional; ao atingir, a IA fica desligada até o mês virar (a detecção segue com as regras). Aos 80% o admin recebe um aviso no painel e na trilha de auditoria |
+
+Os exemplos usam o preço de tabela do Claude Opus 5.5 na API da Anthropic. O preço no Bedrock pode ser diferente. O teto só funciona com os preços configurados.
+
 ## 5. Painel de desenvolvimento (opcional)
 
 ```bash
