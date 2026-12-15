@@ -14,12 +14,15 @@ O resultado nasce como rascunho: o analista revisa, remove o que não procede e 
 """
 import hashlib
 import json
+import logging
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 import catalogo
 import diagramas
 import ia
+
+logger = logging.getLogger("progresso.analise")
 
 VERSAO_PROMPT = "analise-v1"
 MAX_TEXTO = 600
@@ -302,7 +305,11 @@ async def analisar(projeto: Dict[str, Any], regras: Dict[str, Any], diagrama: Op
     meta: Dict[str, Any] = {"modo": "regras", "provedor": ia.provedor(), "modelo": "", "versao_prompt": VERSAO_PROMPT,
                             "descartados": 0, "avisos": avisos,
                             "entradas_sha256": assinatura(entradas, (diagrama or {}).get("sha256"))}
+    pid = projeto.get("id", "?")
+    logger.info("análise %s: regras aplicadas, %d ameaça(s); %s", pid, len(regras.get("threat_vectors") or []),
+                "com diagrama" if diagrama else "sem diagrama")
     if not ia.ligada():
+        logger.info("análise %s: IA desligada, análise só das regras", pid)
         avisos.append("A análise por IA está desligada nesta instalação: a análise veio só das regras.")
         return so_regras(regras), meta, entradas
 
@@ -316,10 +323,12 @@ async def analisar(projeto: Dict[str, Any], regras: Dict[str, Any], diagrama: Op
             avisos.append(f"O diagrama não pôde ser lido: {e}.")
     conteudo.append({"type": "text", "text": _texto_da_entrada(entradas, _piso_resumido(regras))})
 
+    logger.info("análise %s: chamando a IA (pode levar alguns minutos)", pid)
     try:
         dados, info = await ia.extrair_json("analise", _SISTEMA, conteudo, ESQUEMA, max_tokens=20000,
                                             esforco=ia.esforco_analise())
     except ia.IAIndisponivel as e:
+        logger.info("análise %s: IA indisponível (%s), análise só das regras", pid, e)
         avisos.append(f"A IA não fez a análise: {e}. A análise veio só das regras.")
         return so_regras(regras), meta, entradas
 
@@ -331,4 +340,7 @@ async def analisar(projeto: Dict[str, Any], regras: Dict[str, Any], diagrama: Op
     if limpo["suspeito"]:
         avisos.append("O material do projeto contém frases que parecem instruções para a IA. Elas foram ignoradas, "
                       "mas vale revisar o conteúdo.")
-    return juntar(regras, limpo), meta, entradas
+    final = juntar(regras, limpo)
+    logger.info("análise %s: IA trouxe %d ameaça(s) válida(s), %d item(ns) descartado(s); %d ameaça(s) após juntar "
+                "com as regras", pid, len(limpo["ameacas"]), descartados, len(final["threat_vectors"]))
+    return final, meta, entradas

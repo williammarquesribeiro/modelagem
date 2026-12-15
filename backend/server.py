@@ -9,6 +9,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import time
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, StringConstraints
 from typing import Annotated, List, Literal, Optional, Dict, Any
@@ -55,6 +56,7 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+progresso = logging.getLogger("progresso.analise")
 
 # ====================
 # Models
@@ -641,6 +643,8 @@ async def analyze_project(project_id: str, request: Request, current_user: dict 
         project_doc['updated_at'] = datetime.fromisoformat(project_doc['updated_at'])
 
     project = Project(**project_doc)
+    inicio_analise = time.monotonic()
+    progresso.info("análise %s: pedida por %s", project_id, current_user["email"])
 
     # Update status to analyzing
     await db.projects.update_one(
@@ -688,6 +692,8 @@ async def analyze_project(project_id: str, request: Request, current_user: dict 
             "entradas_sha256": meta["entradas_sha256"],
         })
 
+        progresso.info("análise %s: rascunho salvo em %.1f s (modo %s)", project_id,
+                       time.monotonic() - inicio_analise, meta["modo"])
         return {"status": "success", "message": "Analysis completed", "analysis": analysis_result,
                 "analise_status": "rascunho", "analise_meta": meta}
 
