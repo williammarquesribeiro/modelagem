@@ -2,11 +2,11 @@ id: E12
 titulo: Contexto do ambiente do banco no agente de análise (mTLS só no app)
 resumo: Contexto fixo do ambiente do banco no prompt do agente de análise, começando
   pelo fato de que o mTLS só está aplicado no app mobile do cliente.
-estado: escopo_aprovado
+estado: em_construcao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T15:53:18'
-atualizada_em: '2026-12-15T15:55:48'
+atualizada_em: '2026-12-15T15:58:03'
 objetivo: Fazer o agente de análise levar em conta fatos do ambiente do banco que
   valem para todos os projetos, sem depender de cada projeto repetir isso, começando
   por - o mTLS só existe no app mobile do cliente; integrações entre sistemas não
@@ -37,29 +37,30 @@ riscos:
 tarefas:
 - id: T1
   texto: Arquivo de contexto do ambiente com o fato do mTLS
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T15:58:02'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Bloco de contexto no prompt e versão analise-v2
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T15:58:02'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: Testes automatizados
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T15:58:03'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 3
 decisoes: []
 testes:
-  arquivos: []
+  arquivos:
+  - backend/tests/test_contexto_ambiente.py
   execucoes: []
 documentacao:
   texto: ''
