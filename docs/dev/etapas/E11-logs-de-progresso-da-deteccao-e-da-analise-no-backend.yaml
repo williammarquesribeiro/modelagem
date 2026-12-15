@@ -1,0 +1,96 @@
+id: E11
+titulo: Logs de progresso da detecção e da análise no backend
+resumo: Logs de progresso no backend durante a detecção do escopo e a análise, para
+  acompanhar pelo terminal o que está sendo processado.
+estado: em_construcao
+revisao: 1
+retroativa: false
+criada_em: '2026-12-15T14:40:44'
+atualizada_em: '2026-12-15T14:44:48'
+objetivo: Permitir que quem testa veja no log do backend, em tempo real, em que passo
+  estão a detecção do escopo e a análise de ameaças, quanto cada passo levou e como
+  terminou, sem expor conteúdo do projeto nem segredos.
+escopo:
+  entra:
+  - log de início e fim da análise (id do projeto, quem pediu, tempo total, resultado
+    rascunho/regras)
+  - log dos passos da análise - regras aplicadas (quantidade de ameaças), chamada
+    à IA (provedor, modelo, esforço), resposta da IA (tempo, itens válidos e descartados),
+    junção e rascunho salvo
+  - log dos passos da detecção do escopo - texto e diagrama, com tempo de cada chamada
+    à IA e quantidade de itens detectados
+  - log quando a IA cai para as regras, com o motivo legível já existente
+  - testes automatizados que conferem os logs e que nenhum texto do projeto, diagrama
+    ou chave aparece neles
+  nao_entra:
+  - contagem de tokens ou custo da IA (assunto da E06, cancelada; custo fica para
+    a ida para produção)
+  - barra de progresso ou status na tela do site
+  - gravar os logs em arquivo ou em ferramenta externa
+  - mudar o comportamento da análise ou da detecção
+criterios_aceite:
+- ao enviar uma análise, o log do backend mostra o início, cada passo com seu tempo
+  e o fim, antes da linha da requisição terminar
+- ao rodar a detecção do escopo, o log mostra a chamada do texto e a do diagrama,
+  com tempo e quantidade de itens
+- nenhum log traz texto do projeto, conteúdo do diagrama, resposta da IA, email de
+  terceiros além de quem pediu, ou chave
+- com a IA desligada ou simulada, os logs continuam aparecendo e indicam o modo
+- suíte backend/tests passa inteira
+riscos:
+- log demais polui o terminal; cada passo gera uma linha só, em nível INFO
+- um log que inclua campo livre por descuido pode vazar dado do projeto; o teste verifica
+  que trechos do projeto de teste não aparecem nos logs
+tarefas:
+- id: T1
+  texto: Logs de progresso da análise (analise_agente.py e rota da análise)
+  feito: true
+  concluida_em: '2026-12-15T14:44:46'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Logs de progresso da detecção do escopo (deteccao.py)
+  feito: true
+  concluida_em: '2026-12-15T14:44:46'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Tempo e modo da chamada à IA (ia.py)
+  feito: true
+  concluida_em: '2026-12-15T14:44:47'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Testes automatizados dos logs, incluindo ausência de conteúdo do projeto
+  feito: true
+  concluida_em: '2026-12-15T14:44:47'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 4
+decisoes: []
+testes:
+  arquivos:
+  - backend/tests/test_logs_progresso.py
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-15T14:41:42'
+    comentario: ''
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

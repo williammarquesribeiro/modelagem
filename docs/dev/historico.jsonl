@@ -269,3 +269,15 @@
 {"ts": "2026-12-14T17:20:05", "etapa": "E10", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 13 ok, 0 falhas", "revisao": 1}
 {"ts": "2026-12-14T17:21:21", "etapa": "E10", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-14T17:24:13", "etapa": "E10", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T14:40:44", "etapa": "E11", "evento": "etapa_criada", "ator": "claude", "detalhe": "Logs de progresso da detecção e da análise no backend (proposta)", "revisao": 1}
+{"ts": "2026-12-15T14:41:42", "etapa": "E11", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T14:42:11", "etapa": "E11", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T14:44:43", "etapa": "E11", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T1: 'texto: Logs de progresso da análise (analise_agente.py e rota da análise)' -> 'Logs de progresso da análise (analise_agente.py e rota da análise)' (o prefixo 'texto:' entrou por engano no YAML da proposta)", "revisao": 1}
+{"ts": "2026-12-15T14:44:44", "etapa": "E11", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T2: 'texto: Logs de progresso da detecção do escopo (deteccao.py)' -> 'Logs de progresso da detecção do escopo (deteccao.py)' (o prefixo 'texto:' entrou por engano no YAML da proposta)", "revisao": 1}
+{"ts": "2026-12-15T14:44:44", "etapa": "E11", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T3: 'texto: Tempo e modo da chamada à IA (ia.py)' -> 'Tempo e modo da chamada à IA (ia.py)' (o prefixo 'texto:' entrou por engano no YAML da proposta)", "revisao": 1}
+{"ts": "2026-12-15T14:44:45", "etapa": "E11", "evento": "tarefa_texto_corrigido", "ator": "claude", "detalhe": "T4: 'texto: Testes automatizados dos logs, incluindo ausência de conteúdo do projeto' -> 'Testes automatizados dos logs, incluindo ausência de conteúdo do projeto' (o prefixo 'texto:' entrou por engano no YAML da proposta)", "revisao": 1}
+{"ts": "2026-12-15T14:44:46", "etapa": "E11", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Logs de progresso da análise (analise_agente.py e rota da análise)", "revisao": 1}
+{"ts": "2026-12-15T14:44:46", "etapa": "E11", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Logs de progresso da detecção do escopo (deteccao.py)", "revisao": 1}
+{"ts": "2026-12-15T14:44:47", "etapa": "E11", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Tempo e modo da chamada à IA (ia.py)", "revisao": 1}
+{"ts": "2026-12-15T14:44:47", "etapa": "E11", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Testes automatizados dos logs, incluindo ausência de conteúdo do projeto", "revisao": 1}
+{"ts": "2026-12-15T14:44:48", "etapa": "E11", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_logs_progresso.py", "revisao": 1}
