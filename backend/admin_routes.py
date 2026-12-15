@@ -10,11 +10,10 @@ import os
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-from auth import (
-    AdminUserCreate, AdminUserUpdate, get_password_hash
-)
+from auth import AdminUserUpdate, ConviteNovo
 from auth_routes import get_current_active_user
 from auditoria import registrar
+import convites
 import email_envio
 import protecao_conta
 
@@ -49,44 +48,66 @@ async def list_users(response: Response, admin_email: str = Depends(get_current_
                    .sort("email", 1).skip((pagina - 1) * limite).limit(limite).to_list(limite))
     return users
 
-@admin_router.post("/users")
-async def create_user_admin(user_data: AdminUserCreate, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
-    """Create new user (admin only)"""
-    # Check if user already exists
-    existing_user = await db.users.find_one({"email": user_data.email})
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email já cadastrado"
-        )
-    
-    # Create user
-    user_dict = {
-        "id": str(__import__('uuid').uuid4()),
-        "email": user_data.email,
-        "name": user_data.name,
-        "role": user_data.role,
-        "password_hash": get_password_hash(user_data.password),
-        "is_active": True,
-        "totp_secret": None,
-        "totp_enabled": False,
-        "token_version": 0,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.users.insert_one(user_dict)
-    await registrar("admin_usuario_criado", request, ator=admin_email, alvo=user_dict["email"],
-                    detalhes={"role": user_dict["role"]})
+async def _enviar_convite(convite: dict, link: str) -> None:
+    await email_envio.enviar(convite["email"], "Convite de acesso - Sistema de Modelagem de Ameaças",
+                             convites.texto_do_email(convite["nome"], convite["perfil"], link))
 
-    return {
-        "message": "Usuário criado com sucesso",
-        "user": {
-            "id": user_dict["id"],
-            "email": user_dict["email"],
-            "name": user_dict["name"],
-            "role": user_dict["role"]
-        }
-    }
+
+def _resposta_convite(convite: dict, link: str, mensagem: str) -> dict:
+    resposta = {"message": mensagem, "convite": convites.publico(convite)}
+    if convites.link_visivel_na_console():
+        resposta["link"] = link  # só no laboratório (EMAIL_MODO=arquivo)
+    return resposta
+
+
+@admin_router.post("/convites")
+async def criar_convite(body: ConviteNovo, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
+    """Convida alguém pelo email (E13). Substitui a criação de usuário com senha definida pelo admin."""
+    if await db.users.find_one({"email": body.email}, {"_id": 1}):
+        raise HTTPException(status_code=400, detail="Já existe um usuário com este email")
+    convite, link = await convites.criar(body.email, body.name, body.role, admin_email)
+    try:
+        await _enviar_convite(convite, link)
+    except email_envio.EmailFalhou as e:
+        await convites.desfazer(convite["id"])
+        await registrar("convite_criado", request, ator=admin_email, alvo=body.email, sucesso=False,
+                        detalhes={"perfil": body.role, "erro": str(e)})
+        raise HTTPException(status_code=502, detail=f"O convite não foi enviado: {e}. Tente de novo mais tarde.")
+    await registrar("convite_criado", request, ator=admin_email, alvo=body.email, detalhes={"perfil": body.role})
+    return _resposta_convite(convite, link, f"Convite enviado para {body.email}.")
+
+
+@admin_router.get("/convites")
+async def listar_convites(admin_email: str = Depends(get_current_admin)):
+    """Convites mais recentes, com a situação (pendente, aceito, cancelado ou expirado)."""
+    return await convites.listar()
+
+
+@admin_router.post("/convites/{convite_id}/reenviar")
+async def reenviar_convite(convite_id: str, request: Request, admin_email: str = Depends(get_admin_reautenticado)):
+    """Gera um link novo (o anterior deixa de valer), renova o prazo e envia de novo."""
+    anterior = await db.convites.find_one({"id": convite_id, "status": convites.PENDENTE}, {"_id": 0})
+    if not anterior:
+        raise HTTPException(status_code=404, detail="Convite não encontrado ou já encerrado")
+    convite, link = await convites.renovar(convite_id, admin_email)
+    try:
+        await _enviar_convite(convite, link)
+    except email_envio.EmailFalhou as e:
+        await registrar("convite_reenviado", request, ator=admin_email, alvo=convite["email"], sucesso=False,
+                        detalhes={"erro": str(e)})
+        raise HTTPException(status_code=502, detail=f"O convite não foi reenviado: {e}. Tente de novo mais tarde.")
+    await registrar("convite_reenviado", request, ator=admin_email, alvo=convite["email"])
+    return _resposta_convite(convite, link, f"Convite reenviado para {convite['email']}.")
+
+
+@admin_router.delete("/convites/{convite_id}")
+async def cancelar_convite(convite_id: str, request: Request, admin_email: str = Depends(get_current_admin)):
+    """Cancela um convite pendente: o link deixa de valer."""
+    convite = await convites.cancelar(convite_id, admin_email)
+    if not convite:
+        raise HTTPException(status_code=404, detail="Convite não encontrado ou já encerrado")
+    await registrar("convite_cancelado", request, ator=admin_email, alvo=convite["email"])
+    return {"message": f"Convite de {convite['email']} cancelado."}
 
 @admin_router.put("/users/{user_id}")
 async def update_user(user_id: str, body: AdminUserUpdate, request: Request, admin_email: str = Depends(get_current_admin)):

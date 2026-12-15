@@ -23,6 +23,7 @@ import auditoria
 from auditoria import registrar
 import analise_agente
 import deteccao
+import convites
 import protecao_conta
 import sessao
 import diagramas
@@ -964,6 +965,7 @@ async def criar_indices():
     await db.deteccoes.create_index("id", unique=True)
     await db.deteccoes.create_index("expira_em", expireAfterSeconds=0)
     await protecao_conta.criar_indices()
+    await convites.criar_indices()
     await sessao.criar_indices()
     await _emails_em_minusculas()
     try:

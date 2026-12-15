@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ArrowLeft, Users, Shield, Plus, Edit, Trash2, Key, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, Users, Shield, Edit, Trash2, Key, CheckCircle, XCircle, UserPlus, Send, Ban, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { mensagemDeErro } from '../lib/erro';
 import AuditTrail from '../components/AuditTrail';
@@ -16,6 +16,7 @@ import Paginacao, { totalDaResposta } from '../components/Paginacao';
 import { useReautenticacao, CANCELADO } from '../components/ConfirmarSenha';
 
 const USUARIOS_POR_PAGINA = 50;
+const SITUACAO_CONVITE = { pendente: 'Pendente', aceito: 'Aceito', cancelado: 'Cancelado', expirado: 'Vencido' };
 
 const BACKEND_URL = import.meta.env.REACT_APP_BACKEND_URL || '';
 const API = `${BACKEND_URL}/api`;
@@ -31,12 +32,12 @@ const AdminPanel = () => {
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   
-  const [newUser, setNewUser] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'user'
-  });
+  // E13: o admin convida (email, nome e perfil); a senha é o convidado quem cria, pelo link do email.
+  const CONVITE_VAZIO = { name: '', email: '', role: 'user' };
+  const [newUser, setNewUser] = useState(CONVITE_VAZIO);
+  const [convites, setConvites] = useState([]);
+  // Só no laboratório (email gravado em arquivo) o backend devolve o link, para copiar.
+  const [linkConvite, setLinkConvite] = useState('');
   
   const [editData, setEditData] = useState({
     name: '',
@@ -62,12 +63,14 @@ const AdminPanel = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [usersRes, statsRes] = await Promise.all([
+      const [usersRes, statsRes, convitesRes] = await Promise.all([
         axios.get(`${API}/admin/users`, { params: { limite: USUARIOS_POR_PAGINA, pagina } }),
-        axios.get(`${API}/admin/stats`)
+        axios.get(`${API}/admin/stats`),
+        axios.get(`${API}/admin/convites`)
       ]);
 
       setUsers(usersRes.data);
+      setConvites(convitesRes.data);
       setTotalUsuarios(totalDaResposta(usersRes));
       setStats(statsRes.data);
     } catch (error) {
@@ -85,20 +88,65 @@ const AdminPanel = () => {
     toast.error(mensagemDeErro(error, padrao));
   };
 
+  const abrirConvite = () => {
+    setNewUser(CONVITE_VAZIO);
+    setLinkConvite('');
+    setShowCreateUser(true);
+  };
+
   const handleCreateUser = async () => {
-    if (!newUser.name || !newUser.email || !newUser.password) {
-      toast.error('Preencha todos os campos');
+    if (!newUser.name || !newUser.email) {
+      toast.error('Preencha nome e email');
       return;
     }
 
     try {
-      await comReautenticacao(() => axios.post(`${API}/admin/users`, newUser));
-      toast.success('Usuário criado com sucesso');
-      setShowCreateUser(false);
-      setNewUser({ name: '', email: '', password: '', role: 'user' });
+      const { data } = await comReautenticacao(() => axios.post(`${API}/admin/convites`, newUser));
+      toast.success(data.message);
+      if (data.link) {
+        setLinkConvite(data.link);  // laboratório: o diálogo fica aberto mostrando o link
+      } else {
+        setShowCreateUser(false);
+      }
+      setNewUser(CONVITE_VAZIO);
       loadData();
     } catch (error) {
-      avisarErro(error, 'Erro ao criar usuário');
+      avisarErro(error, 'Erro ao enviar o convite');
+    }
+  };
+
+  const handleReenviarConvite = async (convite) => {
+    try {
+      const { data } = await comReautenticacao(() => axios.post(`${API}/admin/convites/${convite.id}/reenviar`));
+      toast.success(data.message);
+      if (data.link) {
+        setNewUser(CONVITE_VAZIO);
+        setLinkConvite(data.link);
+        setShowCreateUser(true);
+      }
+      loadData();
+    } catch (error) {
+      avisarErro(error, 'Erro ao reenviar o convite');
+    }
+  };
+
+  const handleCancelarConvite = async (convite) => {
+    if (!window.confirm(`Cancelar o convite de ${convite.email}? O link deixa de valer.`)) return;
+    try {
+      const { data } = await axios.delete(`${API}/admin/convites/${convite.id}`);
+      toast.success(data.message);
+      loadData();
+    } catch (error) {
+      avisarErro(error, 'Erro ao cancelar o convite');
+    }
+  };
+
+  const copiarLink = async () => {
+    try {
+      await navigator.clipboard.writeText(linkConvite);
+      toast.success('Link copiado');
+    } catch {
+      toast.error('Não foi possível copiar. Selecione o link e copie à mão.');
     }
   };
 
@@ -219,11 +267,11 @@ const AdminPanel = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <CardTitle>Gerenciamento de Usuários</CardTitle>
-                <CardDescription>Criar, editar e remover usuários do sistema</CardDescription>
+                <CardDescription>Convidar, editar e remover usuários do sistema. Todos usam 2FA.</CardDescription>
               </div>
-              <Button onClick={() => setShowCreateUser(true)} style={{ background: 'var(--bmg-primary)' }} data-testid="create-user-btn">
-                <Plus className="w-5 h-5 mr-2" />
-                Novo Usuário
+              <Button onClick={abrirConvite} style={{ background: 'var(--bmg-primary)' }} data-testid="create-user-btn">
+                <UserPlus className="w-5 h-5 mr-2" />
+                Convidar usuário
               </Button>
             </div>
           </CardHeader>
@@ -321,6 +369,66 @@ const AdminPanel = () => {
           </CardContent>
         </Card>
 
+        {/* E13: convites */}
+        <Card style={{ marginTop: '2rem' }} data-testid="invites-card">
+          <CardHeader>
+            <CardTitle>Convites</CardTitle>
+            <CardDescription>
+              O convidado cria a própria senha pelo link do email e configura o 2FA no primeiro acesso.
+              Reenviar gera um link novo e renova o prazo; o link anterior deixa de valer.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {convites.length === 0 ? (
+              <p style={{ color: 'var(--bmg-text-secondary)' }}>Nenhum convite enviado ainda.</p>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid var(--bmg-border)' }}>
+                      <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600' }}>Nome</th>
+                      <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600' }}>Email</th>
+                      <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600' }}>Função</th>
+                      <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600' }}>Situação</th>
+                      <th style={{ padding: '1rem', textAlign: 'left', fontWeight: '600' }}>Vence em</th>
+                      <th style={{ padding: '1rem', textAlign: 'right', fontWeight: '600' }}>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {convites.map((c) => {
+                      const aberto = c.status === 'pendente' || c.status === 'expirado';
+                      return (
+                        <tr key={c.id} style={{ borderBottom: '1px solid var(--bmg-border)' }} data-testid={`invite-${c.id}`}>
+                          <td style={{ padding: '1rem' }}>{c.nome}</td>
+                          <td style={{ padding: '1rem' }}>{c.email}</td>
+                          <td style={{ padding: '1rem' }}>{c.perfil === 'admin' ? 'Admin' : 'Usuário'}</td>
+                          <td style={{ padding: '1rem' }}>{SITUACAO_CONVITE[c.status] || c.status}</td>
+                          <td style={{ padding: '1rem' }}>{c.status === 'pendente' ? new Date(c.expira_em).toLocaleString('pt-BR') : '-'}</td>
+                          <td style={{ padding: '1rem', textAlign: 'right' }}>
+                            {aberto && (
+                              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                <Button variant="outline" size="sm" onClick={() => handleReenviarConvite(c)}
+                                  title="Reenviar com link novo" data-testid={`resend-invite-${c.id}`}>
+                                  <Send className="w-4 h-4" />
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => handleCancelarConvite(c)}
+                                  title="Cancelar convite" style={{ color: '#EF4444', borderColor: '#EF4444' }}
+                                  data-testid={`cancel-invite-${c.id}`}>
+                                  <Ban className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Trilha de auditoria */}
         <AuditTrail />
       </div>
@@ -329,9 +437,24 @@ const AdminPanel = () => {
       <Dialog open={showCreateUser} onOpenChange={setShowCreateUser}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Criar Novo Usuário</DialogTitle>
-            <DialogDescription>Adicione um novo usuário ao sistema</DialogDescription>
+            <DialogTitle>Convidar usuário</DialogTitle>
+            <DialogDescription>
+              O convite vai por email. O convidado cria a própria senha e configura o 2FA no primeiro acesso.
+            </DialogDescription>
           </DialogHeader>
+          {linkConvite ? (
+            <div style={{ display: 'grid', gap: '1rem', padding: '1rem 0' }} data-testid="invite-link-box">
+              <p style={{ fontSize: '0.875rem' }}>
+                <strong>Laboratório:</strong> o email foi gravado em arquivo, não enviado. Passe este link ao convidado.
+                Fora do laboratório o link só vai por email e nunca aparece aqui.
+              </p>
+              <Input readOnly value={linkConvite} onFocus={(e) => e.target.select()} data-testid="invite-link" />
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                <Button variant="outline" onClick={copiarLink}><Copy className="w-4 h-4 mr-2" />Copiar link</Button>
+                <Button onClick={() => setShowCreateUser(false)} style={{ background: 'var(--bmg-primary)' }}>Fechar</Button>
+              </div>
+            </div>
+          ) : (
           <div style={{ display: 'grid', gap: '1.5rem', padding: '1rem 0' }}>
             <div>
               <Label htmlFor="new-name">Nome Completo</Label>
@@ -355,17 +478,6 @@ const AdminPanel = () => {
               />
             </div>
             <div>
-              <Label htmlFor="new-password">Senha</Label>
-              <Input
-                id="new-password"
-                type="password"
-                value={newUser.password}
-                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                placeholder="Mínimo 8 caracteres"
-                data-testid="new-user-password"
-              />
-            </div>
-            <div>
               <Label htmlFor="new-role">Função</Label>
               <Select value={newUser.role} onValueChange={(value) => setNewUser({ ...newUser, role: value })}>
                 <SelectTrigger data-testid="new-user-role">
@@ -382,10 +494,12 @@ const AdminPanel = () => {
                 Cancelar
               </Button>
               <Button onClick={handleCreateUser} style={{ background: 'var(--bmg-primary)' }} data-testid="confirm-create-user">
-                Criar Usuário
+                <Send className="w-4 h-4 mr-2" />
+                Enviar convite
               </Button>
             </div>
           </div>
+          )}
         </DialogContent>
       </Dialog>
 

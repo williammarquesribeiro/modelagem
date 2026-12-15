@@ -16,7 +16,7 @@ def test_sexta_senha_errada_bloqueia_a_conta(servidor_isolado):
 
 
 def test_codigo_2fa_bloqueia_apos_5_falhas(servidor_isolado):
-    u = servidor_isolado.criar_usuario()
+    u = servidor_isolado.criar_usuario(com_2fa=False)
     cli = Cliente(servidor_isolado)
     cli.login(u["email"])
     secret = cli.call("POST", "/auth/setup-2fa").json["secret"]
@@ -31,16 +31,21 @@ def test_limites_de_tamanho(servidor_isolado):
     admin = servidor_isolado.criar_usuario(role="admin")
     cli = Cliente(servidor_isolado)
     assert cli.login(admin["email"]).status == 200
-    assert cli.reautenticar().status == 200  # E08: criar usuário pede a senha do admin
+    assert cli.reautenticar().status == 200  # E08: convidar pede a senha do admin
 
-    def criar_usuario(**campos):
-        corpo = {"email": "limite@example.com", "password": SENHA_PADRAO, "name": "Nome", **campos}
-        return cli.call("POST", "/admin/users", corpo).status
+    def convidar(**campos):
+        corpo = {"email": "limite@example.com", "name": "Nome", **campos}
+        return cli.call("POST", "/admin/convites", corpo).status
 
-    assert criar_usuario(name="x" * 101) == 422
-    assert criar_usuario(password="a" * 73) == 422  # bcrypt só usa 72 bytes
-    assert criar_usuario(password="curta") == 422
-    assert criar_usuario(role="root") == 422
+    assert convidar(name="x" * 101) == 422
+    assert convidar(role="root") == 422
+    assert convidar(email="sem-arroba") == 422
+
+    def aceitar(senha):  # E13: a senha é do convidado, com as mesmas regras
+        return cli.call("POST", "/auth/aceitar-convite", {"token": "qualquer", "new_password": senha}).status
+
+    assert aceitar("a" * 73) == 422  # bcrypt só usa 72 bytes
+    assert aceitar("curta") == 422
 
     def criar_projeto(**campos):
         corpo = {"name": "Projeto", "description": "d", "scope": {}, **campos}

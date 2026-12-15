@@ -111,7 +111,7 @@ def test_link_invalido_tem_limite_por_ip(servidor_isolado):
     ("DELETE", "/admin/users/{id}", None),
     ("PUT", "/admin/users/{id}", {"role": "admin"}),
     ("PUT", "/admin/users/{id}", {"is_active": False}),
-    ("POST", "/admin/users", {"email": "reauth.novo@example.com", "password": SENHA_PADRAO, "name": "N"}),
+    ("POST", "/admin/convites", {"email": "reauth.novo@example.com", "name": "N"}),
 ])
 def test_acao_sensivel_sem_reautenticacao_pede_a_senha(servidor, metodo, caminho, corpo):
     _, adm = _admin(servidor)
@@ -120,6 +120,7 @@ def test_acao_sensivel_sem_reautenticacao_pede_a_senha(servidor, metodo, caminho
     assert r.status == 428 and r.headers["X-Reautenticacao"] == "necessaria"
     assert servidor.db.users.find_one({"id": alvo["id"]})["is_active"] is True
     assert servidor.db.users.count_documents({"email": "reauth.novo@example.com"}) == 0
+    assert servidor.db.convites.count_documents({"email": "reauth.novo@example.com"}) == 0
 
 
 def test_trocar_so_o_nome_nao_pede_reautenticacao(servidor):

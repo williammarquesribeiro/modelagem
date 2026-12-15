@@ -35,7 +35,7 @@ def test_tempo_de_resposta_parecido_com_e_sem_conta(servidor):
 
 
 def test_falhas_do_2fa_tem_resposta_generica(servidor):
-    u = servidor.criar_usuario()
+    u = servidor.criar_usuario(com_2fa=False)
     cli = Cliente(servidor)
     cli.login(u["email"])
     secret = cli.call("POST", "/auth/setup-2fa").json["secret"]
@@ -77,7 +77,7 @@ def test_cadastro_publico_ligado_cria_conta_comum_com_email_minusculo(servidor_c
 
 
 def test_setup_2fa_recusado_com_2fa_ativo(servidor):
-    u = servidor.criar_usuario()
+    u = servidor.criar_usuario(com_2fa=False)
     cli = Cliente(servidor)
     cli.login(u["email"])
     secret = cli.call("POST", "/auth/setup-2fa").json["secret"]

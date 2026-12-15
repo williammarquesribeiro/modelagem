@@ -14,16 +14,17 @@ load_dotenv(ROOT_DIR / '.env')
 
 from auth import (
     UserRegister, UserLogin, TwoFactorVerify, TOTPCode, DisableTwoFactor, PasswordChange, PasswordConfirm,
-    RedefinirSenha,
+    RedefinirSenha, TokenConvite, AceitarConvite,
     get_password_hash, verify_password, create_access_token, decode_access_token,
     generate_totp_secret, get_totp_uri, generate_qr_code, verify_totp_token,
     SESSION_COOKIE_NAME, COOKIE_SECURE, DUMMY_PASSWORD_HASH,
 )
 from rate_limit import (
     client_ip, login_por_conta, login_por_ip, codigo_2fa_por_conta,
-    senha_sensivel_por_conta, cadastro_por_ip, setup_2fa_por_conta, redefinicao_por_ip,
+    senha_sensivel_por_conta, cadastro_por_ip, setup_2fa_por_conta, redefinicao_por_ip, convite_por_ip,
 )
 from auditoria import registrar
+import convites
 import protecao_conta
 import sessao
 
@@ -47,10 +48,12 @@ METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
 # Assim também não dá para testar pelo cadastro quais emails já existem.
 CADASTRO_PUBLICO = os.environ.get("CADASTRO_PUBLICO", "false").strip().lower() == "true"
 
-# Administrador precisa do 2FA (E10): sem ele, a senha salva no navegador bastaria para entrar no painel de admin.
-# Admin sem 2FA ativo só usa as rotas abaixo, para ver os próprios dados e ativar o 2FA.
-ADMIN_2FA_OBRIGATORIO = os.environ.get("ADMIN_2FA_OBRIGATORIO", "true").strip().lower() != "false"
-ROTAS_ADMIN_SEM_2FA = {"/api/auth/me", "/api/auth/setup-2fa", "/api/auth/enable-2fa"}
+# 2FA obrigatório para todos (E13; antes só admin, E10): sem ele, a senha salva no navegador bastaria para entrar.
+# Quem não tem 2FA ativo só usa as rotas abaixo, para ver os próprios dados e ativar o 2FA.
+# ADMIN_2FA_OBRIGATORIO é o nome antigo da mesma chave, aceito para não quebrar instalações já configuradas.
+DOIS_FATORES_OBRIGATORIO = (os.environ.get("DOIS_FATORES_OBRIGATORIO")
+                            or os.environ.get("ADMIN_2FA_OBRIGATORIO", "true")).strip().lower() != "false"
+ROTAS_SEM_2FA = {"/api/auth/me", "/api/auth/setup-2fa", "/api/auth/enable-2fa"}
 
 
 def _erro_login() -> HTTPException:
@@ -62,7 +65,7 @@ def _erro_2fa() -> HTTPException:
 
 
 def precisa_ativar_2fa(user_doc: dict) -> bool:
-    return ADMIN_2FA_OBRIGATORIO and user_doc.get("role") == "admin" and not user_doc.get("totp_enabled", False)
+    return DOIS_FATORES_OBRIGATORIO and not user_doc.get("totp_enabled", False)
 
 
 def _dados_publicos(user_doc: dict) -> dict:
@@ -275,10 +278,10 @@ async def get_current_active_user(
         # O middleware põe isto no cabeçalho X-Sessao-Restante: a tela avisa antes de expirar.
         request.state.sessao_restante = restante
 
-    # Admin sem 2FA (E10): só pode ver os próprios dados e ativar o 2FA.
-    if precisa_ativar_2fa(user_doc) and request.url.path not in ROTAS_ADMIN_SEM_2FA:
+    # Sem 2FA ativo (E10, E13): só pode ver os próprios dados e ativar o 2FA.
+    if precisa_ativar_2fa(user_doc) and request.url.path not in ROTAS_SEM_2FA:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail="Administrador precisa ativar o 2FA antes de usar o sistema. Configure no seu perfil.",
+                            detail="Ative o 2FA antes de usar o sistema. Configure no seu perfil.",
                             headers={"X-2FA": "obrigatorio"})
 
     # Identifica esta sessão: a reautenticação do admin (E08) vale só para ela.
@@ -353,6 +356,68 @@ async def redefinir_senha(body: RedefinirSenha, request: Request):
     login_por_conta.reset(f"conta:{user_doc['email'].lower()}")
     await registrar("senha_redefinida_por_link", request, ator=user_doc["email"], alvo=user_doc["email"])
     return {"message": "Senha redefinida. Entre com a senha nova."}
+
+# ---------------------------------------------------------------- convite (E13)
+
+def _erro_convite(convite: Optional[dict]) -> HTTPException:
+    situacao = convites.situacao(convite) if convite else None
+    detalhe = {
+        convites.ACEITO: "Este convite já foi usado. Entre com o seu email e a senha que você criou.",
+        convites.CANCELADO: "Este convite foi cancelado. Peça um novo ao administrador.",
+        convites.EXPIRADO: "Este convite venceu. Peça ao administrador para reenviá-lo.",
+    }.get(situacao, "Convite inválido. Abra o link exatamente como chegou no email ou peça um novo ao administrador.")
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detalhe)
+
+
+@auth_router.post("/convite")
+async def ver_convite(body: TokenConvite, request: Request):
+    """O que a página de aceite mostra antes de o convidado criar a senha. Público: o link é a prova de posse do email."""
+    ip_key = f"ip:{client_ip(request)}"
+    convite_por_ip.check(ip_key)
+    convite = await convites.pelo_token(body.token)
+    if not convite or convites.situacao(convite) != convites.PENDENTE:
+        convite_por_ip.record_failure(ip_key)
+        if convite and convites.situacao(convite) == convites.EXPIRADO:
+            await registrar("convite_expirado", request, alvo=convite["email"], sucesso=False)
+        raise _erro_convite(convite)
+    return {"email": convite["email"], "nome": convite["nome"], "perfil": convite["perfil"],
+            "expira_em": convites.publico(convite)["expira_em"]}
+
+
+@auth_router.post("/aceitar-convite")
+async def aceitar_convite(body: AceitarConvite, request: Request):
+    """Cria a conta com a senha escolhida pelo convidado e o perfil do convite. O 2FA é exigido no primeiro acesso."""
+    ip_key = f"ip:{client_ip(request)}"
+    convite_por_ip.check(ip_key)
+    convite = await convites.consumir(body.token)
+    if not convite:
+        convite_por_ip.record_failure(ip_key)
+        anterior = await convites.pelo_token(body.token)
+        evento = "convite_expirado" if anterior and convites.situacao(anterior) == convites.EXPIRADO else "convite_invalido"
+        await registrar(evento, request, alvo=anterior["email"] if anterior else None, sucesso=False)
+        raise _erro_convite(anterior)
+    if await db.users.find_one({"email": convite["email"]}, {"_id": 1}):
+        await registrar("convite_invalido", request, alvo=convite["email"], sucesso=False,
+                        detalhes={"motivo": "email já cadastrado"})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Já existe uma conta com este email. Entre com ela ou fale com o administrador.")
+    await db.users.insert_one({
+        "id": str(uuid.uuid4()),
+        "email": convite["email"],
+        "name": convite["nome"],
+        "role": convite["perfil"],
+        "password_hash": get_password_hash(body.new_password),
+        "is_active": True,
+        "totp_secret": None,
+        "totp_enabled": False,
+        "token_version": 0,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "convite_id": convite["id"],
+    })
+    await registrar("convite_aceito", request, ator=convite["email"], alvo=convite["email"],
+                    detalhes={"perfil": convite["perfil"], "convidado_por": convite["criado_por"]})
+    return {"message": "Conta criada. Entre com o seu email e a senha nova; em seguida, configure o 2FA."}
+
 
 @auth_router.post("/setup-2fa")
 async def setup_2fa(user_email: str = Depends(get_current_user_email)):

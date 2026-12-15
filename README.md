@@ -46,7 +46,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # cole o resulta
 | `ENVIRONMENT` | `development` | em `production` desliga `/docs`, `/redoc` e `/openapi.json` e liga o HSTS |
 | `COOKIE_SECURE` | `false` | `false` só no desenvolvimento em http; em produção, `true` (cookie de sessão só por HTTPS) |
 | `SESSAO_INATIVIDADE_MINUTOS` | `30` | minutos sem uso até a sessão expirar; ver [Fim de sessão](#fim-de-sessão) |
-| `ADMIN_2FA_OBRIGATORIO` | `true` | administrador sem 2FA só consegue ativá-lo; `false` só para testes locais (produção fixa `true`) |
+| `DOIS_FATORES_OBRIGATORIO` | `true` | conta sem 2FA (qualquer perfil) só consegue ativá-lo; `false` só para testes locais (produção fixa `true`). Nome antigo aceito: `ADMIN_2FA_OBRIGATORIO` |
+| `CONVITE_VALIDADE_HORAS` | `48` | validade do link de convite; ver [Acesso por convite](#acesso-por-convite) |
 | `IA_PROVEDOR` | `desligado` | IA da detecção do escopo; ver [Detecção do escopo por IA](#detecção-do-escopo-por-ia) |
 
 Frontend (`frontend/.env.development.local`, usado só pelo `yarn start`):
@@ -91,16 +92,31 @@ O servidor de desenvolvimento (Vite) escuta só nesta máquina (`127.0.0.1:3000`
 
 ## Primeiro administrador
 
-Pela tela, só um administrador pode dar a função de admin a alguém. Para criar o primeiro, cadastre o usuário pela tela e promova-o direto no banco:
+Pela tela, só um administrador convida pessoas, e o cadastro público fica desligado. Para o primeiro admin, crie um convite direto no banco: o script mostra o link, que você entrega à pessoa por um canal seguro.
 
 ```bash
 cd backend
-.venv/bin/python promover_admin.py email@exemplo.com     # Windows: .venv\Scripts\python promover_admin.py ...
+.venv/bin/python convidar_admin.py email@exemplo.com "Nome da Pessoa"   # Windows: .venv\Scripts\python convidar_admin.py ...
 ```
+
+Para tornar admin alguém que já tem conta, use `promover_admin.py email@exemplo.com`.
 
 No primeiro login, o administrador é levado ao perfil para ativar o 2FA (Google Authenticator ou similar): sem ele, o resto do sistema fica bloqueado.
 
-Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): criar, editar, desativar, enviar link de redefinição de senha e excluir usuários.
+Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashboard e leva ao painel de administração (`/admin`): convidar, editar, desativar, enviar link de redefinição de senha e excluir usuários.
+
+## Acesso por convite
+
+Desde a E13, ninguém recebe senha do admin. No painel de administração, **Convidar usuário** pede email, nome e perfil (usuário ou administrador) e manda o convite por email:
+
+- O convidado abre o link, vê o email e o perfil e cria a própria senha. O perfil é o do convite; só um admin muda depois.
+- O link vale uma única vez e vence em `CONVITE_VALIDADE_HORAS` (48 por padrão). No banco fica só o hash do token.
+- No primeiro acesso o convidado configura o 2FA; até lá, só o perfil funciona.
+- O painel lista os convites (pendente, aceito, cancelado, vencido). **Reenviar** gera um link novo e renova o prazo; o anterior deixa de valer. **Cancelar** invalida o link.
+- Convidar de novo o mesmo email cancela o convite pendente anterior. Email já cadastrado não pode ser convidado.
+- Se o email não sai, o convite não fica pendente e a tela avisa.
+- **O link só vai por email.** A única exceção é o laboratório (`EMAIL_MODO=arquivo`), em que o painel mostra o link para copiar. Em qualquer outro modo ele nunca aparece na tela nem na resposta da API: quem visse o link poderia aceitar o convite no lugar da pessoa e cadastrar o próprio 2FA.
+- Criar, reenviar, cancelar, aceitar e tentar usar convite vencido ficam na trilha de auditoria.
 
 ## Redefinição de senha e confirmação de senha do admin
 
@@ -114,14 +130,14 @@ Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashb
   - `EMAIL_MODO=smtp` envia pelo servidor configurado em `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORTA`, `EMAIL_SMTP_SEGURANCA` (`starttls`, `ssl` ou `nenhuma`), `EMAIL_SMTP_USUARIO`, `EMAIL_SMTP_SENHA` e `EMAIL_REMETENTE`.
   - `APP_URL_PUBLICA` é o endereço usado para montar o link.
   - Em produção, o compose usa SMTP. Falta o servidor de e-mail do banco (bloqueio externo X02 no painel de desenvolvimento).
-- **Confirmação de senha do admin:** criar usuário, excluir, mudar papel, desativar ou reativar conta e enviar o link pedem que o admin confirme a própria senha.
+- **Confirmação de senha do admin:** convidar ou reenviar convite, excluir, mudar papel, desativar ou reativar conta e enviar o link pedem que o admin confirme a própria senha.
   - A confirmação vale por 5 minutos, só na sessão em que foi feita.
   - Sem ela, a API responde 428 com o cabeçalho `X-Reautenticacao: necessaria`, e a tela abre o pedido de senha e repete a ação.
   - Trocar só o nome de um usuário não pede a senha.
 
 ## Controles de acesso e auditoria
 
-- **Cadastro público:** quando ligado (`CADASTRO_PUBLICO=true`), aceita só nome, email e senha. Mandar papel (`role`) ou qualquer outro campo é recusado com 422. O papel só é escolhido pelo admin, em `POST /api/admin/users`.
+- **Cadastro público:** quando ligado (`CADASTRO_PUBLICO=true`), aceita só nome, email e senha. Mandar papel (`role`) ou qualquer outro campo é recusado com 422. O papel só é escolhido pelo admin, no convite (`POST /api/admin/convites`).
 - **2FA:** desativar exige a senha **e** um código válido do autenticador. Configurar o 2FA tem limite de 10 vezes por conta por hora.
 - **Acessos negados:** toda resposta 403 da API vai para a trilha de auditoria como `acesso_negado`, com quem tentou e a rota. Respostas 401 em rotas protegidas viram `acesso_nao_autenticado`, no máximo um registro por IP a cada 15 minutos. A tela de auditoria tem o filtro **Só acessos negados**.
 - **Listagens paginadas:** `GET /api/projects` e `GET /api/admin/users` aceitam `limite` (padrão 50, máximo 100) e `pagina`. O total vem no cabeçalho `X-Total-Count`. As contagens do dashboard vêm de `GET /api/projects/resumo`.
@@ -137,7 +153,7 @@ Depois de sair e entrar de novo, o botão **Usuários** aparece no topo do Dashb
   - Dois minutos antes, a tela pergunta se a pessoa quer continuar conectada. Sem resposta, volta para o login com o aviso de sessão expirada.
   - Uma chamada em andamento, como a análise com IA, conta como uso: a sessão não expira no meio dela.
 - **Todas as abas:** sair, ou a sessão expirar, numa aba leva as outras abas abertas para o login. O uso numa aba também adia o aviso nas outras.
-- **2FA obrigatório para admin:** com `ADMIN_2FA_OBRIGATORIO=true` (padrão), administrador sem 2FA ativo só acessa `/api/auth/me`, `/api/auth/setup-2fa` e `/api/auth/enable-2fa`. As demais rotas respondem 403 com o cabeçalho `X-2FA: obrigatorio`, e a tela leva ao perfil. Assim, a senha salva no navegador não basta para entrar como admin.
+- **2FA obrigatório para todos:** com `DOIS_FATORES_OBRIGATORIO=true` (padrão), qualquer conta sem 2FA ativo só acessa `/api/auth/me`, `/api/auth/setup-2fa` e `/api/auth/enable-2fa`. As demais rotas respondem 403 com o cabeçalho `X-2FA: obrigatorio`, e a tela leva ao perfil. Assim, a senha salva no navegador não basta para entrar. Era só para admin na E10; vale para todos desde a E13, inclusive para contas que já existiam.
 - **Senha salva no navegador:** o sistema não consegue impedir que o navegador salve a senha. Em computadores compartilhados, não salve.
 
 ## Detecção do escopo por IA
@@ -206,7 +222,7 @@ A pasta `deploy/` sobe o sistema completo com Docker: **Caddy** (HTTPS automáti
 cd deploy
 cp .env.example .env        # preencha domínio, email, JWT_SECRET_KEY e as senhas do Mongo
 docker compose up -d --build
-docker compose exec backend python promover_admin.py email@exemplo.com   # depois de cadastrar o primeiro usuário
+docker compose exec backend python convidar_admin.py email@exemplo.com "Nome"   # convite do primeiro admin
 ```
 
 Antes de subir:

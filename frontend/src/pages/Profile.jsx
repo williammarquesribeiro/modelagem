@@ -178,12 +178,12 @@ const Profile = () => {
             </CardContent>
           </Card>
 
-          {/* E10: administrador sem 2FA só usa o sistema depois de ativá-lo. */}
+          {/* E10/E13: sem 2FA ninguém usa o sistema; até ativar, só o perfil. */}
           {user.precisa_ativar_2fa && (
             <div role="alert" data-testid="aviso-2fa-obrigatorio"
               style={{ padding: '1rem 1.25rem', borderRadius: '8px', background: '#FEE2E2', border: '2px solid #EF4444', color: '#7F1D1D' }}>
-              <strong>Ative o 2FA para continuar.</strong> Administradores precisam da autenticação de dois fatores:
-              sem ela, quem tiver só a sua senha (inclusive a salva no navegador) entraria no painel de administração.
+              <strong>Ative o 2FA para continuar.</strong> Todos os usuários precisam da autenticação de dois fatores:
+              sem ela, quem tivesse só a sua senha (inclusive a salva no navegador) entraria no sistema.
               Até ativar, o restante do sistema fica bloqueado.
             </div>
           )}
@@ -223,7 +223,7 @@ const Profile = () => {
                     <div>
                       <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#92400E' }}>2FA Não Configurado</h3>
                       <p style={{ fontSize: '0.875rem', color: '#92400E' }}>
-                        {user.role === 'admin' ? 'Obrigatório para administradores' : 'Recomendamos ativar para maior segurança'}
+                        {user.precisa_ativar_2fa ? 'Obrigatório para usar o sistema' : 'Recomendamos ativar para maior segurança'}
                       </p>
                     </div>
                   </div>
@@ -394,7 +394,7 @@ const Profile = () => {
             </DialogTitle>
             <DialogDescription>
               Digite sua senha e o código atual do aplicativo autenticador para confirmar a desativação
-              {user.role === 'admin' && '. Como administrador, você só volta a usar o sistema depois de configurar o 2FA de novo (por exemplo, num celular novo).'}
+              {'. Você só volta a usar o sistema depois de configurar o 2FA de novo (por exemplo, num celular novo).'}
             </DialogDescription>
           </DialogHeader>
 

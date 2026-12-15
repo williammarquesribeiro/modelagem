@@ -20,10 +20,12 @@ def test_usuario_comum_nao_acessa_admin(servidor, usuario):
 def test_admin_cria_edita_e_exclui_usuario(servidor, admin):
     _, cli = admin
     assert cli.reautenticar().status == 200  # E08: ações sensíveis pedem a senha do admin
-    r = cli.call("POST", "/admin/users", {"email": "Criado.Pelo@Admin.com", "password": SENHA_PADRAO, "name": "Criado"})
-    assert r.status == 200
-    uid = r.json["user"]["id"]
-    assert r.json["user"]["email"] == "criado.pelo@admin.com"
+    # E13: o usuário entra por convite e escolhe a própria senha.
+    r = cli.call("POST", "/admin/convites", {"email": "Criado.Pelo@Admin.com", "name": "Criado"})
+    assert r.status == 200 and r.json["convite"]["email"] == "criado.pelo@admin.com"
+    token = r.json["link"].split("#token=")[1]
+    assert Cliente(servidor).call("POST", "/auth/aceitar-convite", {"token": token, "new_password": SENHA_PADRAO}).status == 200
+    uid = servidor.db.users.find_one({"email": "criado.pelo@admin.com"})["id"]
     assert cli.call("PUT", f"/admin/users/{uid}", {"name": "Editado", "role": "admin"}).status == 200
     doc = servidor.db.users.find_one({"id": uid})
     assert doc["name"] == "Editado" and doc["role"] == "admin"
