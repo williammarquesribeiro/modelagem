@@ -2,11 +2,11 @@ id: E11
 titulo: Logs de progresso da detecção e da análise no backend
 resumo: Logs de progresso no backend durante a detecção do escopo e a análise, para
   acompanhar pelo terminal o que está sendo processado.
-estado: em_construcao
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T14:40:44'
-atualizada_em: '2026-12-15T14:44:48'
+atualizada_em: '2026-12-15T14:45:30'
 objetivo: Permitir que quem testa veja no log do backend, em tempo real, em que passo
   estão a detecção do escopo e a análise de ameaças, quanto cada passo levou e como
   terminou, sem expor conteúdo do projeto nem segredos.
@@ -75,12 +75,89 @@ decisoes: []
 testes:
   arquivos:
   - backend/tests/test_logs_progresso.py
-  execucoes: []
+  execucoes:
+  - quando: '2026-12-15T14:45:25'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_logs_progresso.py
+    resultado: passou
+    total: 6
+    passaram: 6
+    falharam: 0
+    duracao_s: 19.0
+    commit: 20dad61
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_logs_progresso.py
+    observacao: 6 passed in 14.84s
 documentacao:
-  texto: ''
-  arquivos: []
+  texto: '## O que mudou
+
+
+    O backend passa a registrar no log, em nível INFO, cada passo da detecção do escopo
+    e da análise de ameaças, para quem testa acompanhar pelo terminal.
+
+
+    **Análise** (logger `progresso.analise`), uma linha por passo:
+
+    - `análise <projeto>: pedida por <email>`
+
+    - `análise <projeto>: regras aplicadas, N ameaça(s); com/sem diagrama`
+
+    - `análise <projeto>: chamando a IA (pode levar alguns minutos)`
+
+    - `IA (<provedor>, modelo <modelo>, esforço <esforço>): tarefa analise enviada`
+    e `IA respondeu à tarefa analise em X s (fim: ...)` (logger `ia`)
+
+    - `análise <projeto>: IA trouxe N ameaça(s) válida(s), M item(ns) descartado(s);
+    T ameaça(s) após juntar com as regras`
+
+    - `análise <projeto>: rascunho salvo em X s (modo regras_e_agente|regras)`
+
+    - Quando a IA está desligada ou falha: `IA desligada` ou `IA indisponível (<motivo>),
+    análise só das regras`.
+
+
+    **Detecção do escopo** (logger `progresso.deteccao`): início (campos preenchidos,
+    diagrama, provedor), tempo e quantidade de itens da leitura do texto e do diagrama,
+    motivo quando a IA não leu, e o fim com o tempo total e as fontes usadas.
+
+
+    ## O que não entra no log
+
+
+    Nenhum texto do projeto, conteúdo do diagrama, resposta da IA ou chave. Só ids,
+    contagens, tempos, modo e o email de quem pediu a análise. Os testes conferem
+    com um texto marcador e uma chave falsa.
+
+
+    ## Como acompanhar
+
+
+    Com o backend rodando, o log aparece no terminal do uvicorn. Para seguir um arquivo
+    de log no PowerShell: `Get-Content <arquivo> -Wait -Tail 20`.
+
+
+    ## Testes
+
+
+    `backend/tests/test_logs_progresso.py`: passos da análise com IA, queda para as
+    regras, IA desligada, detecção com e sem IA, chamada real simulada (modelo, esforço,
+    tempo, sem conteúdo nem chave).
+
+    '
+  arquivos:
+  - backend/ia.py
+  - backend/analise_agente.py
+  - backend/deteccao.py
+  - backend/server.py
+  - backend/tests/test_logs_progresso.py
   readme: []
-commits: []
+commits:
+- hash: 20dad61
+  repo: modelagem
+  mensagem: ''
+  data: '2026-12-15T14:45:06'
 aprovacoes:
   escopo:
     por: usuario
