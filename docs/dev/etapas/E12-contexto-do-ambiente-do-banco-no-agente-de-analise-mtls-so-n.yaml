@@ -2,11 +2,11 @@ id: E12
 titulo: Contexto do ambiente do banco no agente de análise (mTLS só no app)
 resumo: Contexto fixo do ambiente do banco no prompt do agente de análise, começando
   pelo fato de que o mTLS só está aplicado no app mobile do cliente.
-estado: em_construcao
+estado: em_teste
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T15:53:18'
-atualizada_em: '2026-12-15T15:58:03'
+atualizada_em: '2026-12-15T15:58:13'
 objetivo: Fazer o agente de análise levar em conta fatos do ambiente do banco que
   valem para todos os projetos, sem depender de cada projeto repetir isso, começando
   por - o mTLS só existe no app mobile do cliente; integrações entre sistemas não
@@ -61,12 +61,75 @@ decisoes: []
 testes:
   arquivos:
   - backend/tests/test_contexto_ambiente.py
-  execucoes: []
+  execucoes:
+  - quando: '2026-12-15T15:58:11'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_contexto_ambiente.py
+    resultado: passou
+    total: 6
+    passaram: 6
+    falharam: 0
+    duracao_s: 5.71
+    commit: ec8f351
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_contexto_ambiente.py
+    observacao: 6 passed in 3.97s
 documentacao:
-  texto: ''
-  arquivos: []
+  texto: '## O que mudou
+
+
+    O agente de análise passa a receber, em toda análise com IA, um bloco `<contexto_do_ambiente>`
+    com fatos do ambiente do banco que valem para todos os sistemas. O primeiro fato:
+    **o mTLS só está aplicado no app mobile do cliente; integrações entre sistemas
+    não usam mTLS**.
+
+
+    - Os fatos ficam em `backend/contexto_ambiente.md`, um por linha (linhas vazias
+    e `#` são ignoradas). Mudar um fato é um commit, com revisão. O arquivo é lido
+    a cada análise: não precisa reiniciar o backend.
+
+    - O prompt manda tratar o contexto como verdadeiro e não tratar como existente
+    um controle que o contexto diz não existir; se o agente recomendar esse controle,
+    deve apresentá-lo como controle novo a implantar.
+
+    - A versão do prompt passou para `analise-v2` (aparece na meta de cada análise
+    e na auditoria).
+
+    - O contexto entra nas entradas registradas da análise (`analises_entradas`),
+    para refazer e comparar.
+
+    - Sem o arquivo, a análise segue sem o bloco. Outro arquivo pode ser apontado
+    por `CONTEXTO_AMBIENTE_ARQUIVO`.
+
+
+    ## Efeito em análises já feitas
+
+
+    Nenhum: análises anteriores continuam com `analise-v1`. Para aplicar o contexto,
+    gere a análise de novo.
+
+
+    ## Testes
+
+
+    `backend/tests/test_contexto_ambiente.py`: fato do mTLS no arquivo, comentários
+    ignorados, ausência do arquivo, bloco antes do projeto, regra no prompt e versão,
+    contexto registrado nas entradas de uma análise real (IA simulada).
+
+    '
+  arquivos:
+  - backend/contexto_ambiente.md
+  - backend/analise_agente.py
+  - backend/tests/test_contexto_ambiente.py
+  - backend/tests/test_analise_agente.py
   readme: []
-commits: []
+commits:
+- hash: ec8f351
+  repo: modelagem
+  mensagem: ''
+  data: '2026-12-15T15:58:05'
 aprovacoes:
   escopo:
     por: usuario
