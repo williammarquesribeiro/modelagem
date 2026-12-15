@@ -2,11 +2,11 @@ id: E12
 titulo: Contexto do ambiente do banco no agente de análise (mTLS só no app)
 resumo: Contexto fixo do ambiente do banco no prompt do agente de análise, começando
   pelo fato de que o mTLS só está aplicado no app mobile do cliente.
-estado: aguardando_aprovacao
+estado: aprovada
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T15:53:18'
-atualizada_em: '2026-12-15T15:59:25'
+atualizada_em: '2026-12-15T16:00:38'
 objetivo: Fazer o agente de análise levar em conta fatos do ambiente do banco que
   valem para todos os projetos, sem depender de cada projeto repetir isso, começando
   por - o mTLS só existe no app mobile do cliente; integrações entre sistemas não
@@ -136,7 +136,11 @@ aprovacoes:
     em: '2026-12-15T15:55:48'
     comentario: ''
     retroativa: false
-  entrega: null
+  entrega:
+    por: usuario
+    em: '2026-12-15T16:00:38'
+    comentario: ''
+    retroativa: false
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
