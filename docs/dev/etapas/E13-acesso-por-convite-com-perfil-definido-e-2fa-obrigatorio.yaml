@@ -3,11 +3,11 @@ titulo: Acesso por convite com perfil definido e 2FA obrigatório
 resumo: Acesso por convite - o admin convida pelo email com o perfil já definido,
   o usuário escolhe a própria senha pelo link e é obrigado a configurar o 2FA no primeiro
   acesso.
-estado: em_teste
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T15:54:48'
-atualizada_em: '2026-12-15T16:10:40'
+atualizada_em: '2026-12-15T16:11:58'
 objetivo: Dar acesso a novos usuários sem que o admin conheça ou defina a senha de
   ninguém, com o perfil decidido pelo admin no convite e 2FA obrigatório para todos.
 escopo:
