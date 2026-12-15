@@ -1,0 +1,111 @@
+id: E13
+titulo: Acesso por convite com perfil definido e 2FA obrigatório
+resumo: Acesso por convite - o admin convida pelo email com o perfil já definido,
+  o usuário escolhe a própria senha pelo link e é obrigado a configurar o 2FA no primeiro
+  acesso.
+estado: escopo_aprovado
+revisao: 1
+retroativa: false
+criada_em: '2026-12-15T15:54:48'
+atualizada_em: '2026-12-15T15:55:33'
+objetivo: Dar acesso a novos usuários sem que o admin conheça ou defina a senha de
+  ninguém, com o perfil decidido pelo admin no convite e 2FA obrigatório para todos.
+escopo:
+  entra:
+  - na console de usuários, criar convite com email, nome e perfil; o convite substitui
+    a criação de usuário com senha definida pelo admin
+  - link de convite de uso único, com validade (padrão 48 h, configurável), enviado
+    só por email, reaproveitando o envio e o modelo de link da E08
+  - página de aceite em que o usuário define a própria senha; o perfil vem do convite
+    e não pode ser mudado por ele
+  - 2FA obrigatório no primeiro acesso para todos os usuários, não só admin (mesmo
+    mecanismo da E10); contas existentes sem 2FA também passam a ser levadas a ativá-lo
+  - lista de convites pendentes na console, com reenviar e cancelar
+  - auditoria de convite criado, reenviado, cancelado, aceito e expirado
+  - no laboratório (EMAIL_MODO=arquivo), o link aparece na console para copiar; em
+    qualquer outro modo, nunca
+  - testes automatizados
+  nao_entra:
+  - login por SSO ou diretório corporativo
+  - convite em lote
+  - mudar o cadastro público (continua desligado por padrão)
+criterios_aceite:
+- o admin não define nem vê a senha de nenhum usuário em nenhum fluxo
+- convite aceito uma vez não funciona de novo; convite vencido ou cancelado é recusado
+- o perfil do usuário é o do convite, e só um admin muda depois
+- ninguém usa o sistema sem 2FA ativado; até ativar, só as rotas de configurar o 2FA
+  respondem
+- fora do modo arquivo, a resposta da API e a console nunca contêm o link
+- suíte backend/tests passa inteira e o build do frontend passa
+riscos:
+- exigir 2FA de todos trava quem já usa o laboratório sem 2FA; no próximo login eles
+  são levados a ativar
+- email fora do ar impede convidar; o convite falha com aviso e não fica pendente
+  sem envio, como na redefinição da E08
+tarefas:
+- id: T1
+  texto: Modelo e rotas de convite (criar, listar, reenviar, cancelar, aceitar) com
+    uso único e validade
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Envio do convite por email e exceção do modo arquivo
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: 2FA obrigatório para todos os perfis
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Console - tela de convites e remoção da criação com senha
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Página de aceite do convite
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Auditoria e testes automatizados
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 6
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-15T15:55:33'
+    comentario: ''
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

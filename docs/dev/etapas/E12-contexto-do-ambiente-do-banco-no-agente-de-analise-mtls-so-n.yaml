@@ -1,0 +1,81 @@
+id: E12
+titulo: Contexto do ambiente do banco no agente de análise (mTLS só no app)
+resumo: Contexto fixo do ambiente do banco no prompt do agente de análise, começando
+  pelo fato de que o mTLS só está aplicado no app mobile do cliente.
+estado: escopo_aprovado
+revisao: 1
+retroativa: false
+criada_em: '2026-12-15T15:53:18'
+atualizada_em: '2026-12-15T15:55:48'
+objetivo: Fazer o agente de análise levar em conta fatos do ambiente do banco que
+  valem para todos os projetos, sem depender de cada projeto repetir isso, começando
+  por - o mTLS só existe no app mobile do cliente; integrações entre sistemas não
+  usam mTLS.
+escopo:
+  entra:
+  - arquivo versionado backend/contexto_ambiente.md com os fatos do ambiente, um por
+    linha, começando pelo mTLS só no app mobile
+  - bloco <contexto_do_ambiente> no prompt da análise, com a regra de não tratar como
+    existente um controle que o contexto diz que não existe (ex. mTLS fora do app)
+    e de, ao recomendar mTLS fora do app, apresentá-lo como controle novo a implantar
+  - versão do prompt sobe para analise-v2 (fica registrada na meta de cada análise)
+  - o contexto entra nas entradas registradas da análise, para refazer e comparar
+  - testes automatizados do bloco no prompt e da versão
+  nao_entra:
+  - tela para editar o contexto (muda por commit, com revisão)
+  - contexto na detecção do escopo
+  - reanalisar automaticamente projetos já analisados
+criterios_aceite:
+- toda análise com IA recebe o contexto do ambiente, com o fato do mTLS
+- a meta da análise mostra versao_prompt analise-v2
+- sem o arquivo de contexto, a análise continua funcionando, sem o bloco
+- suíte backend/tests passa inteira
+riscos:
+- o modelo pode ainda citar mTLS como opção em M2M; a regra pede que, nesse caso,
+  ele apareça como controle novo, não como existente - conferir numa análise real
+  do laboratório
+tarefas:
+- id: T1
+  texto: Arquivo de contexto do ambiente com o fato do mTLS
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Bloco de contexto no prompt e versão analise-v2
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Testes automatizados
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 3
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-15T15:55:48'
+    comentario: ''
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []
