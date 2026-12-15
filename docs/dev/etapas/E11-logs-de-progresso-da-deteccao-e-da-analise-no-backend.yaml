@@ -2,11 +2,11 @@ id: E11
 titulo: Logs de progresso da detecção e da análise no backend
 resumo: Logs de progresso no backend durante a detecção do escopo e a análise, para
   acompanhar pelo terminal o que está sendo processado.
-estado: aguardando_aprovacao
+estado: aprovada
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T14:40:44'
-atualizada_em: '2026-12-15T14:46:49'
+atualizada_em: '2026-12-15T14:47:48'
 objetivo: Permitir que quem testa veja no log do backend, em tempo real, em que passo
   estão a detecção do escopo e a análise de ameaças, quanto cada passo levou e como
   terminou, sem expor conteúdo do projeto nem segredos.
@@ -164,7 +164,11 @@ aprovacoes:
     em: '2026-12-15T14:41:42'
     comentario: ''
     retroativa: false
-  entrega: null
+  entrega:
+    por: usuario
+    em: '2026-12-15T14:47:48'
+    comentario: ''
+    retroativa: false
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
