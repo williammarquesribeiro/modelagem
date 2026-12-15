@@ -64,7 +64,7 @@ def test_agente_cobre_os_elementos_e_regras_completam_o_piso(servidor_ia, ia_sim
     p = cli.call("GET", f"/projects/{pid}").json
     a, meta = p["analysis"], p["analise_meta"]
     assert p["analise_status"] == "rascunho"
-    assert meta["modo"] == "regras_e_agente" and meta["modelo"] == "simulado" and meta["versao_prompt"] == "analise-v1"
+    assert meta["modo"] == "regras_e_agente" and meta["modelo"] == "simulado" and meta["versao_prompt"] == "analise-v2"
 
     ag = [t for t in a["threat_vectors"] if t["origem"] == "agente"]
     assert {t["elemento"] for t in ag} == {"App Mobile", "App Mobile -> Core Bancário"}
@@ -114,7 +114,7 @@ def test_arquiteturas_diferentes_geram_analises_diferentes_e_entradas_registrada
     assert ent["entradas"]["projeto"]["componentes"] == ["Portal RH", "Folha de Pagamento"]
     assert ent["sha256"] == b["analise_meta"]["entradas_sha256"]
     aud = servidor_ia.db.audit_log.find_one({"evento": "analise_gerada", "alvo": pid_b})
-    assert aud["detalhes"]["versao_prompt"] == "analise-v1"
+    assert aud["detalhes"]["versao_prompt"] == "analise-v2"
 
 
 def test_rascunho_nao_vai_para_o_pdf_e_revisao_antes_de_aprovar(servidor_ia, ia_simulada):

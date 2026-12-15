@@ -1,0 +1,250 @@
+id: E13
+titulo: Acesso por convite com perfil definido e 2FA obrigatório
+resumo: Acesso por convite - o admin convida pelo email com o perfil já definido,
+  o usuário escolhe a própria senha pelo link e é obrigado a configurar o 2FA no primeiro
+  acesso.
+estado: aprovada
+revisao: 1
+retroativa: false
+criada_em: '2026-12-15T15:54:48'
+atualizada_em: '2026-12-15T19:36:35'
+objetivo: Dar acesso a novos usuários sem que o admin conheça ou defina a senha de
+  ninguém, com o perfil decidido pelo admin no convite e 2FA obrigatório para todos.
+escopo:
+  entra:
+  - na console de usuários, criar convite com email, nome e perfil; o convite substitui
+    a criação de usuário com senha definida pelo admin
+  - link de convite de uso único, com validade (padrão 48 h, configurável), enviado
+    só por email, reaproveitando o envio e o modelo de link da E08
+  - página de aceite em que o usuário define a própria senha; o perfil vem do convite
+    e não pode ser mudado por ele
+  - 2FA obrigatório no primeiro acesso para todos os usuários, não só admin (mesmo
+    mecanismo da E10); contas existentes sem 2FA também passam a ser levadas a ativá-lo
+  - lista de convites pendentes na console, com reenviar e cancelar
+  - auditoria de convite criado, reenviado, cancelado, aceito e expirado
+  - no laboratório (EMAIL_MODO=arquivo), o link aparece na console para copiar; em
+    qualquer outro modo, nunca
+  - testes automatizados
+  nao_entra:
+  - login por SSO ou diretório corporativo
+  - convite em lote
+  - mudar o cadastro público (continua desligado por padrão)
+criterios_aceite:
+- o admin não define nem vê a senha de nenhum usuário em nenhum fluxo
+- convite aceito uma vez não funciona de novo; convite vencido ou cancelado é recusado
+- o perfil do usuário é o do convite, e só um admin muda depois
+- ninguém usa o sistema sem 2FA ativado; até ativar, só as rotas de configurar o 2FA
+  respondem
+- fora do modo arquivo, a resposta da API e a console nunca contêm o link
+- suíte backend/tests passa inteira e o build do frontend passa
+riscos:
+- exigir 2FA de todos trava quem já usa o laboratório sem 2FA; no próximo login eles
+  são levados a ativar
+- email fora do ar impede convidar; o convite falha com aviso e não fica pendente
+  sem envio, como na redefinição da E08
+tarefas:
+- id: T1
+  texto: Modelo e rotas de convite (criar, listar, reenviar, cancelar, aceitar) com
+    uso único e validade
+  feito: true
+  concluida_em: '2026-12-15T16:09:55'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Envio do convite por email e exceção do modo arquivo
+  feito: true
+  concluida_em: '2026-12-15T16:09:56'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: 2FA obrigatório para todos os perfis
+  feito: true
+  concluida_em: '2026-12-15T16:09:56'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Console - tela de convites e remoção da criação com senha
+  feito: true
+  concluida_em: '2026-12-15T16:09:57'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: Página de aceite do convite
+  feito: true
+  concluida_em: '2026-12-15T16:09:57'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T6
+  texto: Auditoria e testes automatizados
+  feito: true
+  concluida_em: '2026-12-15T16:09:58'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T7
+  texto: Script do primeiro admin por convite (convidar_admin.py) e documentação
+  feito: true
+  concluida_em: '2026-12-15T16:09:58'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes:
+- id: D01
+  texto: A variável do 2FA obrigatório passa a se chamar DOIS_FATORES_OBRIGATORIO;
+    ADMIN_2FA_OBRIGATORIO continua aceita
+  motivo: o 2FA deixou de ser só de admin; manter o nome antigo evita quebrar instalações
+    e o .env do laboratório já configurados
+  data: '2026-12-15T16:09:53'
+  quem: claude
+- id: D02
+  texto: Script convidar_admin.py cria o convite do primeiro admin direto no banco
+    e mostra o link
+  motivo: com o cadastro público desligado e a criação com senha removida, não haveria
+    como entrar numa instalação nova (foi o que travou o laboratório em 15/12); o
+    script exige o mesmo acesso ao servidor que o promover_admin.py
+  data: '2026-12-15T16:09:53'
+  quem: claude
+- id: D03
+  texto: Reenviar vale também para convite vencido; cancelar e reenviar só para convite
+    em aberto (pendente ou vencido)
+  motivo: 'vencido não precisa de convite novo: reenviar troca o token e renova o
+    prazo, com o histórico do mesmo convite'
+  data: '2026-12-15T16:09:54'
+  quem: claude
+testes:
+  arquivos:
+  - backend/tests/test_convites.py
+  - backend/tests/test_fim_de_sessao.py
+  execucoes:
+  - quando: '2026-12-15T16:10:39'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_convites.py backend/tests/test_fim_de_sessao.py
+    resultado: passou
+    total: 29
+    passaram: 29
+    falharam: 0
+    duracao_s: 15.44
+    commit: 3c71363
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_convites.py
+    - backend/tests/test_fim_de_sessao.py
+    observacao: 29 passed in 13.92s
+documentacao:
+  texto: '## O que mudou
+
+
+    **Convite no lugar da criação com senha.** No painel de administração, **Convidar
+    usuário** pede email, nome e perfil. O convite vai por email; o convidado abre
+    o link (`/aceitar-convite#token=...`), vê o email e o perfil e cria a própria
+    senha. O admin não define nem vê a senha de ninguém. A rota `POST /api/admin/users`
+    deixou de existir.
+
+
+    **Regras do convite** (`backend/convites.py`):
+
+    - Token aleatório, só o hash SHA-256 no banco; vale uma única vez (troca de estado
+    atômica) e vence em `CONVITE_VALIDADE_HORAS` (48 por padrão).
+
+    - O perfil vem do convite; o corpo do aceite recusa campos a mais (ex.: `role`)
+    com 422.
+
+    - Reenviar troca o token (o link anterior deixa de valer) e renova o prazo, também
+    para convite vencido. Cancelar invalida o link.
+
+    - Convidar de novo o mesmo email cancela o pendente anterior. Email já cadastrado
+    não pode ser convidado.
+
+    - Se o email não sai, o convite é desfeito (não fica pendente) e a tela avisa
+    (502).
+
+    - O link só aparece na console e na resposta da API com `EMAIL_MODO=arquivo` (laboratório).
+    Em qualquer outro modo, nunca.
+
+    - Convidar e reenviar pedem a reautenticação do admin (E08). Ver e aceitar o convite
+    têm limite por IP.
+
+    - Auditoria: `convite_criado`, `convite_reenviado`, `convite_cancelado`, `convite_aceito`,
+    `convite_expirado`, `convite_invalido`.
+
+
+    **2FA obrigatório para todos.** O que valia só para admin (E10) vale para qualquer
+    perfil, inclusive contas que já existiam: sem 2FA ativo, só o perfil funciona
+    até ativá-lo. A variável passou a se chamar `DOIS_FATORES_OBRIGATORIO`; o nome
+    antigo `ADMIN_2FA_OBRIGATORIO` continua aceito.
+
+
+    **Primeiro admin.** `backend/convidar_admin.py email "Nome"` cria um convite de
+    admin direto no banco e mostra o link (precisa de acesso ao servidor, como o `promover_admin.py`).
+
+
+    ## Telas
+
+
+    - Painel de administração: botão **Convidar usuário**, diálogo sem campo de senha
+    (no laboratório mostra o link para copiar) e lista de convites com situação, prazo,
+    reenviar e cancelar.
+
+    - Página pública de aceite do convite.
+
+    - Perfil: textos do 2FA obrigatório valem para todos.
+
+
+    ## Testes
+
+
+    `backend/tests/test_convites.py` (fluxo completo com 2FA no primeiro acesso, uso
+    único, perfil fixo, cancelar, vencer e reenviar, reconvite, email já cadastrado,
+    admin e reautenticação, token inválido, email fora do ar, link só no modo arquivo,
+    script do primeiro admin) e `backend/tests/test_fim_de_sessao.py` (usuário comum
+    sem 2FA também é bloqueado até ativar). Testes antigos que criavam usuário pela
+    rota removida passaram a usar o convite.
+
+    '
+  arquivos:
+  - backend/convites.py
+  - backend/convidar_admin.py
+  - backend/admin_routes.py
+  - backend/auth.py
+  - backend/auth_routes.py
+  - backend/rate_limit.py
+  - backend/server.py
+  - frontend/src/pages/AdminPanel.jsx
+  - frontend/src/pages/AceitarConvite.jsx
+  - frontend/src/App.jsx
+  - frontend/src/pages/Profile.jsx
+  - README.md
+  - backend/.env.example
+  - deploy/docker-compose.yml
+  readme:
+  - Primeiro administrador
+  - Acesso por convite
+commits:
+- hash: 3c71363
+  repo: modelagem
+  mensagem: ''
+  data: '2026-12-15T16:10:09'
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-15T15:55:33'
+    comentario: ''
+    retroativa: false
+  entrega:
+    por: usuario
+    em: '2026-12-15T19:36:35'
+    comentario: ''
+    retroativa: false
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

@@ -12,12 +12,16 @@ Como funciona:
 Nada aqui decide sozinho: o resultado é uma sugestão que o usuário confirma ou descarta antes de salvar.
 """
 import asyncio
+import logging
 import re
+import time
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
 import diagramas
 import ia
+
+logger = logging.getLogger("progresso.deteccao")
 
 VERSAO_PROMPT = "deteccao-v1"
 
@@ -332,8 +336,13 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
         texto = _conteudo_texto(campos)
         if not texto:
             return None
+        inicio = time.monotonic()
         dados, meta = await ia.extrair_json("texto", _SISTEMA_TEXTO, [{"type": "text", "text": texto}], ESQUEMA_TEXTO)
-        return validar_resposta_texto(dados, campos), meta
+        r = validar_resposta_texto(dados, campos)
+        logger.info("detecção: IA leu o texto em %.1f s, %d item(ns), %d fluxo(s), %d descartado(s)",
+                    time.monotonic() - inicio, sum(len(v) for v in r["por_tipo"].values()), len(r["fluxos"]),
+                    r["descartados"])
+        return r, meta
 
     async def ler_diagrama():
         if not diagrama:
@@ -341,9 +350,17 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
         blocos, avisos_diagrama = diagramas.blocos_para_ia(diagrama)
         avisos.extend(avisos_diagrama)
         conteudo = blocos + [{"type": "text", "text": "Leia o diagrama acima conforme as instruções."}]
+        inicio = time.monotonic()
         dados, meta = await ia.extrair_json("diagrama", _SISTEMA_DIAGRAMA, conteudo, ESQUEMA_DIAGRAMA)
-        return validar_resposta_diagrama(dados), meta
+        r = validar_resposta_diagrama(dados)
+        logger.info("detecção: IA leu o diagrama em %.1f s, %d item(ns), %d fluxo(s), %d componente(s)",
+                    time.monotonic() - inicio, sum(len(v) for v in r["por_tipo"].values()), len(r["fluxos"]),
+                    len(r["componentes"]))
+        return r, meta
 
+    inicio = time.monotonic()
+    logger.info("detecção iniciada: %d campo(s) de texto preenchido(s), %s; IA %s", sum(1 for v in campos.values() if v),
+                "com diagrama" if diagrama else "sem diagrama", ia.provedor())
     texto_ia = diagrama_ia = None
     meta_ia: Dict[str, str] = {"provedor": ia.provedor(), "modelo": ia.modelo()}
     fontes = {"texto": "regras", "diagrama": "sem_diagrama" if not diagrama else "nao_lido"}
@@ -351,6 +368,7 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
         r_texto, r_diag = await asyncio.gather(ler_texto(), ler_diagrama(), return_exceptions=True)
         for nome, r in (("texto", r_texto), ("diagrama", r_diag)):
             if isinstance(r, ia.IAIndisponivel):
+                logger.info("detecção: IA não leu o %s (%s)", nome, r)
                 avisos.append(f"A IA não leu o {nome}: {r}. Confira os itens com atenção.")
             elif isinstance(r, diagramas.ArquivoInvalido):
                 avisos.append(f"O diagrama não pôde ser lido: {r}.")
@@ -382,4 +400,6 @@ async def detectar(campos: Dict[str, str], diagrama: Optional[Dict[str, Any]]) -
     resultado["ia"] = {"usada": bool(texto_ia or diagrama_ia), "provedor": meta_ia.get("provedor", ""),
                        "modelo": meta_ia.get("modelo", "") if (texto_ia or diagrama_ia) else "",
                        "versao_prompt": VERSAO_PROMPT, "fontes": fontes}
+    logger.info("detecção concluída em %.1f s (texto: %s, diagrama: %s)", time.monotonic() - inicio,
+                fontes["texto"], fontes["diagrama"])
     return resultado

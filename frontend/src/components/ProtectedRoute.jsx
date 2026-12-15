@@ -18,7 +18,7 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // E10: administrador sem 2FA só usa o perfil, para ativá-lo (o servidor recusa o resto com 403).
+  // E10/E13: sem 2FA só usa o perfil, para ativá-lo (o servidor recusa o resto com 403).
   if (user.precisa_ativar_2fa && location.pathname !== '/profile') {
     return <Navigate to="/profile" replace />;
   }

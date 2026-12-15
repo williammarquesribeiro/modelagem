@@ -50,8 +50,11 @@ class UserRegister(BaseModel):
     password: SenhaNova
     name: Nome
 
-class AdminUserCreate(UserRegister):
-    """Criação de usuário pelo administrador: só aqui o papel é escolhido."""
+class ConviteNovo(BaseModel):
+    """Convite (E13): o admin decide email, nome e perfil; a senha é o convidado quem escolhe."""
+    model_config = ConfigDict(extra="forbid")
+    email: Email
+    name: Nome
     role: Literal["user", "admin"] = "user"
 
 class UserLogin(BaseModel):
@@ -72,6 +75,15 @@ class PasswordConfirm(BaseModel):
 
 class PasswordChange(BaseModel):
     current_password: SenhaInformada
+    new_password: SenhaNova
+
+class TokenConvite(BaseModel):
+    """Token do convite, no corpo (nunca na URL, que fica em logs) (E13). Campo a mais (ex.: role) é recusado."""
+    model_config = ConfigDict(extra="forbid")
+    token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+class AceitarConvite(TokenConvite):
+    """Senha escolhida pelo próprio convidado ao aceitar o convite (E13)."""
     new_password: SenhaNova
 
 class RedefinirSenha(BaseModel):

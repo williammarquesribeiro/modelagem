@@ -15,6 +15,7 @@ quem chama segue sem IA, nunca quebra a criação do projeto.
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -117,10 +118,14 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
     if p == "desligado":
         raise IAIndisponivel("IA desligada nesta instalação")
     if p == "simulado":
+        logger.info("IA simulada: tarefa %s", tarefa)
         return _simulado(tarefa), meta
 
     import anthropic
 
+    esforco = esforco or os.environ.get("IA_ESFORCO", "medium")
+    logger.info("IA (%s, modelo %s, esforço %s): tarefa %s enviada", p, meta["modelo"], esforco, tarefa)
+    inicio = time.monotonic()
     try:
         resposta = await _cliente_ia().messages.create(
             model=meta["modelo"],
@@ -128,7 +133,7 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
             system=sistema,
             messages=[{"role": "user", "content": conteudo}],
             output_config={
-                "effort": esforco or os.environ.get("IA_ESFORCO", "medium"),
+                "effort": esforco,
                 "format": {"type": "json_schema", "schema": esquema},
             },
         )
@@ -154,6 +159,8 @@ async def extrair_json(tarefa: str, sistema: str, conteudo: List[Dict[str, Any]]
         logger.warning("IA (%s) na tarefa %s: %s (%s)", p, tarefa, motivo, type(e).__name__)
         raise IAIndisponivel(motivo) from e
 
+    logger.info("IA respondeu à tarefa %s em %.1f s (fim: %s)", tarefa, time.monotonic() - inicio,
+                resposta.stop_reason)
     if resposta.stop_reason == "refusal":
         raise IAIndisponivel("o modelo recusou analisar este conteúdo")
     if resposta.stop_reason == "max_tokens":

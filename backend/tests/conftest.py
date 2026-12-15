@@ -86,9 +86,9 @@ class Servidor:
 
     def criar_usuario(self, role="user", senha=SENHA_PADRAO, email=None, ativo=True, rounds=4, com_2fa=None) -> dict:
         """rounds=4 deixa os testes rápidos; o teste de tempo de resposta usa o custo real (12).
-        Admin nasce com 2FA ativo (obrigatório desde a E10), salvo com_2fa=False."""
+        Nasce com 2FA ativo (obrigatório para todos desde a E13; para admin desde a E10), salvo com_2fa=False."""
         email = email or f"t.{uuid.uuid4().hex[:10]}@example.com"
-        com_2fa = (role == "admin") if com_2fa is None else com_2fa
+        com_2fa = True if com_2fa is None else com_2fa
         segredo = pyotp.random_base32() if com_2fa else None
         doc = {
             "id": str(uuid.uuid4()),

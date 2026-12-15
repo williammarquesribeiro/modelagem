@@ -10,6 +10,7 @@ import ProjectDetails from './pages/ProjectDetails';
 import Profile from './pages/Profile';
 import AdminPanel from './pages/AdminPanel';
 import RedefinirSenha from './pages/RedefinirSenha';
+import AceitarConvite from './pages/AceitarConvite';
 import AvisoSessao from './components/AvisoSessao';
 import '@/App.css';
 
@@ -22,6 +23,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+            <Route path="/aceitar-convite" element={<AceitarConvite />} />
             <Route path="/" element={
               <ProtectedRoute>
                 <Dashboard />

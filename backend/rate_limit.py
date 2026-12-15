@@ -92,4 +92,8 @@ setup_2fa_por_conta = FailureLimiter(max_failures=10, window_seconds=60 * 60)
 
 # Link de redefinição de senha (E08): 10 links inválidos por IP em 15 minutos.
 redefinicao_por_ip = FailureLimiter(max_failures=10, window_seconds=15 * 60)
+
+# Ver e aceitar convite (E13): página pública, o limite é por IP, como na redefinição de senha.
+convite_por_ip = FailureLimiter(max_failures=10, window_seconds=15 * 60)
+
 diagramas_por_usuario = FailureLimiter(max_failures=30, window_seconds=60 * 60)

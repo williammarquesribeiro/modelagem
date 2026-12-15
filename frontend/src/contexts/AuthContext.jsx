@@ -125,7 +125,7 @@ export const AuthProvider = ({ children }) => {
           setSessaoExpiraEm(null);
           setUser(null);
         } else if (status === 403 && error.response?.headers?.['x-2fa'] === 'obrigatorio') {
-          // Admin sem 2FA (por exemplo, promovido agora): recarrega o usuário e a tela leva ao perfil.
+          // Conta sem 2FA (E10/E13): recarrega o usuário e a tela leva ao perfil.
           loadUser();
         }
         return Promise.reject(error);

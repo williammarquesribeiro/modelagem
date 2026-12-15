@@ -141,23 +141,24 @@ def test_bloqueio_do_admin_sem_2fa_fica_na_auditoria(servidor):
     assert servidor.db.audit_log.find_one({"ator": admin["email"], "alvo": "GET /api/admin/users", "sucesso": False})
 
 
-def test_usuario_comum_sem_2fa_nao_e_afetado(servidor, usuario):
+def test_usuario_comum_sem_2fa_tambem_precisa_ativar(servidor):
+    # E13: o 2FA passou a ser obrigatório para todos, não só para admin (E10).
+    u = servidor.criar_usuario(com_2fa=False)
+    cli = Cliente(servidor)
+    r = cli.login(u["email"])
+    assert r.json["user"]["precisa_ativar_2fa"] is True
+    r = cli.call("GET", "/projects")
+    assert r.status == 403 and r.headers["X-2FA"] == "obrigatorio"
+    secret = cli.call("POST", "/auth/setup-2fa").json["secret"]
+    assert cli.call("POST", "/auth/enable-2fa", {"token": pyotp.TOTP(secret).now()}).status == 200
+    assert cli.call("GET", "/projects").status == 200
+
+
+def test_usuario_com_2fa_usa_o_sistema(servidor, usuario):
     cli = Cliente(servidor)
     r = cli.login(usuario["email"])
     assert r.json["user"]["precisa_ativar_2fa"] is False
     assert cli.call("GET", "/projects").status == 200
-
-
-def test_promovido_a_admin_sem_2fa_passa_a_precisar_dele(servidor, admin):
-    _, cli_admin = admin
-    alvo = servidor.criar_usuario()
-    cli_alvo = Cliente(servidor)
-    cli_alvo.login(alvo["email"])
-    assert cli_alvo.call("GET", "/projects").status == 200
-
-    assert cli_admin.reautenticar().status == 200
-    assert cli_admin.call("PUT", f"/admin/users/{alvo['id']}", {"role": "admin"}).status == 200
-    assert cli_alvo.call("GET", "/projects").status == 403
 
 
 def test_2fa_de_admin_pode_ser_desligado_pelo_env(servidor_configurado):

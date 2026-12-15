@@ -19,8 +19,8 @@ ROTAS_DE_OBJETO = [
 ]
 
 
-def _logado(servidor, role="user"):
-    u = servidor.criar_usuario(role=role)
+def _logado(servidor, role="user", com_2fa=None):
+    u = servidor.criar_usuario(role=role, com_2fa=com_2fa)
     cli = Cliente(servidor)
     assert cli.login(u["email"]).status == 200
     return u, cli
@@ -75,21 +75,22 @@ def test_operadores_de_consulta_no_corpo_sao_recusados(servidor):
 
 # ---------------------------------------------------------------- cadastro e criação pelo admin
 
-def test_admin_cria_usuario_com_papel_e_campo_extra_e_recusado(servidor, admin):
+def test_admin_convida_com_papel_e_campo_extra_e_recusado(servidor, admin):
     _, cli = admin
     cli.reautenticar()  # E08
-    r = cli.call("POST", "/admin/users", {"email": "novo.admin@example.com", "password": SENHA_PADRAO,
-                                          "name": "Novo", "role": "admin"})
-    assert r.status == 200 and servidor.db.users.find_one({"email": "novo.admin@example.com"})["role"] == "admin"
-    r = cli.call("POST", "/admin/users", {"email": "x@example.com", "password": SENHA_PADRAO, "name": "X",
-                                          "is_active": False})
-    assert r.status == 422
+    r = cli.call("POST", "/admin/convites", {"email": "novo.admin@example.com", "name": "Novo", "role": "admin"})
+    assert r.status == 200 and servidor.db.convites.find_one({"email": "novo.admin@example.com"})["perfil"] == "admin"
+    # E13: o admin não define senha (nem ativa/desativa) no convite.
+    for extra in ({"password": SENHA_PADRAO}, {"is_active": False}):
+        r = cli.call("POST", "/admin/convites", {"email": "x@example.com", "name": "X", **extra})
+        assert r.status == 422
+    assert cli.call("POST", "/admin/users", {"email": "y@example.com", "password": SENHA_PADRAO, "name": "Y"}).status == 405
 
 
 # ---------------------------------------------------------------- 2FA
 
 def test_desativar_2fa_sem_codigo_valido_e_recusado_e_auditado(servidor):
-    u, cli = _logado(servidor)
+    u, cli = _logado(servidor, com_2fa=False)
     secret = cli.call("POST", "/auth/setup-2fa").json["secret"]
     cli.call("POST", "/auth/enable-2fa", {"token": pyotp.TOTP(secret).now()})
     invalido = "000000" if pyotp.TOTP(secret).now() != "000000" else "111111"
@@ -100,7 +101,7 @@ def test_desativar_2fa_sem_codigo_valido_e_recusado_e_auditado(servidor):
 
 
 def test_configurar_2fa_tem_limite_por_hora(servidor):
-    _, cli = _logado(servidor)
+    _, cli = _logado(servidor, com_2fa=False)
     for _ in range(10):
         assert cli.call("POST", "/auth/setup-2fa").status == 200
     assert cli.call("POST", "/auth/setup-2fa").status == 429
