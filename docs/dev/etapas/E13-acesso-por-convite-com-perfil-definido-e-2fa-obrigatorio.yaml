@@ -3,11 +3,11 @@ titulo: Acesso por convite com perfil definido e 2FA obrigatório
 resumo: Acesso por convite - o admin convida pelo email com o perfil já definido,
   o usuário escolhe a própria senha pelo link e é obrigado a configurar o 2FA no primeiro
   acesso.
-estado: escopo_aprovado
+estado: em_construcao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-15T15:54:48'
-atualizada_em: '2026-12-15T15:55:33'
+atualizada_em: '2026-12-15T16:09:59'
 objetivo: Dar acesso a novos usuários sem que o admin conheça ou defina a senha de
   ninguém, com o perfil decidido pelo admin no convite e 2FA obrigatório para todos.
 escopo:
@@ -46,50 +46,81 @@ tarefas:
 - id: T1
   texto: Modelo e rotas de convite (criar, listar, reenviar, cancelar, aceitar) com
     uso único e validade
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:55'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Envio do convite por email e exceção do modo arquivo
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:56'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: 2FA obrigatório para todos os perfis
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:56'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: Console - tela de convites e remoção da criação com senha
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:57'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
   texto: Página de aceite do convite
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:57'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
   texto: Auditoria e testes automatizados
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-15T16:09:58'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
-ultimo_id_tarefa: 6
-decisoes: []
+- id: T7
+  texto: Script do primeiro admin por convite (convidar_admin.py) e documentação
+  feito: true
+  concluida_em: '2026-12-15T16:09:58'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 7
+decisoes:
+- id: D01
+  texto: A variável do 2FA obrigatório passa a se chamar DOIS_FATORES_OBRIGATORIO;
+    ADMIN_2FA_OBRIGATORIO continua aceita
+  motivo: o 2FA deixou de ser só de admin; manter o nome antigo evita quebrar instalações
+    e o .env do laboratório já configurados
+  data: '2026-12-15T16:09:53'
+  quem: claude
+- id: D02
+  texto: Script convidar_admin.py cria o convite do primeiro admin direto no banco
+    e mostra o link
+  motivo: com o cadastro público desligado e a criação com senha removida, não haveria
+    como entrar numa instalação nova (foi o que travou o laboratório em 15/12); o
+    script exige o mesmo acesso ao servidor que o promover_admin.py
+  data: '2026-12-15T16:09:53'
+  quem: claude
+- id: D03
+  texto: Reenviar vale também para convite vencido; cancelar e reenviar só para convite
+    em aberto (pendente ou vencido)
+  motivo: 'vencido não precisa de convite novo: reenviar troca o token e renova o
+    prazo, com o histórico do mesmo convite'
+  data: '2026-12-15T16:09:54'
+  quem: claude
 testes:
-  arquivos: []
+  arquivos:
+  - backend/tests/test_convites.py
+  - backend/tests/test_fim_de_sessao.py
   execucoes: []
 documentacao:
   texto: ''

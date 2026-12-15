@@ -301,3 +301,17 @@
 {"ts": "2026-12-15T15:58:12", "etapa": "E12", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-15T15:58:13", "etapa": "E12", "evento": "estado_em_teste", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-15T15:59:25", "etapa": "E12", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T15:59:56", "etapa": "E13", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T16:00:38", "etapa": "E12", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-15T16:09:53", "etapa": "E13", "evento": "decisao", "ator": "claude", "detalhe": "A variável do 2FA obrigatório passa a se chamar DOIS_FATORES_OBRIGATORIO; ADMIN_2FA_OBRIGATORIO continua aceita", "revisao": 1}
+{"ts": "2026-12-15T16:09:53", "etapa": "E13", "evento": "decisao", "ator": "claude", "detalhe": "Script convidar_admin.py cria o convite do primeiro admin direto no banco e mostra o link", "revisao": 1}
+{"ts": "2026-12-15T16:09:54", "etapa": "E13", "evento": "decisao", "ator": "claude", "detalhe": "Reenviar vale também para convite vencido; cancelar e reenviar só para convite em aberto (pendente ou vencido)", "revisao": 1}
+{"ts": "2026-12-15T16:09:54", "etapa": "E13", "evento": "tarefa_criada", "ator": "claude", "detalhe": "T7: Script do primeiro admin por convite (convidar_admin.py) e documentação", "revisao": 1}
+{"ts": "2026-12-15T16:09:55", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Modelo e rotas de convite (criar, listar, reenviar, cancelar, aceitar) com uso único e validade", "revisao": 1}
+{"ts": "2026-12-15T16:09:56", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Envio do convite por email e exceção do modo arquivo", "revisao": 1}
+{"ts": "2026-12-15T16:09:56", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: 2FA obrigatório para todos os perfis", "revisao": 1}
+{"ts": "2026-12-15T16:09:57", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Console - tela de convites e remoção da criação com senha", "revisao": 1}
+{"ts": "2026-12-15T16:09:57", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Página de aceite do convite", "revisao": 1}
+{"ts": "2026-12-15T16:09:58", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Auditoria e testes automatizados", "revisao": 1}
+{"ts": "2026-12-15T16:09:58", "etapa": "E13", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Script do primeiro admin por convite (convidar_admin.py) e documentação", "revisao": 1}
+{"ts": "2026-12-15T16:09:59", "etapa": "E13", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_convites.py, backend/tests/test_fim_de_sessao.py", "revisao": 1}
