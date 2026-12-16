@@ -1,0 +1,51 @@
+id: E17
+titulo: Bateria de avaliação de qualidade (evals) dos agentes de IA
+resumo: Criar uma bateria de casos-ouro (evals) com sistemas bancários fictícios para
+  medir objetivamente a qualidade da detecção de escopo e da análise de ameaças em
+  mudanças de prompt, modelo ou playbooks.
+estado: backlog
+revisao: 1
+retroativa: false
+criada_em: '2026-12-16T11:14:24'
+atualizada_em: '2026-12-16T11:14:24'
+objetivo: 'Implementar um conjunto versionado de 5 a 10 projetos bancários de referência
+  (texto + diagramas) com critérios objetivos de cobertura esperada (escopo, STRIDE,
+  OWASP, MITRE e aderência ao contexto do ambiente) executável sob demanda contra
+  o provedor real. Ganho esperado: substituir a avaliação manual e subjetiva por métricas
+  reproduzíveis de qualidade e regressão, garantindo que alterações em prompts, modelos
+  de IA ou playbooks em Markdown efetivamente melhorem a modelagem de ameaças antes
+  de ir para produção.'
+escopo:
+  entra:
+  - 'Conjunto de 5 a 10 cenários bancários fictícios (ex.: PIX/cash-out, portal externo,
+    serviço interno sem mTLS, API de parceiros)'
+  - Script de execução de evals sob demanda (fora da suíte unitária padrão para não
+    gerar custo no CI)
+  - Relatório comparativo de cobertura esperada vs. obtida, taxa de itens descartados
+    e aderência ao contexto_ambiente.md
+  nao_entra:
+  - Execução automática contra API paga a cada commit no pre-push
+criterios_aceite: []
+riscos:
+- Variação natural (não determinismo) do modelo entre execuções exige critérios baseados
+  em cobertura mínima e invariantes, não em comparação literal de texto
+tarefas: []
+ultimo_id_tarefa: 0
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

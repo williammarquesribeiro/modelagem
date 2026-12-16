@@ -1,0 +1,51 @@
+id: E16
+titulo: Execução assíncrona em background e retry na análise com IA
+resumo: Executar a análise de ameaças com IA em background (assíncrona) com acompanhamento
+  de status no frontend e adicionar retry com backoff exponencial para falhas transitórias
+  da API de IA.
+estado: backlog
+revisao: 1
+retroativa: false
+criada_em: '2026-12-16T11:14:21'
+atualizada_em: '2026-12-16T11:14:21'
+objetivo: 'Desacoplar a execução de analise_agente.analisar do ciclo síncrono da requisição
+  HTTP e tornar a camada ia.py resiliente a erros transitórios (429, 529, timeouts
+  e oscilações de rede). Ganho esperado: eliminar quedas por timeout de proxy reverso
+  (Caddy) ou navegador em análises demoradas, oferecer acompanhamento claro do progresso
+  (status analyzing) no frontend e impedir que instabilidades momentâneas da API descartem
+  a análise por IA e forçem fallback desnecessário para "só regras".'
+escopo:
+  entra:
+  - Disparo assíncrono da análise em background retornando resposta imediata (202
+    Accepted)
+  - Consulta/polling de status no frontend enquanto o projeto estiver em status analyzing
+  - Retry com backoff exponencial e jitter em ia.py para erros transitórios (rate
+    limit, sobrecarga e timeout)
+  - Proteção contra disparo duplicado de análise simultânea no mesmo projeto
+  nao_entra:
+  - 'Infraestrutura externa de fila distribuída (ex.: Celery/Redis) enquanto uma instância
+    atender o volume'
+criterios_aceite: []
+riscos:
+- Reinício do processo backend durante uma análise em andamento pode deixar o projeto
+  preso em analyzing se não houver rotina de recuperação na inicialização
+tarefas: []
+ultimo_id_tarefa: 0
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

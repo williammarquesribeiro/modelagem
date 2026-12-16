@@ -1,0 +1,52 @@
+id: E15
+titulo: Playbooks de conhecimento em Markdown carregados por escopo
+resumo: Evoluir o contexto_ambiente.md para uma pasta de playbooks de conhecimento
+  em Markdown (backend/conhecimento/*.md) carregados condicionalmente conforme o escopo
+  confirmado do projeto.
+estado: backlog
+revisao: 1
+retroativa: false
+criada_em: '2026-12-16T11:14:18'
+atualizada_em: '2026-12-16T11:14:18'
+objetivo: 'Modularizar o conhecimento de segurança do banco em arquivos Markdown temáticos
+  (ambiente geral, fluxo de dinheiro/PIX, autenticação/IAM, exposição externa/APIs)
+  injetados no agente de análise apenas quando o respectivo escopo estiver ativo.
+  Ganho esperado: permitir que o time de segurança evolua políticas, controles reais
+  e padrões de ameaças editando arquivos .md versionados no Git sem mexer em código
+  Python, aumentando a precisão das ameaças geradas sem poluir o prompt com regras
+  irrelevantes para sistemas fora daquele escopo.'
+escopo:
+  entra:
+  - Pasta backend/conhecimento/ com ambiente.md (sempre carregado) e playbooks por
+    escopo (cash_flow.md, autenticacao.md, exposicao_externa.md)
+  - Seleção determinística dos arquivos conforme o escopo confirmado do projeto
+  - Registro dos arquivos carregados nos metadados da análise para rastreabilidade
+    e hash de entradas
+  nao_entra:
+  - Skills executáveis com chamadas autônomas de ferramentas
+  - Interface web para edição dos arquivos Markdown (manutenção segue via Git e revisão
+    de PR)
+criterios_aceite: []
+riscos:
+- Playbooks muito extensos podem inflar o contexto de entrada se não houver limite
+  ou revisão editorial
+tarefas: []
+ultimo_id_tarefa: 0
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

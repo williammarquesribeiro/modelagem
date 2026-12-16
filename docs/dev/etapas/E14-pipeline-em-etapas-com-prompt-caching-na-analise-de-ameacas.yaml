@@ -1,0 +1,53 @@
+id: E14
+titulo: Pipeline em etapas com Prompt Caching na análise de ameaças
+resumo: Quebrar a chamada única monolítica de analise_agente.py em um pipeline determinístico
+  de etapas (STRIDE/OWASP/MITRE -> PASTA/controles/plano/pentest -> revisão opcional)
+  com Prompt Caching no diagrama e no contexto.
+estado: backlog
+revisao: 1
+retroativa: false
+criada_em: '2026-12-16T11:14:16'
+atualizada_em: '2026-12-16T11:14:16'
+objetivo: 'Substituir a chamada single-shot da análise de ameaças por um pipeline
+  determinístico em etapas menores e encadeadas em Python, aproveitando Prompt Caching
+  entre passos. Ganho esperado: eliminar falhas por estouro de max_tokens e timeout
+  em sistemas grandes, aumentar a profundidade técnica das seções finais (PASTA, controles
+  e plano de ação) e reduzir custo/latência ao reutilizar o cache do diagrama e do
+  contexto do projeto entre etapas.'
+escopo:
+  entra:
+  - Etapa 1 focada em STRIDE por componente e fluxo + mapeamento OWASP e MITRE
+  - Etapa 2 focada em 7 etapas PASTA, controles, plano de ação, pentest e resumo a
+    partir das ameaças validadas da Etapa 1
+  - Etapa 3 opcional de revisão/crítica para checar aderência ao contexto_ambiente.md
+    e lacunas de cobertura
+  - Uso de cache_control (Prompt Caching) nos blocos estáticos (sistema, contexto
+    e diagrama)
+  nao_entra:
+  - Orquestrador autônomo com loop aberto ou tool calling
+  - Troca do motor de regras como piso mínimo garantido
+criterios_aceite: []
+riscos:
+- Aumento de latência total se o cache não for aproveitado em provedores que não suportem
+  cache_control
+- Necessidade de manter fallback limpo caso uma etapa intermediária falhe
+tarefas: []
+ultimo_id_tarefa: 0
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo: null
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []
