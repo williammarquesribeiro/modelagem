@@ -3,11 +3,11 @@ titulo: Pipeline em etapas com Prompt Caching na análise de ameaças
 resumo: Quebrar a chamada única monolítica de analise_agente.py em um pipeline determinístico
   de etapas (STRIDE/OWASP/MITRE -> PASTA/controles/plano/pentest -> revisão opcional)
   com Prompt Caching no diagrama e no contexto.
-estado: backlog
+estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:16'
-atualizada_em: '2026-12-16T11:14:16'
+atualizada_em: '2026-12-16T19:50:13'
 objetivo: 'Substituir a chamada single-shot da análise de ameaças por um pipeline
   determinístico em etapas menores e encadeadas em Python, aproveitando Prompt Caching
   entre passos. Ganho esperado: eliminar falhas por estouro de max_tokens e timeout
@@ -26,13 +26,102 @@ escopo:
   nao_entra:
   - Orquestrador autônomo com loop aberto ou tool calling
   - Troca do motor de regras como piso mínimo garantido
-criterios_aceite: []
+criterios_aceite:
+- A análise roda em passos encadeados (STRIDE/OWASP/MITRE; depois PASTA, controles,
+  plano de ação, pentest e resumo), cada um com seu próprio esquema JSON validado
+- O passo 2 recebe só as ameaças já validadas do passo 1, sem refazer a lista
+- Os blocos estáticos (instrução do sistema, contexto do ambiente e diagrama) vão
+  com cache_control e o reaproveitamento do cache aparece nos metadados da análise
+- Se um passo falhar, a análise mantém o que os passos anteriores produziram somado
+  às regras, com aviso; o motor de regras continua como piso mínimo
+- A revisão (passo 3) fica desligada por padrão e é ligada por configuração
+- Um projeto grande que hoje estoura max_tokens ou timeout termina com análise por
+  IA no laboratório
+- A versão do prompt sobe (analise-v3) e a assinatura das entradas continua estável
+  para a mesma entrada
+- Testes unitários com IA simulada cobrem o encadeamento, a falha de cada passo e
+  o envio do cache_control
 riscos:
 - Aumento de latência total se o cache não for aproveitado em provedores que não suportem
   cache_control
 - Necessidade de manter fallback limpo caso uma etapa intermediária falhe
-tarefas: []
-ultimo_id_tarefa: 0
+tarefas:
+- id: T1
+  texto: Desenhar os esquemas JSON de cada passo a partir do ESQUEMA atual de analise_agente.py
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Implementar o passo 1 (STRIDE por componente e fluxo, OWASP e MITRE)
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Implementar o passo 2 (PASTA, controles, plano de ação, pentest e resumo)
+    a partir do resultado validado do passo 1
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Implementar o passo 3 opcional de revisão contra o contexto_ambiente.md,
+    ligado por configuração
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Adicionar cache_control aos blocos estáticos em ia.py e registrar nos metadados
+    o uso de cache por passo
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Tratar falha por passo, mantendo o resultado parcial e caindo para as regras
+    com aviso
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Subir VERSAO_PROMPT para analise-v3 e ajustar a assinatura
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T8
+  texto: Escrever os testes em backend/tests/test_analise_pipeline.py
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T9
+  texto: Rodar no laboratório com um projeto fictício grande e comparar tempo e cobertura
+    com a analise-v2
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T10
+  texto: Documentar o pipeline na etapa
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 10
 decisoes: []
 testes:
   arquivos: []
@@ -43,7 +132,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-16T19:50:13'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []

@@ -3,11 +3,11 @@ titulo: Bateria de avaliação de qualidade (evals) dos agentes de IA
 resumo: Criar uma bateria de casos-ouro (evals) com sistemas bancários fictícios para
   medir objetivamente a qualidade da detecção de escopo e da análise de ameaças em
   mudanças de prompt, modelo ou playbooks.
-estado: backlog
+estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:24'
-atualizada_em: '2026-12-16T11:14:24'
+atualizada_em: '2026-12-16T19:44:07'
 objetivo: 'Implementar um conjunto versionado de 5 a 10 projetos bancários de referência
   (texto + diagramas) com critérios objetivos de cobertura esperada (escopo, STRIDE,
   OWASP, MITRE e aderência ao contexto do ambiente) executável sob demanda contra
@@ -25,12 +25,74 @@ escopo:
     e aderência ao contexto_ambiente.md
   nao_entra:
   - Execução automática contra API paga a cada commit no pre-push
-criterios_aceite: []
+criterios_aceite:
+- Há de 5 a 10 cenários bancários fictícios versionados, cada um com texto, diagrama
+  opcional e expectativas objetivas (escopos, categorias STRIDE, itens OWASP e MITRE
+  mínimos, fatos do ambiente que devem ser respeitados)
+- Um script roda os cenários sob demanda contra o provedor configurado; ele não roda
+  na suíte unitária, no pre-push nem no CI
+- O relatório mostra, por cenário e no total, a cobertura esperada contra a obtida,
+  a taxa de itens descartados na validação e a aderência ao contexto do ambiente
+- O relatório registra modelo, versão do prompt e hash das entradas, para comparar
+  execuções
+- Os critérios usam cobertura mínima e invariantes, nunca comparação literal de texto
+- É possível comparar duas execuções salvas e ver o que melhorou ou piorou
+- O avaliador do relatório tem teste unitário com respostas simuladas, sem custo de
+  API
 riscos:
 - Variação natural (não determinismo) do modelo entre execuções exige critérios baseados
   em cobertura mínima e invariantes, não em comparação literal de texto
-tarefas: []
-ultimo_id_tarefa: 0
+tarefas:
+- id: T1
+  texto: Escrever os cenários fictícios e as expectativas de cada um em evals/cenarios/
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Implementar o avaliador de cobertura e aderência
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Implementar o script de execução sob demanda com a saída do relatório
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Implementar a comparação entre duas execuções
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Escrever os testes do avaliador em backend/tests/test_evals_avaliador.py
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Rodar a primeira execução de referência no laboratório com a analise-v2
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Documentar como rodar e ler o relatório, incluindo o custo estimado por execução
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 7
 decisoes: []
 testes:
   arquivos: []
@@ -41,7 +103,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-16T19:44:07'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []

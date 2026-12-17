@@ -3,11 +3,11 @@ titulo: Execução assíncrona em background e retry na análise com IA
 resumo: Executar a análise de ameaças com IA em background (assíncrona) com acompanhamento
   de status no frontend e adicionar retry com backoff exponencial para falhas transitórias
   da API de IA.
-estado: backlog
+estado: em_construcao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:21'
-atualizada_em: '2026-12-16T11:14:21'
+atualizada_em: '2026-12-16T21:44:33'
 objetivo: 'Desacoplar a execução de analise_agente.analisar do ciclo síncrono da requisição
   HTTP e tornar a camada ia.py resiliente a erros transitórios (429, 529, timeouts
   e oscilações de rede). Ganho esperado: eliminar quedas por timeout de proxy reverso
@@ -25,23 +25,229 @@ escopo:
   nao_entra:
   - 'Infraestrutura externa de fila distribuída (ex.: Celery/Redis) enquanto uma instância
     atender o volume'
-criterios_aceite: []
+criterios_aceite:
+- POST /api/projects/{id}/analyze responde 202 na hora e a análise segue em segundo
+  plano
+- O site consulta o status enquanto o projeto está em analyzing e mostra o resultado
+  ao terminar, sem precisar recarregar a página
+- Um segundo pedido de análise no mesmo projeto enquanto ele está em analyzing é recusado
+  (409), sem abrir outra execução
+- ia.py repete a chamada com backoff exponencial e jitter em 429, 529, timeout e erro
+  de rede, com limite de tentativas configurável; erro de credencial ou de requisição
+  inválida não é repetido
+- Cada nova tentativa fica registrada no log de progresso da análise
+- Ao iniciar, o backend encontra projetos presos em analyzing e os marca como failed
+  com motivo, permitindo nova análise
+- Esgotadas as tentativas, a análise cai para as regras com o aviso de hoje
+- Testes cobrem o 202, o 409, o retry de cada erro transitório, a falta de retry em
+  erro permanente e a recuperação na inicialização
 riscos:
 - Reinício do processo backend durante uma análise em andamento pode deixar o projeto
   preso em analyzing se não houver rotina de recuperação na inicialização
-tarefas: []
-ultimo_id_tarefa: 0
-decisoes: []
+tarefas:
+- id: T1
+  texto: Mover a execução da análise para uma tarefa em segundo plano no server.py
+    e responder 202
+  feito: true
+  concluida_em: '2026-12-16T20:06:16'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T2
+  texto: Bloquear análise duplicada no mesmo projeto com atualização atômica do status
+    no MongoDB
+  feito: true
+  concluida_em: '2026-12-16T20:06:16'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T3
+  texto: Implementar o retry com backoff e jitter em ia.extrair_json, configurável
+    por variável de ambiente
+  feito: true
+  concluida_em: '2026-12-16T20:06:17'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T4
+  texto: Registrar as tentativas no log de progresso
+  feito: true
+  concluida_em: '2026-12-16T20:06:18'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T5
+  texto: Implementar a recuperação de projetos presos em analyzing na inicialização
+    do backend
+  feito: true
+  concluida_em: '2026-12-16T20:06:18'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T6
+  texto: Ajustar o frontend para consultar o status e mostrar o progresso
+  feito: true
+  concluida_em: '2026-12-16T20:06:19'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T7
+  texto: Escrever os testes em backend/tests/test_analise_assincrona.py e test_ia_retry.py
+  feito: true
+  concluida_em: '2026-12-16T20:06:20'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+- id: T8
+  texto: Testar no laboratório uma análise longa e o reinício do backend no meio dela
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T9
+  texto: Documentar o comportamento na etapa
+  feito: true
+  concluida_em: '2026-12-16T20:07:50'
+  depende_de: []
+  feita_por: claude
+  verificacoes: []
+ultimo_id_tarefa: 9
+decisoes:
+- id: D01
+  texto: A análise roda como tarefa asyncio no próprio processo do backend, sem fila
+    externa
+  motivo: o escopo exclui fila distribuída enquanto uma instância atender; uma tarefa
+    asyncio basta e não traz infraestrutura nova
+  data: '2026-12-16T20:06:20'
+  quem: claude
+- id: D02
+  texto: As repetições automáticas do SDK ficam desligadas (max_retries=0); o ia.py
+    faz até IA_TENTATIVAS=3 tentativas com espera base 2 s, teto 30 s e metade aleatória,
+    respeitando Retry-After
+  motivo: uma única contagem de tentativas, com log de cada uma; sem isso o SDK repetiria
+    por baixo e multiplicaria o tempo
+  data: '2026-12-16T20:06:21'
+  quem: claude
+- id: D03
+  texto: Repete só 429, 5xx (inclui 529), tempo esgotado e erro de rede; credencial,
+    permissão, pedido inválido e falta de créditos falham na primeira
+  motivo: repetir erro permanente só atrasa o aviso ao usuário
+  data: '2026-12-16T20:06:21'
+  quem: claude
+- id: D04
+  texto: Pedido recusado com 409 (análise já em andamento) não conta no limite de
+    análises por hora do usuário
+  motivo: o usuário não gastou uma análise; contar o 409 puniria cliques repetidos
+  data: '2026-12-16T20:06:22'
+  quem: claude
+- id: D05
+  texto: Na inicialização, todo projeto em analyzing vira failed com o motivo 'servidor
+    reiniciou'
+  motivo: nenhuma análise sobrevive ao reinício do processo; vale enquanto houver
+    uma instância do backend por banco, e precisa ser revisto se houver mais de uma
+  data: '2026-12-16T20:06:23'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_analise_assincrona.py
+  - backend/tests/test_ia_retry.py
+  - backend/tests/test_ia_avisos.py
+  - backend/tests/test_analise_agente.py
+  - backend/tests/test_logs_progresso.py
+  execucoes:
+  - quando: '2026-12-16T20:07:23'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_analise_assincrona.py backend/tests/test_ia_retry.py
+      backend/tests/test_ia_avisos.py backend/tests/test_analise_agente.py backend/tests/test_logs_progresso.py
+    resultado: passou
+    total: 41
+    passaram: 41
+    falharam: 0
+    duracao_s: 36.23
+    commit: 05fcf97
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_analise_assincrona.py
+    - backend/tests/test_ia_retry.py
+    - backend/tests/test_ia_avisos.py
+    - backend/tests/test_analise_agente.py
+    - backend/tests/test_logs_progresso.py
+    observacao: 41 passed in 33.70s
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
-commits: []
+  texto: '## O que mudou
+
+
+    **Análise em segundo plano.** `POST /api/projects/{id}/analyze` agora responde
+    `202` na hora. A análise (regras + agente) roda como tarefa asyncio no próprio
+    backend (`_executar_analise` em `server.py`). O projeto fica `analyzing` e termina
+    `completed` (rascunho pronto) ou `failed`, com o motivo em `analise_erro`. A tela
+    (`ProjectDetails.jsx`) consulta o status a cada 3 s enquanto ele estiver `analyzing`.
+    Ela avisa quando a análise termina ou falha e mostra um cartão com o motivo da
+    falha.
+
+
+    **Sem análise duplicada.** A passagem para `analyzing` é uma atualização condicional
+    no MongoDB (`status != analyzing`). Um segundo pedido durante a análise recebe
+    `409` e não conta no limite `ANALISE_LIMITE_POR_HORA`.
+
+
+    **Recuperação na inicialização.** Ao subir, o backend marca como `failed` todo
+    projeto que ficou em `analyzing`, com o motivo "a análise foi interrompida porque
+    o servidor reiniciou". Assim o projeto volta a poder ser analisado. Isso supõe
+    uma instância do backend por banco (D05).
+
+
+    **Nova tentativa na IA.** `ia.extrair_json` repete a chamada em 429, 5xx (inclui
+    529), tempo esgotado e erro de rede. São `IA_TENTATIVAS` tentativas (padrão 3,
+    contando a primeira). A espera começa em `IA_ESPERA_BASE_SEGUNDOS` (2 s), dobra
+    a cada tentativa até `IA_ESPERA_MAX_SEGUNDOS` (30 s) e tem metade aleatória. Quando
+    o provedor manda `Retry-After`, a espera respeita esse valor. Credencial, permissão,
+    pedido inválido e falta de créditos não são repetidos. As repetições do próprio
+    SDK foram desligadas (`max_retries=0`). Cada nova tentativa aparece no log (`falha
+    passageira na tentativa N de M`). A meta da análise guarda `tentativas_ia`.
+
+
+    ## Testes
+
+    - `test_analise_assincrona.py`: 202 imediato, rascunho chegando depois, 409 no
+    pedido duplicado, 409 sem gastar o limite por hora, falha interna virando `failed`
+    com mensagem genérica, e reinício do backend com um projeto preso.
+
+    - `test_ia_retry.py`: repetição em 429/500/529/timeout/rede, nenhuma repetição
+    em 401/403/400/sem credencial, limite configurável, espera exponencial com jitter
+    e teto, `Retry-After`, e SDK sem repetição própria.
+
+    - Os testes antigos da análise passam a usar `Cliente.analisar`, que pede a análise
+    e espera ela terminar.
+
+    '
+  arquivos:
+  - backend/server.py
+  - backend/ia.py
+  - backend/analise_agente.py
+  - frontend/src/pages/ProjectDetails.jsx
+  - backend/tests/conftest.py
+  - backend/tests/test_analise_assincrona.py
+  - backend/tests/test_ia_retry.py
+  - backend/.env.example
+  - README.md
+  readme:
+  - Análise de ameaças com IA (agente)
+  - IA da detecção do escopo
+commits:
+- hash: 07b1c8d
+  repo: modelagem
+  mensagem: 'E16: análise em segundo plano, sem execução duplicada e com nova tentativa
+    na IA'
+  data: '2026-12-16T21:44:33'
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-16T19:43:42'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []

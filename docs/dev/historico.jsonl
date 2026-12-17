@@ -325,3 +325,33 @@
 {"ts": "2026-12-16T11:14:18", "etapa": "E15", "evento": "etapa_criada", "ator": "claude", "detalhe": "Playbooks de conhecimento em Markdown carregados por escopo (backlog)", "revisao": 1}
 {"ts": "2026-12-16T11:14:21", "etapa": "E16", "evento": "etapa_criada", "ator": "claude", "detalhe": "Execução assíncrona em background e retry na análise com IA (backlog)", "revisao": 1}
 {"ts": "2026-12-16T11:14:24", "etapa": "E17", "evento": "etapa_criada", "ator": "claude", "detalhe": "Bateria de avaliação de qualidade (evals) dos agentes de IA (backlog)", "revisao": 1}
+{"ts": "2026-12-16T19:37:59", "etapa": "E14", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +8 -0; tarefas_pendentes: +10 -0", "revisao": 1}
+{"ts": "2026-12-16T19:37:59", "etapa": "E15", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +8 -0; tarefas_pendentes: +8 -0", "revisao": 1}
+{"ts": "2026-12-16T19:38:00", "etapa": "E16", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +8 -0; tarefas_pendentes: +9 -0", "revisao": 1}
+{"ts": "2026-12-16T19:38:00", "etapa": "E17", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +7 -0; tarefas_pendentes: +7 -0", "revisao": 1}
+{"ts": "2026-12-16T19:38:01", "etapa": "E14", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
+{"ts": "2026-12-16T19:38:01", "etapa": "E15", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
+{"ts": "2026-12-16T19:38:01", "etapa": "E16", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
+{"ts": "2026-12-16T19:38:01", "etapa": "E17", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
+{"ts": "2026-12-16T19:43:43", "etapa": "E16", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T19:44:07", "etapa": "E17", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T19:50:13", "etapa": "E14", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T19:50:24", "etapa": "E15", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T19:59:40", "etapa": "E16", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "início da construção na branch feature/e16-analise-assincrona-retry", "revisao": 1}
+{"ts": "2026-12-16T20:06:16", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Mover a execução da análise para uma tarefa em segundo plano no server.py e responder 202", "revisao": 1}
+{"ts": "2026-12-16T20:06:16", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Bloquear análise duplicada no mesmo projeto com atualização atômica do status no MongoDB", "revisao": 1}
+{"ts": "2026-12-16T20:06:17", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Implementar o retry com backoff e jitter em ia.extrair_json, configurável por variável de ambiente", "revisao": 1}
+{"ts": "2026-12-16T20:06:18", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Registrar as tentativas no log de progresso", "revisao": 1}
+{"ts": "2026-12-16T20:06:18", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Implementar a recuperação de projetos presos em analyzing na inicialização do backend", "revisao": 1}
+{"ts": "2026-12-16T20:06:19", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Ajustar o frontend para consultar o status e mostrar o progresso", "revisao": 1}
+{"ts": "2026-12-16T20:06:20", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Escrever os testes em backend/tests/test_analise_assincrona.py e test_ia_retry.py", "revisao": 1}
+{"ts": "2026-12-16T20:06:20", "etapa": "E16", "evento": "decisao", "ator": "claude", "detalhe": "A análise roda como tarefa asyncio no próprio processo do backend, sem fila externa", "revisao": 1}
+{"ts": "2026-12-16T20:06:21", "etapa": "E16", "evento": "decisao", "ator": "claude", "detalhe": "As repetições automáticas do SDK ficam desligadas (max_retries=0); o ia.py faz até IA_TENTATIVAS=3 tentativas com espera base 2 s, teto 30 s e metade aleatória, respeitando Retry-After", "revisao": 1}
+{"ts": "2026-12-16T20:06:21", "etapa": "E16", "evento": "decisao", "ator": "claude", "detalhe": "Repete só 429, 5xx (inclui 529), tempo esgotado e erro de rede; credencial, permissão, pedido inválido e falta de créditos falham na primeira", "revisao": 1}
+{"ts": "2026-12-16T20:06:22", "etapa": "E16", "evento": "decisao", "ator": "claude", "detalhe": "Pedido recusado com 409 (análise já em andamento) não conta no limite de análises por hora do usuário", "revisao": 1}
+{"ts": "2026-12-16T20:06:23", "etapa": "E16", "evento": "decisao", "ator": "claude", "detalhe": "Na inicialização, todo projeto em analyzing vira failed com o motivo 'servidor reiniciou'", "revisao": 1}
+{"ts": "2026-12-16T20:06:23", "etapa": "E16", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_analise_assincrona.py, backend/tests/test_ia_retry.py, backend/tests/test_ia_avisos.py, backend/tests/test_analise_agente.py, backend/tests/test_logs_progresso.py", "revisao": 1}
+{"ts": "2026-12-16T20:07:23", "etapa": "E16", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 41 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-16T20:07:49", "etapa": "E16", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T20:07:50", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T9: Documentar o comportamento na etapa", "revisao": 1}
+{"ts": "2026-12-16T21:44:33", "etapa": "E16", "evento": "commit_registrado", "ator": "claude", "detalhe": "07b1c8d E16: análise em segundo plano, sem execução duplicada e com nova tentativa na IA", "revisao": 1}
