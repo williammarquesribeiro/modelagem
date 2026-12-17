@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="320" viewBox="0 0 900 320" font-family="Arial" font-size="14">
+  <title>Backoffice de Limites (fictício)</title>
+  <rect x="20" y="40" width="140" height="60" fill="#eef" stroke="#336"/>
+  <text x="90" y="75" text-anchor="middle">Operador</text>
+  <rect x="230" y="40" width="160" height="60" fill="#eef" stroke="#336"/>
+  <text x="310" y="75" text-anchor="middle">Backoffice Web</text>
+  <rect x="470" y="40" width="160" height="60" fill="#eef" stroke="#336"/>
+  <text x="550" y="75" text-anchor="middle">API de Limites</text>
+  <rect x="710" y="40" width="160" height="60" fill="#eef" stroke="#336"/>
+  <text x="790" y="75" text-anchor="middle">Core Bancário</text>
+  <rect x="230" y="200" width="160" height="60" fill="#efe" stroke="#363"/>
+  <text x="310" y="235" text-anchor="middle">SSO Corporativo</text>
+  <line x1="160" y1="70" x2="230" y2="70" stroke="#000"/>
+  <text x="195" y="60" text-anchor="middle" font-size="11">HTTPS</text>
+  <line x1="390" y1="70" x2="470" y2="70" stroke="#000"/>
+  <text x="430" y="60" text-anchor="middle" font-size="11">REST sem mTLS</text>
+  <line x1="630" y1="70" x2="710" y2="70" stroke="#000"/>
+  <text x="670" y="60" text-anchor="middle" font-size="11">alterar limite</text>
+  <line x1="310" y1="100" x2="310" y2="200" stroke="#000"/>
+  <text x="320" y="155" font-size="11">login SAML</text>
+  <rect x="460" y="200" width="200" height="60" fill="#fee" stroke="#633"/>
+  <text x="560" y="225" text-anchor="middle" font-size="12">Aprovação do supervisor</text>
+  <text x="560" y="245" text-anchor="middle" font-size="12">acima de R$ 10 mil</text>
+</svg>

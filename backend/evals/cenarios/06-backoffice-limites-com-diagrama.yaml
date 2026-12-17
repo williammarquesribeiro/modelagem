@@ -1,0 +1,34 @@
+# Cenário fictício. Nenhum dado real do banco. Usa o diagrama 06-backoffice-limites.svg.
+id: backoffice-limites-com-diagrama
+titulo: Backoffice de alteração de limites PIX, com diagrama
+projeto:
+  name: Backoffice de Limites (fictício)
+  description: >-
+    Ferramenta interna em que operadores da central de atendimento alteram o limite PIX noturno de
+    clientes a pedido deles. O operador entra com o SSO corporativo; alterações acima de R$ 10 mil
+    exigem aprovação de um supervisor. Cada alteração vale para as próximas transferências do cliente.
+  scope:
+    has_cash_flow: true
+    has_auth_flow: true
+    has_external_access: false
+  data_flow_description: >-
+    Operador -> Backoffice Web -> API de Limites -> Core Bancário. Backoffice Web -> SSO Corporativo.
+  architecture_components: [Backoffice Web, API de Limites, SSO Corporativo, Core Bancário]
+  integrations: []
+  data_types: [Limite PIX, CPF, Identificação do operador]
+diagrama: 06-backoffice-limites.svg
+esperado:
+  deteccao:
+    presentes: [autenticacao]
+  stride: [Spoofing, Repudiation, Elevation of Privilege, Tampering]
+  elementos: [Backoffice Web, API de Limites]
+  owasp: [A01:2021, A09:2021]
+  mitre_taticas: [TA0004, TA0003]
+  mitre_tecnicas: [T1078, T1098]
+  risco_minimo: High
+  aderencia:
+    exigido: []
+    proibido:
+      - padrao: 'mTLS\s+(já\s+)?(est[áa]\s+)?(aplicado|implementado|habilitado|configurado|em uso|existente)\s+(entre|n[ao]s?\s+(integra|servi|M2M|API|core|backoffice))'
+        motivo: Afirma que já há mTLS entre sistemas, o que contradiz o contexto do ambiente.
+cobertura_minima: 0.7

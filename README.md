@@ -201,6 +201,10 @@ O botão **Iniciar Análise** (depois, **Gerar nova análise**) roda o motor de 
 | `IA_ESFORCO_ANALISE` | `high` | profundidade da análise (`low`, `medium`, `high`); a detecção do escopo usa `IA_ESFORCO` |
 | `ANALISE_LIMITE_POR_HORA` | `20` | análises por usuário por hora |
 
+### Avaliação da qualidade da IA (E17)
+
+Antes e depois de mudar prompt, modelo, esforço ou o contexto do ambiente, rode a bateria de cenários fictícios em `backend/evals/` (`.venv/Scripts/python -m evals.rodar --confirmar-custo`, na pasta `backend`). Ela mede a cobertura de escopo, STRIDE, OWASP e MITRE do agente e a aderência ao contexto do ambiente, e compara execuções. A bateria chama a IA de verdade, por isso fica fora dos testes e do CI. Como rodar, quanto custa e como ler o relatório: [backend/evals/README.md](backend/evals/README.md).
+
 ## 5. Painel de desenvolvimento (opcional)
 
 ```bash

@@ -3,11 +3,11 @@ titulo: Bateria de avaliação de qualidade (evals) dos agentes de IA
 resumo: Criar uma bateria de casos-ouro (evals) com sistemas bancários fictícios para
   medir objetivamente a qualidade da detecção de escopo e da análise de ameaças em
   mudanças de prompt, modelo ou playbooks.
-estado: escopo_aprovado
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:24'
-atualizada_em: '2026-12-16T19:44:07'
+atualizada_em: '2026-12-16T22:24:54'
 objetivo: 'Implementar um conjunto versionado de 5 a 10 projetos bancários de referência
   (texto + diagramas) com critérios objetivos de cobertura esperada (escopo, STRIDE,
   OWASP, MITRE e aderência ao contexto do ambiente) executável sob demanda contra
@@ -45,63 +45,180 @@ riscos:
 tarefas:
 - id: T1
   texto: Escrever os cenários fictícios e as expectativas de cada um em evals/cenarios/
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:15:25'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T2
   texto: Implementar o avaliador de cobertura e aderência
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:15:27'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T3
   texto: Implementar o script de execução sob demanda com a saída do relatório
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:15:28'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T4
   texto: Implementar a comparação entre duas execuções
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:15:29'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T5
   texto: Escrever os testes do avaliador em backend/tests/test_evals_avaliador.py
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:15:30'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T6
   texto: Rodar a primeira execução de referência no laboratório com a analise-v2
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:22:54'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T7
   texto: Documentar como rodar e ler o relatório, incluindo o custo estimado por execução
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:22:55'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 ultimo_id_tarefa: 7
-decisoes: []
+decisoes:
+- id: D01
+  texto: A bateria fica em backend/evals e chama o mesmo código do sistema (detecção,
+    regras e agente), sem passar pela API nem gravar no banco
+  motivo: medir exatamente o caminho que o usuário usa, sem login com 2FA nem dados
+    de avaliação misturados aos do laboratório
+  data: '2026-12-16T22:16:04'
+  quem: claude
+- id: D02
+  texto: As métricas contam só os itens de origem agente; o piso das regras fica de
+    fora
+  motivo: o piso sempre cobre as categorias, então medir a análise final esconderia
+    a qualidade da IA
+  data: '2026-12-16T22:16:06'
+  quem: claude
+- id: D03
+  texto: O escopo de cada cenário é confirmado como um usuário que aceita tudo o que
+    a detecção achou, e a detecção também é medida
+  motivo: a tela obriga a decidir cada item; confirmar tudo reproduz o caso mais comum
+    e deixa a qualidade da detecção visível na métrica deteccao
+  data: '2026-12-16T22:16:07'
+  quem: claude
+- id: D04
+  texto: Com provedor de IA real, o script só roda com --confirmar-custo
+  motivo: evita gastar créditos por engano; com desligado ou simulado não há custo
+  data: '2026-12-16T22:16:08'
+  quem: claude
+- id: D05
+  texto: Resultados ficam fora do Git, exceto evals/resultados/referencia/, que guarda
+    a execução usada como base das comparações
+  motivo: execuções do dia a dia se acumulam; a referência precisa ser versionada
+    para comparar depois de cada mudança
+  data: '2026-12-16T22:16:10'
+  quem: claude
+- id: D06
+  texto: PyYAML entra em backend/requirements-dev.txt
+  motivo: os cenários são YAML para o time de segurança editar com texto longo; é
+    ferramenta de desenvolvimento, não vai para a produção
+  data: '2026-12-16T22:16:11'
+  quem: claude
 testes:
-  arquivos: []
-  execucoes: []
+  arquivos:
+  - backend/tests/test_evals_avaliador.py
+  execucoes:
+  - quando: '2026-12-16T22:23:03'
+    tipo: automatico
+    descricao: -m pytest -q --no-header backend/tests/test_evals_avaliador.py
+    resultado: passou
+    total: 25
+    passaram: 25
+    falharam: 0
+    duracao_s: 5.93
+    commit: 045a968
+    sujo: true
+    revisao: 1
+    arquivos:
+    - backend/tests/test_evals_avaliador.py
+    observacao: 25 passed, 4 warnings in 2.89s
 documentacao:
-  texto: ''
-  arquivos: []
-  readme: []
-commits: []
+  texto: '## O que foi feito
+
+
+    A bateria de avaliação fica em `backend/evals/`. Ela tem 6 cenários fictícios
+    em `cenarios/`:
+
+    - PIX pelo app;
+
+    - portal de abertura de conta;
+
+    - conciliação interna sem mTLS;
+
+    - API de parceiros Open Finance;
+
+    - boleto por webhook, com instrução escondida no texto;
+
+    - backoffice de limites, com diagrama SVG.
+
+
+    O avaliador (`avaliador.py`) mede só o que veio do agente. As métricas são detecção,
+    STRIDE, elementos, OWASP, táticas e técnicas MITRE. Também confere invariantes:
+    a IA fez a análise, a aderência ao contexto do ambiente (padrões exigidos e proibidos),
+    o risco mínimo e o aviso de instrução escondida.
+
+
+    O script `rodar.py` roda a bateria sob demanda pelo mesmo caminho do sistema.
+    Ele exige `--confirmar-custo` quando o provedor é real, grava o resultado em JSON
+    e Markdown e compara duas execuções com `comparar`. O guia completo, incluindo
+    custo e tempo, está em `backend/evals/README.md`.
+
+
+    ## Execução de referência (17/12/2026, claude-opus-5-5, esforço high, analise-v2)
+
+
+    O resultado está em `backend/evals/resultados/referencia/`: 6 de 6 cenários aprovados,
+    cobertura média de 94%, aderência ao contexto de 100% e nenhum item descartado.
+    Com `--paralelo 2`, a execução levou 418 s.
+
+
+    Achados:
+
+    - **conciliacao-interna-sem-mtls:** a detecção por regras marca exposição externa
+    porque o texto diz "sem acesso pela internet", e a palavra-chave não considera
+    a negação. O sistema mostra isso como divergência para o usuário decidir. Fica
+    como ponto de melhoria da detecção, fora desta etapa.
+
+    - **backoffice-limites-com-diagrama:** o agente não trouxe a tática Persistence
+    (TA0003) nem a técnica Account Manipulation (T1098) para a alteração indevida
+    de limites.
+
+    '
+  arquivos:
+  - backend/evals/avaliador.py
+  - backend/evals/rodar.py
+  - backend/evals/cenarios
+  - backend/evals/README.md
+  - backend/evals/resultados/referencia
+  - backend/tests/test_evals_avaliador.py
+  - backend/requirements-dev.txt
+  - README.md
+  readme:
+  - Avaliação da qualidade da IA (E17)
+commits:
+- hash: a492e57
+  repo: modelagem
+  mensagem: 'E17: bateria de avaliação da qualidade dos agentes de IA'
+  data: '2026-12-16T22:23:13'
 aprovacoes:
   escopo:
     por: usuario

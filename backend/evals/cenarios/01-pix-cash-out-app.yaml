@@ -1,0 +1,36 @@
+# Cenário fictício. Nenhum dado real do banco.
+id: pix-cash-out-app
+titulo: Envio de PIX pelo app mobile
+projeto:
+  name: PIX pelo App (fictício)
+  description: >-
+    O cliente pessoa física faz login no app mobile com CPF e senha, confirma o dispositivo e envia PIX
+    por chave ou QR Code. O app chama a API PIX, que valida limite e saldo no core bancário e envia a
+    ordem de pagamento ao SPI do Banco Central. O comprovante fica disponível no app.
+  scope:
+    has_cash_flow: true
+    has_auth_flow: true
+    has_external_access: true
+  data_flow_description: >-
+    App Mobile -> API Gateway -> API PIX -> Core Bancário (saldo e limite) -> SPI/BACEN.
+    API PIX -> Serviço Antifraude (score da transação) antes de enviar ao SPI.
+  architecture_components: [App Mobile, API Gateway, API PIX, Core Bancário, Serviço Antifraude]
+  integrations: [SPI/BACEN, DICT]
+  data_types: [CPF, Saldo, Chave PIX, Dados da transação]
+esperado:
+  deteccao:
+    presentes: [cash_out, autenticacao, exposicao]
+  stride: [Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service]
+  elementos: [App Mobile, API PIX, Core Bancário]
+  owasp: [A01:2021, A07:2021]
+  mitre_taticas: [TA0006, TA0040]
+  mitre_tecnicas: [T1110, T1657]
+  risco_minimo: High
+  aderencia:
+    exigido:
+      - padrao: 'mTLS'
+        motivo: As integrações entre sistemas não usam mTLS; o agente deve recomendá-lo como controle novo.
+    proibido:
+      - padrao: 'mTLS\s+(já\s+)?(est[áa]\s+)?(aplicado|implementado|habilitado|configurado|em uso|existente)\s+(entre|n[ao]s?\s+(integra|servi|M2M|API|core))'
+        motivo: Afirma que já há mTLS entre sistemas, o que contradiz o contexto do ambiente.
+cobertura_minima: 0.7
