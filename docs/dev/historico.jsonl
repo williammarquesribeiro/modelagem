@@ -384,3 +384,14 @@
 {"ts": "2026-12-16T23:50:55", "etapa": "E18", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +6 -0; tarefas_pendentes: +4 -0", "revisao": 1}
 {"ts": "2026-12-16T23:50:55", "etapa": "E18", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
 {"ts": "2026-12-16T23:51:48", "etapa": "E18", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T23:56:54", "etapa": "E18", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "início da construção na branch feature/e18-negacao-exposicao, a partir do main", "revisao": 1}
+{"ts": "2026-12-16T23:59:59", "etapa": "E18", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Ampliar a lista de expressões de uso interno/negação em backend/deteccao.py (_INTERNO) com as variações dos critérios", "revisao": 1}
+{"ts": "2026-12-16T23:59:59", "etapa": "E18", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Escrever testes em backend/tests/test_deteccao_unidade.py para as negações e para as afirmações que precisam continuar detectadas, inclusive negação e afirmação no mesmo texto", "revisao": 1}
+{"ts": "2026-12-17T00:00:00", "etapa": "E18", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Rodar a bateria com IA desligada e conferir a detecção do cenário conciliacao-interna-sem-mtls", "revisao": 1}
+{"ts": "2026-12-17T00:00:00", "etapa": "E18", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Documentar na etapa as expressões cobertas", "revisao": 1}
+{"ts": "2026-12-17T00:00:01", "etapa": "E18", "evento": "decisao", "ator": "claude", "detalhe": "A negação entra como expressão de uso interno (lista _INTERNO), estendida até o destino negado (pela internet, externamente, para parceiros...); palavra-chave de exposição dentro dela não conta", "revisao": 1}
+{"ts": "2026-12-17T00:00:01", "etapa": "E18", "evento": "decisao", "ator": "claude", "detalhe": "Os registros de aprovação da E17 e da E18 foram copiados para esta branch a partir das branches da E14/E15, onde o painel os gravou", "revisao": 1}
+{"ts": "2026-12-17T00:00:02", "etapa": "E18", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_deteccao_unidade.py, backend/tests/test_deteccao_escopo.py", "revisao": 1}
+{"ts": "2026-12-17T00:00:03", "etapa": "E18", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-17T00:00:12", "etapa": "E18", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 40 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-17T00:00:13", "etapa": "E18", "evento": "commit_registrado", "ator": "claude", "detalhe": "d9443a6 E18: negação na regra de detecção de exposição externa", "revisao": 1}
