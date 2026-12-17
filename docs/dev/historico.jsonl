@@ -379,3 +379,8 @@
 {"ts": "2026-12-16T22:23:13", "etapa": "E17", "evento": "commit_registrado", "ator": "claude", "detalhe": "a492e57 E17: bateria de avaliação da qualidade dos agentes de IA", "revisao": 1}
 {"ts": "2026-12-16T22:24:53", "etapa": "E17", "evento": "estado_em_teste", "ator": "claude", "detalhe": "tarefas concluídas, execução de referência 6/6", "revisao": 1}
 {"ts": "2026-12-16T22:24:54", "etapa": "E17", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "testes e verificação completa passaram; referência analise-v2 em backend/evals/resultados/referencia", "revisao": 1}
+{"ts": "2026-12-16T22:30:34", "etapa": "E17", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T23:03:33", "etapa": "E18", "evento": "etapa_criada", "ator": "claude", "detalhe": "Negação na regra de detecção de exposição externa (backlog)", "revisao": 1}
+{"ts": "2026-12-16T23:50:55", "etapa": "E18", "evento": "escopo_editado", "ator": "claude", "detalhe": "criterios_aceite: +6 -0; tarefas_pendentes: +4 -0", "revisao": 1}
+{"ts": "2026-12-16T23:50:55", "etapa": "E18", "evento": "estado_proposta", "ator": "claude", "detalhe": "escopo completado com critérios de aceite e tarefas, a pedido do dono", "revisao": 1}
+{"ts": "2026-12-16T23:51:48", "etapa": "E18", "evento": "estado_escopo_aprovado", "ator": "usuario", "detalhe": "", "revisao": 1}

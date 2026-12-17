@@ -1,0 +1,100 @@
+id: E18
+titulo: Negação na regra de detecção de exposição externa
+resumo: A regra de detecção de exposição externa casa palavras como "internet" e "externo"
+  mesmo em frases que negam a exposição ("sem acesso pela internet"), sugerindo exposição
+  em sistema interno.
+estado: escopo_aprovado
+revisao: 1
+retroativa: false
+criada_em: '2026-12-16T23:03:32'
+atualizada_em: '2026-12-16T23:51:48'
+objetivo: 'Fazer a detecção por regras distinguir menção afirmativa de menção negada
+  a exposição externa, para que um texto como "Sistema de uso interno, sem acesso
+  pela internet" não gere a sugestão de exposição externa nem uma divergência falsa.
+  Achado da bateria de avaliação (E17), cenário conciliacao-interna-sem-mtls: a métrica
+  de detecção ficou em 0% nas execuções de 17/12/2026 por causa dessa regra.'
+escopo:
+  entra:
+  - Tratamento de negação próxima às palavras-chave de exposição (ex. "sem acesso
+    pela internet", "não é exposto", "não acessível externamente") nas regras de backend/deteccao.py
+  - Testes unitários com frases afirmativas e negadas, sem regressão nos casos de
+    exposição verdadeira
+  - Conferir o cenário conciliacao-interna-sem-mtls da bateria com a IA desligada
+    (só regras)
+  nao_entra:
+  - Mudança no prompt da detecção por IA (deteccao-v1)
+  - Mudança no mecanismo de divergência entre "uso interno" e sinais de exposição
+criterios_aceite:
+- '"Sistema de uso interno, sem acesso pela internet" não gera sugestão de exposição
+  externa pelas regras, e o trecho continua registrado como indicação de uso interno'
+- 'Variações de negação são cobertas: "sem acesso pela/via/à internet", "sem exposição
+  externa/à internet", "não é/fica/está exposto à internet", "não acessível pela/via
+  internet ou externamente", "não tem/possui acesso externo", "inacessível pela internet"'
+- 'Frases que afirmam exposição continuam detectadas: "acesso pela internet", "exposto
+  à internet", "app para clientes", "API para parceiros", e uma menção afirmativa
+  no mesmo texto de uma negação continua valendo (ex. "o backoffice é interno, mas
+  a API é exposta à internet")'
+- A negação só anula a palavra-chave dentro da própria expressão negada; o resto do
+  texto segue avaliado normalmente
+- O cenário conciliacao-interna-sem-mtls da bateria fica com detecção em 100% rodando
+  só com as regras (IA desligada)
+- Testes unitários cobrem cada variação negada e cada afirmação, sem quebrar os testes
+  atuais de detecção
+riscos:
+- Negação mal delimitada pode esconder exposição real (falso negativo), que é pior
+  que o falso positivo atual
+tarefas:
+- id: T1
+  texto: Ampliar a lista de expressões de uso interno/negação em backend/deteccao.py
+    (_INTERNO) com as variações dos critérios
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Escrever testes em backend/tests/test_deteccao_unidade.py para as negações
+    e para as afirmações que precisam continuar detectadas, inclusive negação e afirmação
+    no mesmo texto
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Rodar a bateria com IA desligada e conferir a detecção do cenário conciliacao-interna-sem-mtls
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Documentar na etapa as expressões cobertas
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 4
+decisoes: []
+testes:
+  arquivos: []
+  execucoes: []
+documentacao:
+  texto: ''
+  arquivos: []
+  readme: []
+commits: []
+aprovacoes:
+  escopo:
+    por: usuario
+    em: '2026-12-16T23:51:48'
+    comentario: ''
+    retroativa: false
+  entrega: null
+reprovacoes: []
+aprovacoes_anteriores: []
+depende_de: []
+externos: []
+bloqueio: null
+invariantes: []

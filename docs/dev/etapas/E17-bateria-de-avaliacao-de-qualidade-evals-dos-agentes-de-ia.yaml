@@ -3,11 +3,11 @@ titulo: Bateria de avaliação de qualidade (evals) dos agentes de IA
 resumo: Criar uma bateria de casos-ouro (evals) com sistemas bancários fictícios para
   medir objetivamente a qualidade da detecção de escopo e da análise de ameaças em
   mudanças de prompt, modelo ou playbooks.
-estado: aguardando_aprovacao
+estado: aprovada
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:24'
-atualizada_em: '2026-12-16T22:24:54'
+atualizada_em: '2026-12-16T22:30:34'
 objetivo: 'Implementar um conjunto versionado de 5 a 10 projetos bancários de referência
   (texto + diagramas) com critérios objetivos de cobertura esperada (escopo, STRIDE,
   OWASP, MITRE e aderência ao contexto do ambiente) executável sob demanda contra
@@ -225,7 +225,11 @@ aprovacoes:
     em: '2026-12-16T19:44:07'
     comentario: ''
     retroativa: false
-  entrega: null
+  entrega:
+    por: usuario
+    em: '2026-12-16T22:30:34'
+    comentario: ''
+    retroativa: false
 reprovacoes: []
 aprovacoes_anteriores: []
 depende_de: []
