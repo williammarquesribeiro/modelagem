@@ -44,7 +44,7 @@ class Servidor:
         self.segredos_totp = {}
         self.porta = _porta_livre()
         self.base = f"http://127.0.0.1:{self.porta}"
-        env = {
+        self.env = {
             **os.environ,
             "MONGO_URL": MONGO_URL,
             "DB_NAME": self.db_name,
@@ -65,12 +65,22 @@ class Servidor:
         # O load_dotenv do backend não sobrescreve variáveis já definidas: estas valem, não as do backend/.env.
         # Log num arquivo (não num pipe): um pipe que ninguém lê enche e trava o servidor.
         self.log = tempfile.NamedTemporaryFile(prefix="backend-teste-", suffix=".log", delete=False)
-        self.proc = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(self.porta)],
-            cwd=BACKEND_DIR, env=env, stdout=self.log, stderr=subprocess.STDOUT,
-        )
+        self._subir()
         self.mongo = MongoClient(MONGO_URL)
         self.db = self.mongo[self.db_name]
+        self._esperar()
+
+    def _subir(self):
+        self.proc = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(self.porta)],
+            cwd=BACKEND_DIR, env=self.env, stdout=self.log, stderr=subprocess.STDOUT,
+        )
+
+    def reiniciar(self):
+        """Derruba o processo (sem esperar análises em andamento) e sobe de novo no mesmo banco e porta."""
+        self.proc.kill()
+        self.proc.wait(timeout=10)
+        self._subir()
         self._esperar()
 
     def _esperar(self):
@@ -190,6 +200,22 @@ class Cliente:
                                                          "temp_token": r.json["temp_token"]})
         return r
 
+    def analisar(self, pid, esperar=True, limite_segundos=60):
+        """Pede a análise (202, roda em segundo plano desde a E16) e espera o projeto sair de analyzing."""
+        r = self.call("POST", f"/projects/{pid}/analyze")
+        if esperar and r.status == 202:
+            self.esperar_analise(pid, limite_segundos)
+        return r
+
+    def esperar_analise(self, pid, limite_segundos=60):
+        fim = time.monotonic() + limite_segundos
+        while time.monotonic() < fim:
+            p = self.call("GET", f"/projects/{pid}").json
+            if p["status"] != "analyzing":
+                return p
+            time.sleep(0.1)
+        raise AssertionError(f"análise de {pid} não terminou em {limite_segundos} s")
+
     def cookie(self):
         return next((c for c in self.jar if c.name == "bmg_session"), None)
 
@@ -237,9 +263,11 @@ class IASimulada:
         self.arquivo = Path(tempfile.mkdtemp(prefix="ia-simulada-")) / "respostas.json"
         self.responder(texto="erro", diagrama="erro")
 
-    def responder(self, texto=None, diagrama=None, analise=None):
-        """texto/diagrama/analise: dict com a resposta no formato do esquema, ou "erro" para simular a IA fora do ar."""
-        self.arquivo.write_text(json.dumps({"texto": texto, "diagrama": diagrama, "analise": analise}), encoding="utf-8")
+    def responder(self, texto=None, diagrama=None, analise=None, atraso_segundos=0):
+        """texto/diagrama/analise: dict com a resposta no formato do esquema, ou "erro" para simular a IA fora do ar.
+        atraso_segundos: a IA demora a responder (análise em segundo plano, E16)."""
+        self.arquivo.write_text(json.dumps({"texto": texto, "diagrama": diagrama, "analise": analise,
+                                            "atraso_segundos": atraso_segundos}), encoding="utf-8")
 
 
 @pytest.fixture(scope="module")

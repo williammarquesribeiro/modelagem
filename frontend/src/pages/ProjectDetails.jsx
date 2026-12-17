@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
@@ -20,22 +20,31 @@ const ProjectDetails = () => {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
+  // E16: a análise roda em segundo plano; o status anterior diz quando ela acabou de terminar.
+  const statusAnterior = useRef(null);
 
   useEffect(() => {
+    statusAnterior.current = null;
     fetchProject();
-    // Poll for updates if analyzing
-    const interval = setInterval(() => {
-      if (project?.status === 'analyzing') {
-        fetchProject();
-      }
-    }, 5000);
+  }, [id]);
+
+  useEffect(() => {
+    if (project?.status !== 'analyzing') return undefined;
+    const interval = setInterval(fetchProject, 3000);
     return () => clearInterval(interval);
   }, [id, project?.status]);
 
   const fetchProject = async () => {
     try {
       const response = await axios.get(`${API}/projects/${id}`);
-      setProject(response.data);
+      const novo = response.data;
+      if (statusAnterior.current === 'analyzing' && novo.status === 'completed') {
+        toast.success('Análise gerada como rascunho: revise e aprove');
+      } else if (statusAnterior.current === 'analyzing' && novo.status === 'failed') {
+        toast.error(novo.analise_erro || 'Não foi possível concluir a análise. Tente novamente.');
+      }
+      statusAnterior.current = novo.status;
+      setProject(novo);
     } catch (error) {
       console.error('Error fetching project:', error);
       toast.error('Erro ao carregar projeto');
@@ -52,7 +61,7 @@ const ProjectDetails = () => {
     try {
       setAnalyzing(true);
       await axios.post(`${API}/projects/${id}/analyze`);
-      toast.success('Análise gerada como rascunho: revise e aprove');
+      toast.info('Análise iniciada. Ela continua mesmo se você sair desta página.');
       await fetchProject();
     } catch (error) {
       console.error('Error starting analysis:', error);
@@ -386,12 +395,26 @@ const ProjectDetails = () => {
                 </Card>
               )}
 
+              {project.status === 'failed' && (
+                <Card data-testid="analise-falhou" style={{ borderLeft: '4px solid #DC2626' }}>
+                  <CardContent style={{ padding: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'start' }}>
+                    <AlertTriangle className="w-6 h-6" style={{ color: '#DC2626', flexShrink: 0 }} />
+                    <div>
+                      <h3 style={{ fontWeight: '600', marginBottom: '0.25rem' }}>A última análise não terminou</h3>
+                      <p style={{ color: 'var(--bmg-text-secondary)' }}>
+                        {project.analise_erro || 'Não foi possível concluir a análise. Tente novamente.'}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {project.status === 'analyzing' && (
                 <Card data-testid="analyzing-status">
                   <CardContent style={{ padding: '3rem', textAlign: 'center' }}>
                     <Loader2 className="w-16 h-16 animate-spin" style={{ margin: '0 auto 1rem', color: 'var(--bmg-primary)' }} />
                     <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '0.5rem' }}>Analisando Ameaças...</h3>
-                    <p style={{ color: 'var(--bmg-text-secondary)' }}>A análise completa pode levar alguns minutos</p>
+                    <p style={{ color: 'var(--bmg-text-secondary)' }}>A análise completa pode levar alguns minutos. Ela continua mesmo se você sair desta página.</p>
                   </CardContent>
                 </Card>
               )}

@@ -3,11 +3,11 @@ titulo: Playbooks de conhecimento em Markdown carregados por escopo
 resumo: Evoluir o contexto_ambiente.md para uma pasta de playbooks de conhecimento
   em Markdown (backend/conhecimento/*.md) carregados condicionalmente conforme o escopo
   confirmado do projeto.
-estado: backlog
+estado: escopo_aprovado
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:18'
-atualizada_em: '2026-12-16T11:14:18'
+atualizada_em: '2026-12-16T19:50:24'
 objetivo: 'Modularizar o conhecimento de segurança do banco em arquivos Markdown temáticos
   (ambiente geral, fluxo de dinheiro/PIX, autenticação/IAM, exposição externa/APIs)
   injetados no agente de análise apenas quando o respectivo escopo estiver ativo.
@@ -26,12 +26,82 @@ escopo:
   - Skills executáveis com chamadas autônomas de ferramentas
   - Interface web para edição dos arquivos Markdown (manutenção segue via Git e revisão
     de PR)
-criterios_aceite: []
+criterios_aceite:
+- Existe a pasta backend/conhecimento/ com ambiente.md (que substitui o contexto_ambiente.md
+  atual, sem perder conteúdo) e os playbooks cash_flow.md, autenticacao.md e exposicao_externa.md
+- O ambiente.md entra sempre; cada playbook entra só quando o escopo correspondente
+  está confirmado no projeto
+- A seleção é determinística, com a mesma ordem de arquivos para o mesmo escopo
+- Os metadados da análise listam os arquivos carregados com o hash de cada um, e a
+  assinatura das entradas muda quando um playbook muda
+- Há um limite de tamanho por arquivo e no total; acima dele a análise avisa e não
+  corta o texto em silêncio
+- Arquivo ausente ou vazio não quebra a análise; ela segue com aviso
+- Mudar um .md não exige mudança em código Python
+- Testes unitários cobrem a seleção por escopo, o limite de tamanho, o arquivo ausente
+  e a mudança da assinatura
 riscos:
 - Playbooks muito extensos podem inflar o contexto de entrada se não houver limite
   ou revisão editorial
-tarefas: []
-ultimo_id_tarefa: 0
+tarefas:
+- id: T1
+  texto: Criar backend/conhecimento/ e mover o contexto_ambiente.md para ambiente.md,
+    mantendo o fato do mTLS só no app mobile
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T2
+  texto: Escrever a primeira versão de cash_flow.md, autenticacao.md e exposicao_externa.md
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T3
+  texto: Mapear cada escopo da detecção para os seus playbooks
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T4
+  texto: Implementar o carregamento por escopo em analise_agente.py, no lugar de carregar_contexto
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T5
+  texto: Registrar os arquivos e hashes nos metadados e na assinatura
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T6
+  texto: Implementar o limite de tamanho com aviso
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T7
+  texto: Escrever os testes em backend/tests/test_conhecimento.py e ajustar test_contexto_ambiente.py
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+- id: T8
+  texto: Documentar no README como o time de segurança edita os playbooks via PR
+  feito: false
+  concluida_em: null
+  depende_de: []
+  feita_por: ''
+  verificacoes: []
+ultimo_id_tarefa: 8
 decisoes: []
 testes:
   arquivos: []
@@ -42,7 +112,11 @@ documentacao:
   readme: []
 commits: []
 aprovacoes:
-  escopo: null
+  escopo:
+    por: usuario
+    em: '2026-12-16T19:50:24'
+    comentario: ''
+    retroativa: false
   entrega: null
 reprovacoes: []
 aprovacoes_anteriores: []

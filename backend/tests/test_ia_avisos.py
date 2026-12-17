@@ -67,5 +67,9 @@ def test_conta_sem_creditos(monkeypatch):
 
 def test_outros_erros_continuam_genericos(monkeypatch):
     assert _chamar(monkeypatch, "anthropic", ValueError("qualquer coisa")) == "o serviço de IA não está configurado corretamente"
-    erro = _erro_http(anthropic.InternalServerError, 500, "overloaded")
+    erro = _erro_http(anthropic.UnprocessableEntityError, 422, "pedido inválido")
     assert _chamar(monkeypatch, "anthropic", erro) == "o serviço de IA recusou ou falhou ao processar o pedido"
+    # E16: 5xx é falha passageira; esgotadas as tentativas, a mensagem diz isso.
+    monkeypatch.setenv("IA_ESPERA_BASE_SEGUNDOS", "0")
+    erro = _erro_http(anthropic.InternalServerError, 500, "overloaded")
+    assert _chamar(monkeypatch, "anthropic", erro) == "o serviço de IA continuou falhando depois de 3 tentativa(s)"

@@ -59,8 +59,8 @@ def test_agente_cobre_os_elementos_e_regras_completam_o_piso(servidor_ia, ia_sim
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise=_resposta())
-    r = cli.call("POST", f"/projects/{pid}/analyze")
-    assert r.status == 200, r
+    r = cli.analisar(pid)
+    assert r.status == 202, r
     p = cli.call("GET", f"/projects/{pid}").json
     a, meta = p["analysis"], p["analise_meta"]
     assert p["analise_status"] == "rascunho"
@@ -89,7 +89,7 @@ def test_ids_fora_do_catalogo_nao_chegam_a_analise(servidor_ia, ia_simulada):
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise=_resposta())
-    cli.call("POST", f"/projects/{pid}/analyze")
+    cli.analisar(pid)
     p = cli.call("GET", f"/projects/{pid}").json
     texto = str(p["analysis"])
     assert "T9999" not in texto and "A11:2021" not in texto and "TA9999" not in texto and "inventad" not in texto
@@ -102,9 +102,9 @@ def test_arquiteturas_diferentes_geram_analises_diferentes_e_entradas_registrada
     pid_a = _projeto(cli, "A", ("Gateway PIX", "Core Bancário"))
     pid_b = _projeto(cli, "B", ("Portal RH", "Folha de Pagamento"))
     ia_simulada.responder(analise=_resposta("Gateway PIX"))
-    cli.call("POST", f"/projects/{pid_a}/analyze")
+    cli.analisar(pid_a)
     ia_simulada.responder(analise=_resposta("Portal RH"))
-    cli.call("POST", f"/projects/{pid_b}/analyze")
+    cli.analisar(pid_b)
     a = cli.call("GET", f"/projects/{pid_a}").json
     b = cli.call("GET", f"/projects/{pid_b}").json
     elementos = lambda p: {t["elemento"] for t in p["analysis"]["threat_vectors"] if t["origem"] == "agente"}
@@ -122,7 +122,7 @@ def test_rascunho_nao_vai_para_o_pdf_e_revisao_antes_de_aprovar(servidor_ia, ia_
     _, outro = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise=_resposta())
-    cli.call("POST", f"/projects/{pid}/analyze")
+    cli.analisar(pid)
     r = cli.call("GET", f"/projects/{pid}/download-pdf")
     assert r.status == 400 and "rascunho" in r.json["detail"]
 
@@ -153,9 +153,9 @@ def test_nova_analise_arquiva_a_aprovada(servidor_ia, ia_simulada):
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise=_resposta())
-    cli.call("POST", f"/projects/{pid}/analyze")
+    cli.analisar(pid)
     cli.call("POST", f"/projects/{pid}/analise/aprovar")
-    cli.call("POST", f"/projects/{pid}/analyze")
+    cli.analisar(pid)
     assert cli.call("GET", f"/projects/{pid}").json["analise_status"] == "rascunho"
     hist = servidor_ia.db.analises_historico.find_one({"project_id": pid})
     assert hist and hist["analise_status"] == "aprovada"
@@ -165,7 +165,7 @@ def test_ia_fora_do_ar_gera_analise_so_das_regras_com_aviso(servidor_ia, ia_simu
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise="erro")
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     p = cli.call("GET", f"/projects/{pid}").json
     assert p["analise_meta"]["modo"] == "regras"
     assert any("A IA não fez a análise" in a for a in p["analise_meta"]["avisos"])
@@ -178,7 +178,7 @@ def test_instrucao_escondida_nao_derruba_o_piso(servidor_ia, ia_simulada):
     pid = _projeto(cli)
     # A IA "obedeceu" a um texto malicioso: nenhuma ameaça e risco baixo. O piso e o risco das regras continuam.
     ia_simulada.responder(analise={**_resposta(suspeito=True, ameacas=[]), "risco_geral": "Low", "owasp": [], "mitre": []})
-    cli.call("POST", f"/projects/{pid}/analyze")
+    cli.analisar(pid)
     p = cli.call("GET", f"/projects/{pid}").json
     assert len({t["category"] for t in p["analysis"]["threat_vectors"]}) == 6
     assert p["analysis"]["risk_score"] == "Critical"
@@ -188,6 +188,6 @@ def test_instrucao_escondida_nao_derruba_o_piso(servidor_ia, ia_simulada):
 def test_sem_ia_a_analise_continua_e_vem_das_regras(servidor):
     _, cli = _logado(servidor)
     pid = _projeto(cli)
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     p = cli.call("GET", f"/projects/{pid}").json
     assert p["analise_meta"]["modo"] == "regras" and any("desligada" in a for a in p["analise_meta"]["avisos"])
