@@ -3,11 +3,11 @@ titulo: Negação na regra de detecção de exposição externa
 resumo: A regra de detecção de exposição externa casa palavras como "internet" e "externo"
   mesmo em frases que negam a exposição ("sem acesso pela internet"), sugerindo exposição
   em sistema interno.
-estado: em_construcao
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T23:03:32'
-atualizada_em: '2026-12-17T00:00:13'
+atualizada_em: '2026-12-17T00:01:38'
 objetivo: 'Fazer a detecção por regras distinguir menção afirmativa de menção negada
   a exposição externa, para que um texto como "Sistema de uso interno, sem acesso
   pela internet" não gere a sugestão de exposição externa nem uma divergência falsa.
