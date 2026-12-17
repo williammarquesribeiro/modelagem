@@ -68,10 +68,20 @@ _REGRAS = {
         r"\bwebhooks?\b", r"\bdmz\b", r"\bcdn\b", r"\bwaf\b", r"\bgateway\b", r"\bclientes? fina(l|is)\b",
     ],
 }
+# Para onde a exposição é negada ("... pela internet", "... externamente"). Entra na própria expressão negada, para a
+# palavra-chave de exposição que vem logo depois da negação não contar como exposição (E18).
+_DESTINO = (r"(?: (?:pela|pelo|via|na|a|para a|para|com a|de) (?:internet|rede publica|rede externa|fora|parceir[ao]s|"
+            r"clientes|usuarios externos)| externamente| publicamente| de fora)")
 _INTERNO = [
     r"\buso interno\b", r"\brede interna\b", r"\b(somente|apenas|exclusivamente) intern[ao]s?\b",
-    r"\bnao (e |fica |esta |sera )?expost[ao]s?\b", r"\bsem acesso externo\b", r"\bintranet\b",
-    r"\b(apenas|somente) (na|pela|via) vpn\b", r"\bnao (e |fica |esta )?acessivel (pela|na) internet\b",
+    r"\bnao (e |fica |esta |sera )?expost[ao]s?" + _DESTINO + r"?\b", r"\bintranet\b",
+    r"\bsem (acesso|exposicao|conexao)( direta)? (extern[ao]|public[ao])\b",
+    r"\bsem (acesso|exposicao|conexao)( direta)?" + _DESTINO + r"\b",
+    r"\b(apenas|somente) (na|pela|via) vpn\b",
+    r"\bnao (e |fica |esta |sera )?acessivel" + _DESTINO + r"\b",
+    r"\bnao (tem|possui|ha) (acesso|exposicao) (extern[ao]|public[ao])\b",
+    r"\bnao (tem|possui|ha) (acesso|exposicao)" + _DESTINO + r"\b",
+    r"\binacessivel" + _DESTINO + r"\b",
 ]
 _RE_REGRAS = {t: [re.compile(p) for p in ps] for t, ps in _REGRAS.items()}
 _RE_INTERNO = [re.compile(p) for p in _INTERNO]
