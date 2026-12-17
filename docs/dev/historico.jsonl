@@ -358,3 +358,22 @@
 {"ts": "2026-12-16T22:05:09", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T8: Testar no laboratório uma análise longa e o reinício do backend no meio dela", "revisao": 1}
 {"ts": "2026-12-16T22:05:10", "etapa": "E16", "evento": "estado_em_teste", "ator": "claude", "detalhe": "tarefas concluídas; dono testou no laboratório e funcionou", "revisao": 1}
 {"ts": "2026-12-16T22:05:11", "etapa": "E16", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "testes e verificação completa passaram; dono confirmou no laboratório", "revisao": 1}
+{"ts": "2026-12-16T22:08:39", "etapa": "E16", "evento": "estado_aprovada", "ator": "usuario", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T22:10:14", "etapa": "E17", "evento": "estado_em_construcao", "ator": "claude", "detalhe": "início da construção na branch feature/e17-evals-ia", "revisao": 1}
+{"ts": "2026-12-16T22:15:25", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T1: Escrever os cenários fictícios e as expectativas de cada um em evals/cenarios/", "revisao": 1}
+{"ts": "2026-12-16T22:15:27", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T2: Implementar o avaliador de cobertura e aderência", "revisao": 1}
+{"ts": "2026-12-16T22:15:28", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T3: Implementar o script de execução sob demanda com a saída do relatório", "revisao": 1}
+{"ts": "2026-12-16T22:15:29", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T4: Implementar a comparação entre duas execuções", "revisao": 1}
+{"ts": "2026-12-16T22:15:30", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T5: Escrever os testes do avaliador em backend/tests/test_evals_avaliador.py", "revisao": 1}
+{"ts": "2026-12-16T22:16:04", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "A bateria fica em backend/evals e chama o mesmo código do sistema (detecção, regras e agente), sem passar pela API nem gravar no banco", "revisao": 1}
+{"ts": "2026-12-16T22:16:06", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "As métricas contam só os itens de origem agente; o piso das regras fica de fora", "revisao": 1}
+{"ts": "2026-12-16T22:16:07", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "O escopo de cada cenário é confirmado como um usuário que aceita tudo o que a detecção achou, e a detecção também é medida", "revisao": 1}
+{"ts": "2026-12-16T22:16:08", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "Com provedor de IA real, o script só roda com --confirmar-custo", "revisao": 1}
+{"ts": "2026-12-16T22:16:10", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "Resultados ficam fora do Git, exceto evals/resultados/referencia/, que guarda a execução usada como base das comparações", "revisao": 1}
+{"ts": "2026-12-16T22:16:11", "etapa": "E17", "evento": "decisao", "ator": "claude", "detalhe": "PyYAML entra em backend/requirements-dev.txt", "revisao": 1}
+{"ts": "2026-12-16T22:16:12", "etapa": "E17", "evento": "testes_definidos", "ator": "claude", "detalhe": "backend/tests/test_evals_avaliador.py", "revisao": 1}
+{"ts": "2026-12-16T22:22:54", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T6: Rodar a primeira execução de referência no laboratório com a analise-v2", "revisao": 1}
+{"ts": "2026-12-16T22:22:55", "etapa": "E17", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T7: Documentar como rodar e ler o relatório, incluindo o custo estimado por execução", "revisao": 1}
+{"ts": "2026-12-16T22:22:57", "etapa": "E17", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
+{"ts": "2026-12-16T22:23:03", "etapa": "E17", "evento": "testes_rodados", "ator": "sistema", "detalhe": "passou: 25 ok, 0 falhas", "revisao": 1}
+{"ts": "2026-12-16T22:23:13", "etapa": "E17", "evento": "commit_registrado", "ator": "claude", "detalhe": "a492e57 E17: bateria de avaliação da qualidade dos agentes de IA", "revisao": 1}
