@@ -46,3 +46,65 @@ def test_cruzamento_define_confianca_e_nunca_diz_nao():
     exp = next(s for s in r["sugestoes"] if s["tipo"] == "exposicao")
     assert exp["evidencias"][0]["local"] == "Diagrama, página 2"
     assert r["divergencias"] == []
+
+
+# ---------------------------------------------------------------- E18: negação na regra de exposição
+
+import pytest
+
+
+@pytest.mark.parametrize("frase", [
+    "Sistema de uso interno, sem acesso pela internet.",
+    "Sem acesso via internet.",
+    "Sem acesso à internet.",
+    "Sem exposição à internet.",
+    "Sem exposição externa.",
+    "Sem conexão com a internet.",
+    "Não é exposto à internet.",
+    "O serviço não fica exposto externamente.",
+    "Não está exposta para parceiros.",
+    "Não acessível pela internet.",
+    "Não é acessível externamente.",
+    "Não tem acesso externo.",
+    "Não possui acesso pela internet.",
+    "Inacessível pela internet.",
+])
+def test_negacao_de_exposicao_nao_conta_como_exposicao(frase):
+    por_tipo, interno = deteccao.regras_no_texto({"descricao": frase})
+    assert not por_tipo["exposicao"], por_tipo["exposicao"]
+    assert interno  # o trecho continua valendo como indicação de uso interno
+
+
+@pytest.mark.parametrize("frase,palavra", [
+    ("O cliente tem acesso pela internet.", "internet"),
+    ("O portal fica exposto à internet.", "internet"),
+    ("App para clientes.", "App"),
+    ("API para parceiros.", "parceiros"),
+    ("Webhook recebe avisos do parceiro de cobrança.", "Webhook"),
+])
+def test_afirmacao_de_exposicao_continua_detectada(frase, palavra):
+    por_tipo, _ = deteccao.regras_no_texto({"descricao": frase})
+    assert any(palavra in e["descricao"] for e in por_tipo["exposicao"]), por_tipo["exposicao"]
+
+
+def test_negacao_so_anula_a_propria_expressao():
+    texto = "O backoffice é de uso interno, sem acesso pela internet, mas a API é exposta à internet para parceiros."
+    por_tipo, interno = deteccao.regras_no_texto({"descricao": texto})
+    descricoes = [e["descricao"] for e in por_tipo["exposicao"]]
+    assert descricoes.count('menção a "internet"') == 1  # só o da afirmação
+    assert 'menção a "parceiros"' in descricoes and interno
+
+
+def test_texto_interno_com_negacao_nao_gera_divergencia():
+    regras, interno = deteccao.regras_no_texto({"descricao": "Sistema de uso interno, sem acesso pela internet."})
+    r = deteccao.cruzar(regras, interno, None, None)
+    exp = next(s for s in r["sugestoes"] if s["tipo"] == "exposicao")
+    assert exp["confianca"] == "nao_encontrado" and r["divergencias"] == []
+
+
+def test_cenario_interno_da_bateria_so_com_regras():
+    """O cenário conciliacao-interna-sem-mtls da E17 não pode ter exposição detectada pelas regras."""
+    from evals import avaliador, rodar
+    c = avaliador.carregar_cenarios(ids=["conciliacao-interna-sem-mtls"])[0]
+    regras, interno = deteccao.regras_no_texto(rodar._campos(c["projeto"]))
+    assert not regras["exposicao"] and interno
