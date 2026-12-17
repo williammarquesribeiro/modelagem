@@ -42,7 +42,7 @@ def test_analise_registra_o_contexto_nas_entradas_e_a_versao_v2(servidor_ia, ia_
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise=_resposta())
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     p = cli.call("GET", f"/projects/{pid}").json
     assert p["analise_meta"]["versao_prompt"] == "analise-v2"
     registro = servidor_ia.db.analises_entradas.find_one({"id": p["analise_meta"]["entradas_id"]})

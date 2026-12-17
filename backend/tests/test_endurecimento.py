@@ -36,7 +36,7 @@ def _projeto_com_diagrama_e_analise(cli):
     did = cli.enviar_arquivo("/diagrams", "a.png", _png()).json["id"]
     pid = cli.call("POST", "/projects", {"name": "P", "description": "d", "scope": {"has_auth_flow": True},
                                          "diagram_id": did}).json["id"]
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     return pid, did
 
 

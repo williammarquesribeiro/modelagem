@@ -27,15 +27,15 @@ def _projeto(cli):
 def test_analise_com_ia_mostra_cada_passo_sem_conteudo_do_projeto(servidor_ia, ia_simulada):
     u, cli = _logado(servidor_ia)
     pid = _projeto(cli)
-    ia_simulada.responder(analise=_resposta())
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    ia_simulada.responder(analise=_resposta(), atraso_segundos=0.5)
+    assert cli.analisar(pid).status == 202
     log = _log(servidor_ia)
     for trecho in (f"análise {pid}: pedida por {u['email']}", f"análise {pid}: regras aplicadas",
                    f"análise {pid}: chamando a IA", "IA simulada: tarefa analise",
                    f"análise {pid}: IA trouxe", f"análise {pid}: rascunho salvo em", "(modo regras_e_agente)"):
         assert trecho in log, trecho
-    # Os passos vêm antes da linha da requisição terminar.
-    assert log.index(f"análise {pid}: rascunho salvo em") < log.index(f"/api/projects/{pid}/analyze")
+    # E16: a requisição responde 202 antes de a análise terminar em segundo plano.
+    assert log.index(f"/api/projects/{pid}/analyze") < log.index(f"análise {pid}: rascunho salvo em")
     assert MARCA not in log
 
 
@@ -43,7 +43,7 @@ def test_analise_com_ia_fora_do_ar_registra_a_queda_para_as_regras(servidor_ia, 
     _, cli = _logado(servidor_ia)
     pid = _projeto(cli)
     ia_simulada.responder(analise="erro")
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     log = _log(servidor_ia)
     assert f"análise {pid}: IA indisponível (IA simulada fora do ar), análise só das regras" in log
     assert f"análise {pid}: rascunho salvo em" in log and "(modo regras)" in log
@@ -53,7 +53,7 @@ def test_analise_com_ia_fora_do_ar_registra_a_queda_para_as_regras(servidor_ia, 
 def test_analise_sem_ia_indica_o_modo(servidor):
     _, cli = _logado(servidor)
     pid = _projeto(cli)
-    assert cli.call("POST", f"/projects/{pid}/analyze").status == 200
+    assert cli.analisar(pid).status == 202
     log = _log(servidor)
     assert f"análise {pid}: IA desligada, análise só das regras" in log
     assert MARCA not in log

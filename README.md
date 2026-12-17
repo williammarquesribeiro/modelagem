@@ -174,6 +174,8 @@ Configuração no `backend/.env` (nada sai da máquina enquanto `IA_PROVEDOR` fo
 | `IA_MODELO` | padrão `claude-opus-5-5` (no Bedrock, `anthropic.claude-opus-5-5`) | modelo usado |
 | `IA_ESFORCO` | `low`, `medium` (padrão), `high` | profundidade da análise; mais alto custa mais e demora mais |
 | `IA_TIMEOUT_SEGUNDOS` | padrão `120` | tempo máximo por chamada |
+| `IA_TENTATIVAS` | padrão `3` | tentativas por chamada, contando a primeira, quando a falha é passageira (429, 5xx/529, tempo esgotado, rede); `1` desliga a repetição |
+| `IA_ESPERA_BASE_SEGUNDOS`, `IA_ESPERA_MAX_SEGUNDOS` | padrão `2` e `30` | espera antes de repetir: dobra a cada tentativa até o teto, com metade aleatória; respeita o `Retry-After` do provedor |
 | `DETECCAO_LIMITE_POR_HORA` | padrão `30` | detecções por usuário por hora (cada uma faz até 2 chamadas ao modelo) |
 | `AWS_REGION` | ex.: `us-east-1` | Bedrock. Credenciais AWS do ambiente; instale `pip install "anthropic[bedrock]"` |
 | `VERTEX_PROJECT_ID`, `VERTEX_REGION` | projeto GCP; região padrão `global` | Vertex. Credenciais do `gcloud auth application-default login`; instale `pip install "anthropic[vertex]"` |
@@ -192,6 +194,7 @@ O botão **Iniciar Análise** (depois, **Gerar nova análise**) roda o motor de 
 - **Rascunho e aprovação:** a análise nasce como rascunho. O analista remove o que o agente sugeriu e não procede (itens das regras não saem), ajusta o resumo e as recomendações e aprova. O PDF só é gerado depois da aprovação e informa quem gerou, quem aprovou e a origem de cada item. Para revisar de novo uma análise aprovada, gera-se outra; a anterior vai para o histórico (coleção `analises_historico`).
 - **Rastreabilidade:** o que o agente recebeu fica na coleção `analises_entradas`, com uma assinatura SHA-256 das entradas. A trilha de auditoria registra `analise_gerada` (modo, modelo, versão do prompt `analise-v1`), `analise_item_removido`, `analise_editada` e `analise_aprovada`.
 - **Sem IA:** com a IA desligada, fora do ar ou recusando o conteúdo, a análise vem só das regras e a tela avisa. Ela também passa pela aprovação.
+- **Em segundo plano (E16):** o pedido de análise responde `202` na hora e a análise segue no backend; a tela acompanha pelo status do projeto (`analyzing`, depois `completed` ou `failed`) e avisa quando termina, mesmo que o usuário tenha saído e voltado. Um segundo pedido no mesmo projeto durante a análise recebe `409` e não conta no limite por hora. Se a análise falhar, o projeto fica `failed` com o motivo em `analise_erro`. Se o backend reiniciar no meio de uma análise, na subida o projeto passa de `analyzing` para `failed` ("o servidor reiniciou") e pode ser analisado de novo. Isso supõe uma instância do backend por banco.
 
 | Variável | Padrão | Função |
 |---|---|---|

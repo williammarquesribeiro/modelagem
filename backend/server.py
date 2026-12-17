@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter, UploadFile, File, HTTPException, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse, JSONResponse
+import asyncio
 import hashlib
 import io
 import re
@@ -156,6 +157,7 @@ class Project(BaseModel):
     analise_status: Optional[str] = None
     analise_meta: Optional[Dict[str, Any]] = None  # modo, modelo, versão do prompt, avisos, quem gerou/aprovou e quando
     status: str = "pending"  # pending, analyzing, completed, failed
+    analise_erro: Optional[str] = None  # E16: por que a última análise falhou (status failed), para a tela
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -629,30 +631,50 @@ async def get_project(project_id: str, current_user: dict = Depends(get_current_
 analise_por_usuario = FailureLimiter(max_failures=int(os.environ.get("ANALISE_LIMITE_POR_HORA", "20")),
                                      window_seconds=60 * 60)
 
-@api_router.post("/projects/{project_id}/analyze")
+# E16: análises rodando em segundo plano neste processo (a referência impede o coletor de lixo de cancelá-las).
+_analises_em_andamento: set = set()
+
+MSG_FALHA_ANALISE = "Não foi possível concluir a análise. Tente novamente."
+MSG_ANALISE_INTERROMPIDA = "A análise foi interrompida porque o servidor reiniciou. Gere a análise de novo."
+
+@api_router.post("/projects/{project_id}/analyze", status_code=202)
 async def analyze_project(project_id: str, request: Request, current_user: dict = Depends(get_current_active_user)):
-    """Gera a análise (regras + agente) como rascunho. Uma análise aprovada anterior vai para o histórico."""
+    """Inicia a análise (regras + agente) em segundo plano e responde 202 na hora (E16).
+    A tela acompanha pelo status do projeto: analyzing, depois completed (rascunho pronto) ou failed (analise_erro).
+    Uma análise aprovada anterior vai para o histórico quando a nova termina."""
     project_doc = await _get_authorized_project(project_id, current_user)
     chave = f"analise:{current_user['id']}"
     analise_por_usuario.check(chave)
-    analise_por_usuario.record_failure(chave)
 
     # Convert to Project model
     if isinstance(project_doc.get('created_at'), str):
         project_doc['created_at'] = datetime.fromisoformat(project_doc['created_at'])
     if isinstance(project_doc.get('updated_at'), str):
         project_doc['updated_at'] = datetime.fromisoformat(project_doc['updated_at'])
-
     project = Project(**project_doc)
-    inicio_analise = time.monotonic()
+
+    # Marca analyzing só se ainda não estiver: dois pedidos ao mesmo tempo não abrem duas execuções.
+    reservado = await db.projects.update_one(
+        {"id": project_id, "status": {"$ne": "analyzing"}},
+        {"$set": {"status": "analyzing", "updated_at": datetime.now(timezone.utc).isoformat()},
+         "$unset": {"analise_erro": ""}},
+    )
+    if reservado.modified_count == 0:
+        raise HTTPException(status_code=409, detail="Já existe uma análise em andamento para este projeto. "
+                                                    "Aguarde ela terminar.")
+    analise_por_usuario.record_failure(chave)
     progresso.info("análise %s: pedida por %s", project_id, current_user["email"])
 
-    # Update status to analyzing
-    await db.projects.update_one(
-        {"id": project_id},
-        {"$set": {"status": "analyzing", "updated_at": datetime.now(timezone.utc).isoformat()}}
-    )
+    tarefa = asyncio.create_task(_executar_analise(project_id, project_doc, project, request, current_user["email"]))
+    _analises_em_andamento.add(tarefa)
+    tarefa.add_done_callback(_analises_em_andamento.discard)
+    return JSONResponse(status_code=202, content={"status": "analyzing",
+                                                  "message": "Análise iniciada. Acompanhe pelo status do projeto."})
 
+async def _executar_analise(project_id: str, project_doc: dict, project: "Project", request: Request,
+                            email: str) -> None:
+    """Roda a análise fora da requisição. Qualquer falha vira status failed com uma mensagem para a tela."""
+    inicio_analise = time.monotonic()
     try:
         regras = (await threat_analyzer.analyze_project(project)).model_dump()
         diagrama = None
@@ -672,7 +694,7 @@ async def analyze_project(project_id: str, request: Request, current_user: dict 
                 "project_id": project_id, "arquivada_em": agora, "analysis": project_doc["analysis"],
                 "analise_status": project_doc.get("analise_status"), "analise_meta": project_doc.get("analise_meta"),
             })
-        meta.update({"gerada_por": current_user["email"], "gerada_em": agora, "entradas_id": entradas_id,
+        meta.update({"gerada_por": email, "gerada_em": agora, "entradas_id": entradas_id,
                      "editada": False, "itens_removidos": 0})
 
         await db.projects.update_one(
@@ -687,7 +709,7 @@ async def analyze_project(project_id: str, request: Request, current_user: dict 
                 }
             }
         )
-        await registrar("analise_gerada", request, ator=current_user["email"], alvo=project_id, detalhes={
+        await registrar("analise_gerada", request, ator=email, alvo=project_id, detalhes={
             "modo": meta["modo"], "provedor": meta["provedor"], "modelo": meta["modelo"],
             "versao_prompt": meta["versao_prompt"], "descartados": meta["descartados"],
             "entradas_sha256": meta["entradas_sha256"],
@@ -695,22 +717,30 @@ async def analyze_project(project_id: str, request: Request, current_user: dict 
 
         progresso.info("análise %s: rascunho salvo em %.1f s (modo %s)", project_id,
                        time.monotonic() - inicio_analise, meta["modo"])
-        return {"status": "success", "message": "Analysis completed", "analysis": analysis_result,
-                "analise_status": "rascunho", "analise_meta": meta}
 
-    except Exception as e:
-        # Update status to failed
+    except asyncio.CancelledError:
+        # Servidor desligando: a recuperação na próxima inicialização marca o projeto como failed.
+        progresso.warning("análise %s: interrompida pelo desligamento do servidor", project_id)
+        raise
+    except Exception:
+        logger.exception(f"Analysis failed for project {project_id}")
         await db.projects.update_one(
             {"id": project_id},
-            {
-                "$set": {
-                    "status": "failed",
-                    "updated_at": datetime.now(timezone.utc).isoformat()
-                }
-            }
+            {"$set": {"status": "failed", "analise_erro": MSG_FALHA_ANALISE,
+                      "updated_at": datetime.now(timezone.utc).isoformat()}}
         )
-        logger.exception(f"Analysis failed for project {project_id}")
-        raise HTTPException(status_code=500, detail="Não foi possível concluir a análise. Tente novamente.")
+        progresso.info("análise %s: falhou em %.1f s", project_id, time.monotonic() - inicio_analise)
+
+async def _recuperar_analises_interrompidas() -> None:
+    """Na inicialização, nenhuma análise está rodando neste processo: quem ficou em analyzing foi interrompido
+    (reinício no meio da análise) e volta a poder ser analisado. Supõe uma instância do backend por banco."""
+    r = await db.projects.update_many(
+        {"status": "analyzing"},
+        {"$set": {"status": "failed", "analise_erro": MSG_ANALISE_INTERROMPIDA,
+                  "updated_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    if r.modified_count:
+        progresso.warning("%d análise(s) interrompida(s) por reinício marcada(s) como falha", r.modified_count)
 
 LISTAS_DA_ANALISE = ("threat_vectors", "owasp_risks", "mitre_tactics", "mitigation_controls", "action_plan")
 
@@ -967,6 +997,7 @@ async def criar_indices():
     await protecao_conta.criar_indices()
     await convites.criar_indices()
     await sessao.criar_indices()
+    await _recuperar_analises_interrompidas()
     await _emails_em_minusculas()
     try:
         await db.users.create_index("email", unique=True)

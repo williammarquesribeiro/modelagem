@@ -355,7 +355,7 @@ async def analisar(projeto: Dict[str, Any], regras: Dict[str, Any], diagrama: Op
 
     limpo, descartados = validar(dados)
     meta.update({"modo": "regras_e_agente", "provedor": info["provedor"], "modelo": info["modelo"],
-                 "descartados": descartados})
+                 "descartados": descartados, "tentativas_ia": int(info.get("tentativas", 1))})
     if descartados:
         avisos.append(f"{descartados} item(ns) da IA foram descartados por não conferirem com o catálogo ou o formato.")
     if limpo["suspeito"]:
