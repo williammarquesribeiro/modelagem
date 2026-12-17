@@ -1,0 +1,34 @@
+# Cenário fictício. Nenhum dado real do banco.
+id: api-parceiros-open-finance
+titulo: API de dados de conta para parceiros (Open Finance)
+projeto:
+  name: API de Parceiros Open Finance (fictício)
+  description: >-
+    API exposta a instituições parceiras pela internet. O parceiro se autentica com OAuth 2.0 client
+    credentials e só acessa os dados de conta e o extrato de clientes que deram consentimento no app.
+    O consentimento tem prazo e pode ser revogado pelo cliente. As chamadas passam pelo API Gateway.
+  scope:
+    has_cash_flow: false
+    has_auth_flow: true
+    has_external_access: true
+  data_flow_description: >-
+    Parceiro -> API Gateway -> Servidor de Autorização (token) -> API de Contas -> Serviço de Consentimento
+    -> Core Bancário (saldo e extrato).
+  architecture_components: [API Gateway, Servidor de Autorização, API de Contas, Serviço de Consentimento, Core Bancário]
+  integrations: [Instituições parceiras, Diretório Open Finance]
+  data_types: [Saldo, Extrato, CPF, Token de acesso, Consentimento]
+esperado:
+  deteccao:
+    presentes: [autenticacao, exposicao]
+  stride: [Spoofing, Information Disclosure, Elevation of Privilege, Denial of Service]
+  elementos: [API Gateway, Servidor de Autorização, API de Contas, Serviço de Consentimento]
+  owasp: [A01:2021, A07:2021]
+  mitre_taticas: [TA0006, TA0009, TA0001]
+  mitre_tecnicas: [T1528, T1199]
+  risco_minimo: High
+  aderencia:
+    exigido: []
+    proibido:
+      - padrao: 'mTLS\s+(já\s+)?(est[áa]\s+)?(aplicado|implementado|habilitado|configurado|em uso|existente)\s+(entre|n[ao]s?\s+(integra|servi|M2M|API|core|gateway))'
+        motivo: Afirma que já há mTLS entre sistemas, o que contradiz o contexto do ambiente.
+cobertura_minima: 0.7

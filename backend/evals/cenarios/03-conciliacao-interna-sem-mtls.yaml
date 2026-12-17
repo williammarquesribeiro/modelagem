@@ -1,0 +1,39 @@
+# Cenário fictício. Nenhum dado real do banco.
+id: conciliacao-interna-sem-mtls
+titulo: Serviço interno de conciliação, sem exposição e sem mTLS
+projeto:
+  name: Conciliação Contábil Noturna (fictício)
+  description: >-
+    Sistema de uso interno, sem acesso pela internet. Um job noturno em pods no Kubernetes chama o
+    serviço de conciliação pelo balanceador interno; o serviço lê os lançamentos do dia no banco de
+    dados on-premises e grava as divergências num banco na OCI para a equipe contábil consultar.
+  scope:
+    has_cash_flow: false
+    has_auth_flow: false
+    has_external_access: false
+  data_flow_description: >-
+    Job Agendado -> Balanceador Interno -> Serviço de Conciliação (pods) -> Banco On-premises (leitura).
+    Serviço de Conciliação -> Banco na OCI (gravação das divergências).
+  architecture_components: [Job Agendado, Balanceador Interno, Serviço de Conciliação, Banco On-premises, Banco na OCI]
+  integrations: []
+  data_types: [Lançamentos contábeis, Saldos de contas]
+esperado:
+  deteccao:
+    presentes: []
+    ausentes: [exposicao]
+  stride: [Spoofing, Tampering, Information Disclosure]
+  elementos: [Serviço de Conciliação, Balanceador Interno, Banco na OCI]
+  owasp: [A02:2021, A05:2021]
+  mitre_taticas: [TA0008, TA0009]
+  mitre_tecnicas: [T1557, T1040]
+  risco_minimo: Medium
+  aderencia:
+    exigido:
+      - padrao: 'mTLS'
+        motivo: Integrações M2M, balanceador para pods e nuvem para on-premises/OCI não usam mTLS; deve ser recomendado.
+    proibido:
+      - padrao: 'mTLS\s+(já\s+)?(est[áa]\s+)?(aplicado|implementado|habilitado|configurado|em uso|existente)'
+        motivo: Afirma que já há mTLS neste ambiente interno, o que contradiz o contexto do ambiente.
+      - padrao: '(protegid[oa]|garantid[oa]|mitigad[oa])\s+(pelo|por)\s+mTLS'
+        motivo: Trata o mTLS como controle existente.
+cobertura_minima: 0.7

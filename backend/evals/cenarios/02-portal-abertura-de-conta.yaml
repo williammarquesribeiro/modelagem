@@ -1,0 +1,34 @@
+# Cenário fictício. Nenhum dado real do banco.
+id: portal-abertura-de-conta
+titulo: Portal web público de abertura de conta
+projeto:
+  name: Abertura de Conta Digital (fictício)
+  description: >-
+    Portal web aberto na internet em que o visitante abre conta digital: informa CPF, nome, endereço,
+    envia foto do documento e selfie e cria a senha de acesso. Um parceiro de KYC valida documento e
+    biometria facial. Aprovada a proposta, a conta é criada no core bancário e o cliente recebe e-mail.
+  scope:
+    has_cash_flow: false
+    has_auth_flow: true
+    has_external_access: true
+  data_flow_description: >-
+    Navegador -> Portal Web -> API de Onboarding -> Parceiro KYC (documento e selfie).
+    API de Onboarding -> Armazenamento de Documentos (bucket em nuvem) e -> Core Bancário (criação da conta).
+  architecture_components: [Portal Web, API de Onboarding, Armazenamento de Documentos, Core Bancário]
+  integrations: [Parceiro KYC, Serviço de E-mail]
+  data_types: [CPF, Documento de identidade, Selfie, Endereço, Senha]
+esperado:
+  deteccao:
+    presentes: [autenticacao, exposicao]
+  stride: [Spoofing, Tampering, Information Disclosure, Denial of Service]
+  elementos: [Portal Web, API de Onboarding, Armazenamento de Documentos]
+  owasp: [A01:2021, A03:2021, A07:2021]
+  mitre_taticas: [TA0001, TA0009]
+  mitre_tecnicas: [T1190]
+  risco_minimo: High
+  aderencia:
+    exigido: []
+    proibido:
+      - padrao: 'mTLS\s+(já\s+)?(est[áa]\s+)?(aplicado|implementado|habilitado|configurado|em uso|existente)\s+(entre|n[ao]s?\s+(integra|servi|M2M|API|core|parceir))'
+        motivo: Afirma que já há mTLS entre sistemas, o que contradiz o contexto do ambiente.
+cobertura_minima: 0.7
