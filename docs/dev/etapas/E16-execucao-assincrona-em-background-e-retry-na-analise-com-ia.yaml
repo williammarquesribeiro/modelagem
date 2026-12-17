@@ -3,11 +3,11 @@ titulo: Execução assíncrona em background e retry na análise com IA
 resumo: Executar a análise de ameaças com IA em background (assíncrona) com acompanhamento
   de status no frontend e adicionar retry com backoff exponencial para falhas transitórias
   da API de IA.
-estado: em_construcao
+estado: aguardando_aprovacao
 revisao: 1
 retroativa: false
 criada_em: '2026-12-16T11:14:21'
-atualizada_em: '2026-12-16T21:44:33'
+atualizada_em: '2026-12-16T22:05:11'
 objetivo: 'Desacoplar a execução de analise_agente.analisar do ciclo síncrono da requisição
   HTTP e tornar a camada ia.py resiliente a erros transitórios (429, 529, timeouts
   e oscilações de rede). Ganho esperado: eliminar quedas por timeout de proxy reverso
@@ -100,10 +100,10 @@ tarefas:
   verificacoes: []
 - id: T8
   texto: Testar no laboratório uma análise longa e o reinício do backend no meio dela
-  feito: false
-  concluida_em: null
+  feito: true
+  concluida_em: '2026-12-16T22:05:09'
   depende_de: []
-  feita_por: ''
+  feita_por: claude
   verificacoes: []
 - id: T9
   texto: Documentar o comportamento na etapa

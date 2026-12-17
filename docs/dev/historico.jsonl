@@ -355,3 +355,6 @@
 {"ts": "2026-12-16T20:07:49", "etapa": "E16", "evento": "documentacao_escrita", "ator": "claude", "detalhe": "", "revisao": 1}
 {"ts": "2026-12-16T20:07:50", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T9: Documentar o comportamento na etapa", "revisao": 1}
 {"ts": "2026-12-16T21:44:33", "etapa": "E16", "evento": "commit_registrado", "ator": "claude", "detalhe": "07b1c8d E16: análise em segundo plano, sem execução duplicada e com nova tentativa na IA", "revisao": 1}
+{"ts": "2026-12-16T22:05:09", "etapa": "E16", "evento": "tarefa_feita", "ator": "claude", "detalhe": "T8: Testar no laboratório uma análise longa e o reinício do backend no meio dela", "revisao": 1}
+{"ts": "2026-12-16T22:05:10", "etapa": "E16", "evento": "estado_em_teste", "ator": "claude", "detalhe": "tarefas concluídas; dono testou no laboratório e funcionou", "revisao": 1}
+{"ts": "2026-12-16T22:05:11", "etapa": "E16", "evento": "estado_aguardando_aprovacao", "ator": "claude", "detalhe": "testes e verificação completa passaram; dono confirmou no laboratório", "revisao": 1}
